@@ -16,40 +16,35 @@ if errorlevel 1 (
     goto :finish
 )
 
-set "MOD_ROOT=%~dp0"
-set "GAME_ROOT=%~dp0..\.."
-if defined RIMWORLD_DIR set "GAME_ROOT=%RIMWORLD_DIR%"
+rem Paths are relative to this Build.bat file.
+set "GAME_ROOT=..\.."
+set "HARMONY_PATH=%GAME_ROOT%\..\..\workshop\content\294100\2009463077\1.7\Assemblies\0Harmony.dll"
 
 if not exist "%GAME_ROOT%\Assembly-CSharp.dll" (
     echo ERROR: Could not find "%GAME_ROOT%\Assembly-CSharp.dll".
-    echo Set RIMWORLD_DIR to your RimWorld installation folder.
+    echo Expected the RimWorld installation two levels above this mod folder.
     set "BUILD_EXIT_CODE=1"
     goto :finish
 )
 
 if not exist "%GAME_ROOT%\UnityStubs.dll" (
     echo ERROR: Could not find "%GAME_ROOT%\UnityStubs.dll".
-    echo Place UnityStubs.dll in the RimWorld installation folder.
     set "BUILD_EXIT_CODE=1"
     goto :finish
 )
-
-set "HARMONY_PATH=%GAME_ROOT%\..\..\workshop\content\294100\2009463077\1.7\Assemblies\0Harmony.dll"
-if defined HARMONY_DLL set "HARMONY_PATH=%HARMONY_DLL%"
 
 if not exist "%HARMONY_PATH%" (
     echo ERROR: Could not find "%HARMONY_PATH%".
-    echo Set HARMONY_DLL to the full path of 0Harmony.dll.
     set "BUILD_EXIT_CODE=1"
     goto :finish
 )
 
-dotnet build "%MOD_ROOT%Mod\Mod.csproj" --configuration Release --nologo /p:GameRoot="%GAME_ROOT%" /p:HarmonyPath="%HARMONY_PATH%"
+dotnet build "Mod\Mod.csproj" --configuration Release --nologo /p:GameRoot="%GAME_ROOT%" /p:HarmonyPath="%HARMONY_PATH%"
 set "BUILD_EXIT_CODE=%ERRORLEVEL%"
 
 if "%BUILD_EXIT_CODE%"=="0" (
     echo.
-    echo Build succeeded: "%MOD_ROOT%Assemblies\MyMod.dll"
+    echo Build succeeded: "Assemblies\MyMod.dll"
 )
 
 :finish
