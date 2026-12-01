@@ -21,8 +21,8 @@ RimWorld/
       ├─ About/
       ├─ Assemblies/
       ├─ Mod/
-      │  └─ Mod.csproj
-      ├─ Source/             <- 새 C# 소스 파일을 두는 위치(선택)
+      │  ├─ Mod.csproj
+      │  └─ Source/          <- C# 소스 파일을 두는 위치
       └─ Build.bat
 ```
 
@@ -34,7 +34,7 @@ RimWorld/
 2. 모드 폴더 이름을 정한다.
 3. `Mod/Mod.csproj`에서 `AssemblyName`과 `RootNamespace`를 실제 모드에 맞게 변경한다.
 4. 코드의 네임스페이스, 모드 클래스, Harmony ID, About 정보와 패키지 ID도 같은 모드 이름/ID에 맞춘다. 서로 다른 모드의 ID를 복사해 사용하지 않는다.
-5. C# 파일을 `Mod` 프로젝트 아래에 추가한다. SDK 스타일 프로젝트이므로 기본적으로 하위 폴더의 `.cs` 파일을 자동 포함하며, 별도 Compile 항목을 나열할 필요가 없다.
+5. C# 파일을 `Mod` 프로젝트 폴더 안에 추가한다(예: `Mod/Source/`). SDK 스타일 프로젝트이므로 하위 폴더의 `.cs` 파일을 자동 포함하며, 별도 Compile 항목을 나열할 필요가 없다.
 6. `Build.bat`를 실행한다. 성공하면 DLL이 `Assemblies`에 생성된다.
 7. 빌드 실패 시 오류를 확인하고 필요한 코드나 상대경로만 수정한다. 빌드 성공 여부를 실제 실행 결과 없이 단정하지 않는다.
 
