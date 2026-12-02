@@ -89,6 +89,11 @@ dotnet build "Mod\Mod.csproj" --configuration Release --nologo /p:GameRoot="..\.
 - 요청하지 않은 기능, 의존성, 파일 삭제, 대규모 구조 변경을 추가하지 않는다.
 - 코드 변경과 함께 필요한 번역, About 정보, 빌드 설정도 확인한다.
 
+### 게임 소스 코드 참고
+
+- 게임 내부 동작을 확인하거나 패치 대상을 분석하는 등 **게임 소스 코드가 필요하면** [RimWorldLib의 Assembly-CSharp 소스](https://github.com/RimWorldLilly/RimWorldLib/tree/main/Assembly-CSharp)를 참고한다.
+- 소스에서 확인한 타입·메서드·필드와 실제 RimWorld 1.7 참조 DLL의 API가 일치하는지 확인한다. 소스 코드만으로 현재 빌드 환경에 존재한다고 단정하지 않는다.
+
 ## 5. 참고
 
 - RimWorld 모드 폴더: `RimWorld/Mods/<모드 폴더>/`
