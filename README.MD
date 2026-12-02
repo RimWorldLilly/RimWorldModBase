@@ -28,6 +28,23 @@ RimWorld/
 
 현재 `Build.bat`는 모드 루트에서 `..\.. `를 RimWorld 설치 폴더로 사용한다. Harmony는 기본적으로 Steam Workshop의 Harmony 3.0 / RimWorld 1.7 경로를 상대경로로 참조한다. 게임이나 Harmony 설치 위치가 다르면 빌드 전에 스크립트와 프로젝트의 해당 상대경로를 환경에 맞게 수정한다. 경로를 임의의 절대경로로 바꾸지 않는다.
 
+### RimWorld 1.7 DLL 위치 주의
+
+이 템플릿이 대상으로 하는 설치 구조에서는 `Assembly-CSharp.dll`이 **RimWorld 게임 루트 바로 아래**에 있다. 아래 경로를 기준으로 한다.
+
+```text
+RimWorld/
+├─ Assembly-CSharp.dll
+├─ RimWorldWin64_Data/
+└─ Mods/
+   └─ MyMod/
+```
+
+- `RimWorldWin64_Data/Managed/Assembly-CSharp.dll`을 기본 경로로 쓰지 않는다. 다른 Unity 게임이나 다른 버전에서 본 경로를 이 프로젝트에 그대로 적용하지 않는다.
+- `Mod/Mod.csproj`와 `Build.bat`의 `Assembly-CSharp.dll` 참조는 현재 템플릿의 상대경로 설정을 유지한다. DLL을 찾지 못하면 먼저 실제 설치 폴더와 실행 기준 디렉터리를 확인한다.
+- 사용자의 설치 경로에서 DLL 위치가 다르다는 증거가 확인된 경우에만, 사용자에게 확인한 뒤 상대경로 설정을 조정한다. 빌드 오류만으로 `Managed` 경로로 옮기지 않는다.
+
+
 ### 상대경로 변경 금지 및 변경 절차
 
 **템플릿에 이미 설정된 상대경로는 의도된 기준값이며, AI가 임의로 수정해서는 안 된다.** 특히 `Build.bat`, `Mod/Mod.csproj`의 게임 경로·Harmony 경로·빌드 출력 경로를 다른 형태로 바꾸지 않는다.
