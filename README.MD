@@ -6,7 +6,7 @@
 
 - 대상 게임: RimWorld 1.7
 - 빌드 도구: .NET SDK 10
-- 프로젝트: `Mod/Mod.csproj`
+- 프로젝트: `Source/Mod.csproj`
 - 빌드 스크립트: 저장소 루트의 `Build.bat`
 - 빌드 결과: `Assemblies/MyMod.dll`
 - 모드 폴더는 RimWorld 설치 폴더의 `Mods` 아래에 둔다.
@@ -20,11 +20,13 @@ RimWorld/
    └─ MyMod/                 <- 이 저장소의 루트
       ├─ About/
       ├─ Assemblies/
-      ├─ Mod/
+      ├─ Source/             <- C# 프로젝트 및 소스 코드 폴더 (게임에 설치되는 모드 파일 폴더가 아님)
       │  ├─ Mod.csproj
-      │  └─ Source/          <- C# 소스 파일을 두는 위치
+      │  └─ *.cs
       └─ Build.bat
 ```
+
+`Source/`는 빌드용 C# 프로젝트와 소스 코드를 담는 개발 폴더다. 실제 모드 루트는 저장소 루트(`MyMod/`)이며, 게임에서 읽는 `About/`와 `Assemblies/`는 그 아래에 둔다.
 
 현재 `Build.bat`는 모드 루트에서 `..\.. `를 RimWorld 설치 폴더로 사용한다. Harmony는 기본적으로 Steam Workshop의 Harmony 3.0 / RimWorld 1.7 경로를 상대경로로 참조한다. 게임이나 Harmony 설치 위치가 다르면 빌드 전에 스크립트와 프로젝트의 해당 상대경로를 환경에 맞게 수정한다. 경로를 임의의 절대경로로 바꾸지 않는다.
 
@@ -41,13 +43,12 @@ RimWorld/
 ```
 
 - `RimWorldWin64_Data/Managed/Assembly-CSharp.dll`을 기본 경로로 쓰지 않는다. 다른 Unity 게임이나 다른 버전에서 본 경로를 이 프로젝트에 그대로 적용하지 않는다.
-- `Mod/Mod.csproj`와 `Build.bat`의 `Assembly-CSharp.dll` 참조는 현재 템플릿의 상대경로 설정을 유지한다. DLL을 찾지 못하면 먼저 실제 설치 폴더와 실행 기준 디렉터리를 확인한다.
+- `Source/Mod.csproj`와 `Build.bat`의 `Assembly-CSharp.dll` 참조는 현재 템플릿의 상대경로 설정을 유지한다. DLL을 찾지 못하면 먼저 실제 설치 폴더와 실행 기준 디렉터리를 확인한다.
 - 사용자의 설치 경로에서 DLL 위치가 다르다는 증거가 확인된 경우에만, 사용자에게 확인한 뒤 상대경로 설정을 조정한다. 빌드 오류만으로 `Managed` 경로로 옮기지 않는다.
-
 
 ### 상대경로 변경 금지 및 변경 절차
 
-**템플릿에 이미 설정된 상대경로는 의도된 기준값이며, AI가 임의로 수정해서는 안 된다.** 특히 `Build.bat`, `Mod/Mod.csproj`의 게임 경로·Harmony 경로·빌드 출력 경로를 다른 형태로 바꾸지 않는다.
+**템플릿에 이미 설정된 상대경로는 의도된 기준값이며, AI가 임의로 수정해서는 안 된다.** 특히 `Build.bat`, `Source/Mod.csproj`의 게임 경로·Harmony 경로·빌드 출력 경로를 다른 형태로 바꾸지 않는다.
 
 - 사용자가 명시적으로 경로 변경을 요청하지 않았다면 기존 상대경로를 그대로 유지한다.
 - 빌드 오류가 발생해도 경로를 즉시 변경하지 않는다. 먼저 명령이 실행되는 작업 디렉터리, 모드 폴더의 실제 위치, 상대경로가 계산되는 기준 위치, 대상 파일의 존재 여부를 확인한다.
@@ -60,9 +61,9 @@ RimWorld/
 
 1. 저장소를 다운로드하거나 복제하고, RimWorld의 `Mods` 폴더 안에 모드 폴더로 둔다.
 2. 모드 폴더 이름을 정한다.
-3. `Mod/Mod.csproj`에서 `AssemblyName`과 `RootNamespace`를 실제 모드에 맞게 변경한다.
+3. `Source/Mod.csproj`에서 `AssemblyName`과 `RootNamespace`를 실제 모드에 맞게 변경한다.
 4. 코드의 네임스페이스, 모드 클래스, Harmony ID, About 정보와 패키지 ID도 같은 모드 이름/ID에 맞춘다. 서로 다른 모드의 ID를 복사해 사용하지 않는다.
-5. C# 파일을 `Mod` 프로젝트 폴더 안에 추가한다(예: `Mod/Source/`). SDK 스타일 프로젝트이므로 하위 폴더의 `.cs` 파일을 자동 포함하며, 별도 Compile 항목을 나열할 필요가 없다.
+5. C# 파일은 `Source/` 프로젝트 폴더에 추가한다. SDK 스타일 프로젝트이므로 하위 폴더의 `.cs` 파일을 자동 포함하며, 별도 Compile 항목을 나열할 필요가 없다.
 6. `Build.bat`를 실행한다. 성공하면 DLL이 `Assemblies`에 생성된다.
 7. 빌드 실패 시 오류를 확인하고 필요한 코드나 상대경로만 수정한다. 빌드 성공 여부를 실제 실행 결과 없이 단정하지 않는다.
 
@@ -73,7 +74,7 @@ Windows에서 모드 루트의 `Build.bat`를 실행한다. 스크립트는 .NET
 명령 프롬프트에서 직접 빌드할 경우:
 
 ```bat
-dotnet build "Mod\Mod.csproj" --configuration Release --nologo /p:GameRoot="..\.." /p:HarmonyPath="..\..\..\..\workshop\content\294100\2009463077\1.7\Assemblies\0Harmony.dll"
+dotnet build "Source\Mod.csproj" --configuration Release --nologo /p:GameRoot="..\.." /p:HarmonyPath="..\..\..\..\workshop\content\294100\2009463077\1.7\Assemblies\0Harmony.dll"
 ```
 
 직접 실행할 때도 현재 디렉터리를 모드 루트로 둔다. 일반적으로는 경로 검사와 종료 코드 처리가 포함된 `Build.bat` 사용을 권장한다.
@@ -97,8 +98,9 @@ dotnet build "Mod\Mod.csproj" --configuration Release --nologo /p:GameRoot="..\.
 ## 5. 참고
 
 - RimWorld 모드 폴더: `RimWorld/Mods/<모드 폴더>/`
+- C# 프로젝트 및 소스 코드: `Source/` (개발용 폴더, 게임에 설치되는 모드 폴더가 아님)
 - DLL 출력 폴더: `Assemblies/`
-- 프로젝트 설정: `Mod/Mod.csproj`
+- 프로젝트 설정: `Source/Mod.csproj`
 - 빌드 스크립트: `Build.bat`
 
 이 문서는 AI 작업을 위한 템플릿 사용 지침이다. 실제 모드의 기능 명세나 게임 API 문서를 대신하지 않는다.

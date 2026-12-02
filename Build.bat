@@ -39,7 +39,7 @@ if not exist "%HARMONY_PATH%" (
     goto :finish
 )
 
-dotnet build "Mod\Mod.csproj" --configuration Release --nologo /p:GameRoot="%GAME_ROOT%" /p:HarmonyPath="%HARMONY_PATH%"
+dotnet build "Source\Mod.csproj" --configuration Release --nologo /p:GameRoot="%GAME_ROOT%" /p:HarmonyPath="%HARMONY_PATH%"
 set "BUILD_EXIT_CODE=%ERRORLEVEL%"
 
 if "%BUILD_EXIT_CODE%"=="0" (
