@@ -148,8 +148,9 @@ Windows에서 모드 루트의 `Build.bat`를 실행한다. 스크립트는 .NET
 명령 프롬프트에서 직접 빌드할 경우:
 
 ```bat
-dotnet build "Source\\Mod.csproj" --configuration Release --nologo
+dotnet build "Source\Mod.csproj" --configuration Release --nologo
 ```
+
 
 직접 실행할 때도 현재 디렉터리를 모드 루트로 둔다. **이 명령에 `/p:GameRoot="..\\.."` 또는 상대경로 형태의 `/p:HarmonyPath=...`를 추가하지 않는다.** 프로젝트 파일의 `$(MSBuildProjectDirectory)` 기준 기본값을 사용한다. 경로 속성을 직접 지정해야 하는 상황은 위의 [상대경로 기준 디렉터리와 MSBuild 주의사항](#상대경로-기준-디렉터리와-msbuild-주의사항)을 따른다.
 
