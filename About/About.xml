@@ -23,5 +23,5 @@
     <li>brrainz.harmony</li>
   </loadAfter>
   <description>내가 쓸려고 만든 모드 탬플릿</description>
-  <modVersion IgnoreIfNoMatchingField="True">1.0.42</modVersion>
+  <modVersion IgnoreIfNoMatchingField="True">1.0.43</modVersion>
 </ModMetaData>
