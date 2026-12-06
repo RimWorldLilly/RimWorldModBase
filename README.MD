@@ -159,7 +159,63 @@ dotnet build "Source\Mod.csproj" --configuration Release --nologo
 
 직접 실행할 때도 현재 디렉터리를 모드 루트로 둔다. **이 명령에 `/p:GameRoot="..\.."` 또는 상대경로 형태의 `/p:HarmonyPath=...`를 추가하지 않는다.** 프로젝트 파일의 `$(MSBuildProjectDirectory)` 기준 기본값을 사용한다. 경로 속성을 직접 지정해야 하는 상황은 위의 [상대경로 기준 디렉터리와 MSBuild 주의사항](#상대경로-기준-디렉터리와-msbuild-주의사항)을 따른다.
 
-## 4. AI가 코드를 수정할 때 지킬 사항
+## 4. 여러 모드 일괄 빌드 및 GitHub 다운로드 검사
+
+이 저장소에는 RimWorld의 `Mods` 폴더 바로 아래에 설치된 여러 모드를 한 번에 검사하는 `CheckModsBuild.bat` 및 `CheckModsBuild.ps1`가 포함되어 있다. **검사기는 이 README의 표준 폴더 구조와 빌드 규칙을 모두 만족하는 프로젝트만 빌드 대상으로 선택한다.** 비표준 구조이거나 규칙이 맞지 않는 폴더는 빌드하지 않고 제외 사유만 출력한다.
+
+### 실행 방법
+
+1. `RimWorldModBase` 저장소를 RimWorld의 `Mods` 폴더 바로 아래에 둔다. 예: `RimWorld/Mods/RimWorldModBase/`
+2. `RimWorldModBase` 폴더 안의 `CheckModsBuild.bat`을 실행한다.
+3. 검사기가 상위 `Mods` 폴더의 각 모드 폴더를 순회하고, 표준 규칙에 맞는 모드에 대해 GitHub 검사와 Release 빌드를 수행한다.
+4. 마지막 결과 요약에서 빌드 성공/실패, GitHub 확인 성공/실패, 검사 제외 목록과 각 제외 사유를 확인한다.
+
+### 빌드 대상 판정
+
+검사기는 각 모드 폴더에서 아래 구조와 설정을 확인한다.
+
+- `Source/Mod.csproj`
+- 모드 루트의 `Build.bat`
+- `About/About.xml`
+- `Assemblies/` 폴더
+- .NET `net10.0`, `..Assemblies` 출력 설정 및 프레임워크 폴더 추가 비활성화
+- `$(MSBuildProjectDirectory)` 기준의 `GameRoot`
+- 게임 루트의 `Assembly-CSharp.dll`, `UnityStubs.dll` 참조
+- Harmony 3.0 / RimWorld 1.7의 `0Harmony.dll` 참조
+- 금지된 `RimWorldWin64_Data/Managed`, `UnityEngine.CoreModule.dll` 참조가 없는지
+- `Build.bat`이 표준 Release 빌드 명령과 .NET SDK 10 확인을 수행하는지
+- 개인 PC 절대경로 하드코딩 또는 상대경로 MSBuild 속성 전달이 없는지
+
+검사 기준은 이 README의 템플릿 규칙과 함께 관리한다. 템플릿 규칙을 변경하면 검사 스크립트도 같은 기준으로 갱신한다.
+
+### GitHub 저장소 및 소스 다운로드 확인
+
+빌드 대상으로 판정된 모드는 `About/About.xml`의 `<url>` 값을 이용해 GitHub 저장소를 확인한다. 따라서 각 모드의 `<url>`은 사용자 프로필 주소가 아니라 **해당 모드 저장소의 저장소 루트 주소**여야 한다.
+
+예시:
+
+```xml
+<url>https://github.com/RimWorldLilly/MyMod</url>
+```
+
+검사기는 다음 순서로 확인한다.
+
+1. `<url>`이 유효한 GitHub 저장소 URL인지 확인한다.
+2. GitHub 저장소 API에 접근해 저장소 존재 여부와 기본 브랜치를 확인한다.
+3. 기본 브랜치의 GitHub 소스 ZIP 주소(`codeload.github.com`)에 요청해 다운로드 응답이 가능한지 확인한다.
+4. 결과를 모드별 `GITHUB PASS` 또는 `GITHUB FAIL`로 출력하고, 전체 성공/실패 개수를 별도로 집계한다.
+
+**주의:** 이 검사는 소스 ZIP을 실제 모드 폴더에 설치하거나 압축 해제하지 않는다. 다운로드 엔드포인트가 응답하는지 확인하는 사전 점검이다. GitHub 검사 실패는 빌드 실패와 별도 항목이며, 네트워크 연결·API 제한·저장소 권한·잘못된 `<url>` 등에 따라 실패할 수 있다. 비공개 저장소는 인증되지 않은 검사 환경에서 접근할 수 없을 수 있다.
+
+### 검사 범위 및 제한
+
+- 검사 대상은 `Mods` 폴더 바로 아래의 모드 폴더다. 중첩된 폴더나 버전별 하위 폴더를 재귀 탐색하지 않는다.
+- README의 표준 구조와 빌드 규칙에 맞지 않는 프로젝트는 의도적으로 제외한다. 제외된 프로젝트는 자동 수정하지 않는다.
+- 검사기는 GitHub 연결과 ZIP 다운로드 가능 여부를 확인하지만, 실제 소스 파일의 내용이 로컬 설치본과 같은지 또는 최신 커밋인지 비교하지 않는다.
+- 빌드 성공 여부는 실제 `Build.bat` 종료 코드와 예상 DLL 생성 여부로 판단한다.
+- GitHub 확인 결과와 빌드 결과를 혼동하지 않는다. GitHub 확인이 실패해도 빌드 결과는 별도로 표시된다.
+
+## 5. AI가 코드를 수정할 때 지킬 사항
 
 - 먼저 기존 파일과 프로젝트 구조를 확인하고, 현재 구현을 보존하면서 필요한 부분만 수정한다.
 - RimWorld 1.7의 실제 API 및 참조 DLL에 맞춰 작성한다. 존재 여부가 확인되지 않은 클래스, 메서드, 필드, DLL을 지어내지 않는다.
@@ -179,7 +235,7 @@ dotnet build "Source\Mod.csproj" --configuration Release --nologo
 - 소스에서 확인한 타입·메서드·필드와 실제 RimWorld 1.7 참조 DLL의 API가 일치하는지 확인한다. 소스 코드만으로 현재 빌드 환경에 존재한다고 단정하지 않는다.
 
 
-## 5. About.xml 버전 관리 — 반드시 버전 갱신
+## 6. About.xml 버전 관리 — 반드시 버전 갱신
 
 **모드의 내용을 변경하는 모든 작업에서는 `About/About.xml`의 `<modVersion>`을 반드시 갱신한다.** 코드만 수정했더라도, XML/번역/설정/문서/빌드 파일만 수정했더라도 예외가 없다. 사용자가 별도로 요청하지 않았다는 이유로 버전 갱신을 생략하지 않는다.
 
@@ -216,7 +272,7 @@ git rev-list --count HEAD
 **이 항목은 Build.bat 확인과 동일한 필수 완료 조건이다.** About 버전을 갱신하지 않았거나 패치 버전이 누적 커밋 수와 다르면 작업 완료로 보고하지 않는다.
 
 
-## 6. CHANGELOG.txt — 모든 커밋에서 반드시 갱신
+## 7. CHANGELOG.txt — 모든 커밋에서 반드시 갱신
 
 **저장소에 변경 사항을 커밋할 때마다 루트의 `CHANGELOG.txt`를 같은 커밋에 반드시 포함한다.** README나 코드만 커밋하고 변경 내역을 다음 커밋으로 미루지 않는다. 커밋 하나에는 그 커밋에서 실제로 반영한 변경 사항을 기록한다.
 
@@ -246,7 +302,7 @@ v1.2.34
 - [ ] 최신 버전 항목이 파일 상단에 있고 About의 `<modVersion>`과 일치한다.
 - [ ] 기능 추가 또는 제거가 있었다면 MINOR가 1 증가했는지 확인했다.
 
-## 7. AI_WORK_GUIDE.md — 프로젝트별 AI 안내 문서
+## 8. AI_WORK_GUIDE.md — 프로젝트별 AI 안내 문서
 
 **모든 모드 저장소에는 루트에 `AI_WORK_GUIDE.md`를 두는 것을 기본으로 한다.** 다른 AI가 프로젝트를 이어서 작업할 때 이 문서를 통해 모드 고유의 구조와 구현 상태를 빠르게 파악할 수 있어야 한다.
 
@@ -259,7 +315,7 @@ v1.2.34
 
 권장 기본 양식은 저장소 루트의 `AI_WORK_GUIDE.md`를 참고한다.
 
-## 8. 참고
+## 9. 참고
 
 - RimWorld 모드 폴더: `RimWorld/Mods/<모드 폴더>/`
 - C# 프로젝트 및 소스 코드: `Source/` (개발용 폴더, 게임에 설치되는 모드 폴더가 아님)
