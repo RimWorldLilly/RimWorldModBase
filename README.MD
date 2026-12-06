@@ -170,7 +170,7 @@ dotnet build "Source\Mod.csproj" --configuration Release --nologo
 1. \`RimWorldModBase\` 저장소를 RimWorld의 \`Mods\` 폴더 바로 아래에 둔다. 예: \`RimWorld/Mods/RimWorldModBase/\`
 2. \`RimWorldModBase\` 폴더 안의 \`CheckModsBuild.bat\`을 실행한다.
 3. 검사기가 상위 \`Mods\` 폴더의 각 모드 폴더를 순회하고, 표준 프로젝트 구조 및 빌드 설정을 확인한다.
-4. 마지막 결과에서 프로젝트 설정 확인 통과, Git 원격 비교 결과(당겨올 커밋 유무), 검사 제외 목록과 각 제외 사유를 확인한다.
+4. 마지막 결과에서 모든 모드 폴더의 Git 원격 확인 결과와, 별도로 프로젝트 설정 검사 통과/제외 목록을 확인한다.
 
 ### 프로젝트 파일 경로 확인
 
@@ -198,11 +198,11 @@ dotnet build "Source\LillyExample.csproj" --configuration Release --nologo
 - 금지된 \`RimWorldWin64_Data/Managed\`, \`UnityEngine.CoreModule.dll\` 참조가 없는지
 - \`.NET SDK 10\` 확인 구문, 개인 PC 절대경로 하드코딩, 상대경로 MSBuild 속성 전달 여부
 
-검사기는 \`Build.bat\`를 실행하지 않으므로 실제 DLL 생성 여부, C# 소스의 컴파일 성공 여부, 게임 실행 여부는 확인하지 않는다. 표시되는 프로젝트 설정 확인 통과는 파일과 설정이 검사 규칙에 맞는다는 뜻이다. Git 확인은 Git 저장소로 복제된 폴더에 대해서만 가능하다.
+검사기는 \`Build.bat\`를 실행하지 않으므로 실제 DLL 생성 여부, C# 소스의 컴파일 성공 여부, 게임 실행 여부는 확인하지 않는다. 표시되는 프로젝트 설정 확인 통과는 파일과 설정이 검사 규칙에 맞는다는 뜻이다. Git 확인은 프로젝트 설정 검사와 무관하게 모든 바로 아래 폴더에 대해 시도하며, 실제 커밋 비교는 Git 저장소로 복제된 폴더에 대해서만 가능하다.
 
 ### Git 원격 저장소 변경 확인
 
-프로젝트 설정 검사를 통과한 모드는 해당 모드 폴더에서 Git 명령을 사용해 원격 변경 사항을 확인한다.
+프로젝트 설정 검사 통과 여부와 관계없이 Mods 바로 아래의 **모든 폴더**에서 Git 명령을 사용해 원격 변경 사항을 확인한다. 이 검사는 프로젝트 파일이나 Build.bat의 존재 여부보다 먼저 실행한다.
 
 1. 해당 모드 폴더가 Git 작업 트리인지 확인한다.
 2. `origin` 원격에 `git fetch --quiet origin`을 실행해 원격 추적 정보만 갱신한다.
@@ -211,7 +211,7 @@ dotnet build "Source\LillyExample.csproj" --configuration Release --nologo
 
 **중요:** `git pull`, merge, rebase, reset은 실행하지 않는다. 작업 파일은 변경하지 않으며, `fetch`로 `.git` 내부의 원격 추적 정보만 갱신한다. 사용자가 결과를 확인한 뒤 직접 pull 여부를 결정한다.
 
-- Git이 없거나 폴더가 Git 저장소가 아니면 `GIT CHECK UNAVAILABLE`로 표시한다. ZIP 또는 Steam 창작마당으로 설치한 폴더는 일반적으로 Git 저장소가 아니므로 비교할 수 없다.
+- Git이 없거나 폴더가 Git 저장소가 아니면 `GIT CHECK UNAVAILABLE`로 표시한다. ZIP 또는 Steam 창작마당으로 설치한 폴더는 일반적으로 Git 저장소가 아니므로 비교할 수 없다. 해당 폴더도 프로젝트 설정 검사에서 제외되더라도 Git 확인은 항상 시도한다.
 - `origin` 또는 upstream 추적 브랜치가 없으면 확인 불가로 표시한다.
 - 네트워크/인증 오류로 `git fetch`가 실패하면 원격 변경 여부를 판단하지 않는다.
 - 로컬 전용 커밋이 있어도 원격에 뒤처진 커밋이 있는지는 별도로 계산한다. 로컬 변경을 덮어쓰거나 업로드하지 않는다.
