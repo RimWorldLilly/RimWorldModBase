@@ -28,7 +28,9 @@ RimWorld/
 
 `Source/`는 빌드용 C# 프로젝트와 소스 코드를 담는 개발 폴더다. 실제 모드 루트는 저장소 루트(`MyMod/`)이며, 게임에서 읽는 `About/`와 `Assemblies/`는 그 아래에 둔다.
 
-현재 `Build.bat`는 모드 루트에서 `..\.. `를 RimWorld 설치 폴더로 사용한다. Harmony는 기본적으로 Steam Workshop의 Harmony 3.0 / RimWorld 1.7 경로를 상대경로로 참조한다. 게임이나 Harmony 설치 위치가 다르면 빌드 전에 스크립트와 프로젝트의 해당 상대경로를 환경에 맞게 수정한다. 경로를 임의의 절대경로로 바꾸지 않는다.
+현재 `Build.bat`와 `Source/Mod.csproj`는 **서로 다른 기준 디렉터리**에서 상대경로를 계산한다. 이 차이를 혼동하면 게임 DLL과 Harmony DLL을 모두 찾지 못하는 빌드 오류가 발생한다. 아래의 [상대경로 기준 디렉터리와 MSBuild 주의사항](#상대경로-기준-디렉터리와-msbuild-주의사항)을 반드시 확인한다.
+
+Harmony는 기본적으로 Steam Workshop의 Harmony 3.0 / RimWorld 1.7 경로를 사용한다. 게임이나 Harmony 설치 위치가 다르면 경로 기준을 먼저 확인하고, 필요할 때만 상대경로 설정을 조정한다. 개인 PC의 드라이브 문자나 사용자 경로를 소스·프로젝트·빌드 스크립트에 하드코딩하지 않는다.
 
 ### RimWorld 1.7 DLL 위치 주의
 
@@ -45,6 +47,78 @@ RimWorld/
 - `RimWorldWin64_Data/Managed/Assembly-CSharp.dll`을 기본 경로로 쓰지 않는다. 다른 Unity 게임이나 다른 버전에서 본 경로를 이 프로젝트에 그대로 적용하지 않는다.
 - `Source/Mod.csproj`와 `Build.bat`의 `Assembly-CSharp.dll` 참조는 현재 템플릿의 상대경로 설정을 유지한다. DLL을 찾지 못하면 먼저 실제 설치 폴더와 실행 기준 디렉터리를 확인한다.
 - 사용자의 설치 경로에서 DLL 위치가 다르다는 증거가 확인된 경우에만, 사용자에게 확인한 뒤 상대경로 설정을 조정한다. 빌드 오류만으로 `Managed` 경로로 옮기지 않는다.
+
+### 상대경로 기준 디렉터리와 MSBuild 주의사항
+
+**중요: `Build.bat`에서 계산한 상대경로를 그대로 `dotnet build /p:GameRoot=..` 또는 `/p:HarmonyPath=..`로 넘기지 않는다.** 이것은 반복해서 발생하기 쉬운 경로 오류다.
+
+동일한 `..\..` 문자열이어도 기준 디렉터리가 다르면 전혀 다른 위치를 가리킨다.
+
+| 위치 | 상대경로 기준 |
+|---|---|
+| `Build.bat` 안의 `GAME_ROOT=..\..` | `cd /d "%~dp0"`로 이동한 **모드 루트** |
+| `Source/Mod.csproj`의 `HintPath` | 기본적으로 **프로젝트 파일이 있는 Source 폴더** |
+| `$(MSBuildProjectDirectory)` | `Source/Mod.csproj`가 있는 디렉터리의 절대경로 |
+
+예를 들어 모드가 `RimWorld/Mods/MyMod/`에 설치된 경우:
+
+- `Build.bat`의 작업 디렉터리는 `RimWorld/Mods/MyMod/`이고, 여기서 `..\..`는 `RimWorld/`를 가리킨다.
+- 프로젝트 디렉터리는 `RimWorld/Mods/MyMod/Source/`다. 여기서 `..\..`는 `RimWorld/Mods/`를 가리킬 뿐, 게임 루트가 아니다.
+- 따라서 배치 파일에서 사용하는 `GAME_ROOT=..\..` 값을 프로젝트에 그대로 넘기면 `Assembly-CSharp.dll`을 `RimWorld/Mods/Assembly-CSharp.dll`에서 찾는 식으로 경로가 잘못 계산될 수 있다.
+
+**권장 구성**
+
+`Source/Mod.csproj`에서 프로젝트 디렉터리를 기준으로 게임 루트를 계산한다.
+
+```xml
+<GameRoot Condition="'$(GameRoot)' == ''">$(MSBuildProjectDirectory)\..\..\..</GameRoot>
+<HarmonyPath Condition="'$(HarmonyPath)' == ''">$(GameRoot)\..\..\workshop\content\294100\2009463077\1.7\Assemblies\0Harmony.dll</HarmonyPath>
+```
+
+위 경로는 프로젝트가 `MyMod/Source/Mod.csproj`에 있다는 템플릿 폴더 구조를 전제로 한다. `GameRoot`는 RimWorld 게임 루트이며, `Assembly-CSharp.dll`과 `UnityStubs.dll`을 그 아래에서 찾는다.
+
+`Build.bat`은 모드 루트 기준 상대경로로 파일 존재 여부를 검사한 다음, **상대경로 속성을 다시 전달하지 않고** 빌드를 실행한다.
+
+```bat
+cd /d "%~dp0"
+set "GAME_ROOT=..\.."
+set "HARMONY_PATH=%GAME_ROOT%\..\..\workshop\content\294100\2009463077\1.7\Assemblies\0Harmony.dll"
+
+if not exist "%GAME_ROOT%\Assembly-CSharp.dll" exit /b 1
+if not exist "%GAME_ROOT%\UnityStubs.dll" exit /b 1
+if not exist "%HARMONY_PATH%" exit /b 1
+
+dotnet build "Source\Mod.csproj" --configuration Release --nologo
+```
+
+위 명령에서 중요한 점은 `dotnet build`에 `/p:GameRoot="%GAME_ROOT%"`나 `/p:HarmonyPath="%HARMONY_PATH%"`를 붙이지 않는 것이다. 프로젝트가 자체 기준으로 계산한 기본 경로를 사용한다.
+
+**빌드 명령에서 속성을 반드시 덮어써야 하는 특별한 경우**
+
+배치 파일의 상대경로 변수를 그대로 전달하지 말고, 배치 파일 작업 디렉터리를 기준으로 먼저 절대경로로 정규화한 후 전달한다. 이 절대경로는 실행 중 계산되는 값이어야 하며 저장소에 개인 PC 경로를 기록하면 안 된다.
+
+```bat
+for %%I in ("%GAME_ROOT%") do set "GAME_ROOT_ABS=%%~fI"
+for %%I in ("%HARMONY_PATH%") do set "HARMONY_PATH_ABS=%%~fI"
+
+dotnet build "Source\Mod.csproj" --configuration Release --nologo /p:GameRoot="%GAME_ROOT_ABS%" /p:HarmonyPath="%HARMONY_PATH_ABS%"
+```
+
+**잘못된 예시 — 사용 금지**
+
+```bat
+rem 잘못됨: ..\.. 는 Build.bat 기준인데 MSBuild 속성으로 넘긴 뒤에는
+rem HintPath가 Source 프로젝트 디렉터리를 기준으로 평가될 수 있다.
+dotnet build "Source\Mod.csproj" /p:GameRoot="..\.." /p:HarmonyPath="..\..\..\..\workshop\\..."
+```
+
+**참조 오류 진단 순서**
+
+- `MSB3245`가 `Assembly-CSharp`, `UnityStubs`, `0Harmony`에 동시에 발생하면 우선 세 파일이 실제로 있는지와 각 경로의 기준 디렉터리를 확인한다. 세 참조가 한꺼번에 누락된 경우, C# `using` 구문이나 네임스페이스 문제로 단정하지 않는다.
+- `CS0246`의 `UnityEngine`, `Verse`, `RimWorld`, `ModSettings`, `ModContentPack` 오류는 위 참조 DLL을 찾지 못해서 연쇄적으로 발생한 결과일 수 있다. 참조 경로를 바로잡기 전에 `using`을 삭제하거나 임의 DLL/NuGet 패키지를 추가하지 않는다.
+- 먼저 `Build.bat`에서 검사하는 `%GAME_ROOT%\Assembly-CSharp.dll`, `%GAME_ROOT%\UnityStubs.dll`, `%HARMONY_PATH%`가 모두 존재하는지 확인한다.
+- 이어서 MSBuild에 상대경로 속성을 잘못 전달하고 있지 않은지 확인한다. 프로젝트의 `HintPath`가 최종적으로 어느 절대경로를 가리키는지 확인한 다음에만 코드 문제를 조사한다.
+- RimWorld 1.7 템플릿은 게임 루트의 `Assembly-CSharp.dll`과 `UnityStubs.dll`, Harmony 3.0의 `0Harmony.dll`을 참조한다. 근거 없이 `RimWorldWin64_Data/Managed`나 `UnityEngine.CoreModule.dll` 참조를 추가하지 않는다.
 
 ### 상대경로 변경 금지 및 변경 절차
 
@@ -74,10 +148,10 @@ Windows에서 모드 루트의 `Build.bat`를 실행한다. 스크립트는 .NET
 명령 프롬프트에서 직접 빌드할 경우:
 
 ```bat
-dotnet build "Source\Mod.csproj" --configuration Release --nologo /p:GameRoot="..\.." /p:HarmonyPath="..\..\..\..\workshop\content\294100\2009463077\1.7\Assemblies\0Harmony.dll"
+dotnet build "Source\\Mod.csproj" --configuration Release --nologo
 ```
 
-직접 실행할 때도 현재 디렉터리를 모드 루트로 둔다. 일반적으로는 경로 검사와 종료 코드 처리가 포함된 `Build.bat` 사용을 권장한다.
+직접 실행할 때도 현재 디렉터리를 모드 루트로 둔다. **이 명령에 `/p:GameRoot="..\\.."` 또는 상대경로 형태의 `/p:HarmonyPath=...`를 추가하지 않는다.** 프로젝트 파일의 `$(MSBuildProjectDirectory)` 기준 기본값을 사용한다. 경로 속성을 직접 지정해야 하는 상황은 위의 [상대경로 기준 디렉터리와 MSBuild 주의사항](#상대경로-기준-디렉터리와-msbuild-주의사항)을 따른다.
 
 ## 4. AI가 코드를 수정할 때 지킬 사항
 
