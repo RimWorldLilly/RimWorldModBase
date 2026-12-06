@@ -215,6 +215,7 @@ dotnet build "Source\LillyExample.csproj" --configuration Release --nologo
 - `origin` 또는 upstream 추적 브랜치가 없으면 확인 불가로 표시한다.
 - 네트워크/인증 오류로 `git fetch`가 실패하면 원격 변경 여부를 판단하지 않는다.
 - 로컬 전용 커밋이 있어도 원격에 뒤처진 커밋이 있는지는 별도로 계산한다. 로컬 변경을 덮어쓰거나 업로드하지 않는다.
+- 여러 폴더는 Windows PowerShell Runspace Pool을 사용해 최대 8개씩 병렬 검사한다. 콘솔 결과는 이름순으로 출력하며, 동시 실행 개수는 `CheckModsBuild.ps1`의 `$maxParallelGitChecks` 값으로 조정할 수 있다.
 
 ### Windows PowerShell 5.1 인코딩 주의
 

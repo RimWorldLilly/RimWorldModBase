@@ -34,7 +34,9 @@ function Test-Contains([string]$Text, [string]$Pattern) {
     return [regex]::IsMatch($Text, $Pattern, [System.Text.RegularExpressions.RegexOptions]::IgnoreCase)
 }
 
-function Test-GitPullStatus([string]$ModRoot) {
+$gitWorker = {
+    param([string]$ModRoot)
+
     # Fetch updates remote-tracking metadata only. Never pull, merge, rebase, or reset.
     try {
         if (-not (Get-Command git -ErrorAction SilentlyContinue)) {
@@ -106,30 +108,83 @@ function Test-GitPullStatus([string]$ModRoot) {
 
 $modFolders = Get-ChildItem -LiteralPath $ModsRoot -Directory | Sort-Object Name
 
-# Git remote comparison is deliberately independent of the project/template checks.
-# Every immediate child folder is checked, including folders without Build.bat or csproj.
+# Run Git checks concurrently, independent of project/template validation.
+# Results are emitted in folder-name order so console output remains deterministic.
 Write-Host "====================== Git 원격 변경 확인 ======================" -ForegroundColor Cyan
-foreach ($folder in $modFolders) {
-    $gitCheckedFolders++
-    $gitCheck = Test-GitPullStatus -ModRoot $folder.FullName
+$maxParallelGitChecks = [Math]::Min(8, $modFolders.Count)
+$gitJobs = New-Object System.Collections.Generic.List[object]
 
-    if ($gitCheck.Success) {
-        $gitCheckPassed++
-        if ($gitCheck.Behind -gt 0) {
-            $pullAvailable++
-            Write-Host ("GIT PULL AVAILABLE: {0} - {1}" -f $folder.Name, $gitCheck.Message) -ForegroundColor Yellow
+if ($modFolders.Count -gt 0) {
+    $runspacePool = [System.Management.Automation.Runspaces.RunspaceFactory]::CreateRunspacePool(1, $maxParallelGitChecks)
+    $runspacePool.Open()
+
+    try {
+        foreach ($folder in $modFolders) {
+            $powerShell = [System.Management.Automation.PowerShell]::Create()
+            $powerShell.RunspacePool = $runspacePool
+            [void]$powerShell.AddScript($gitWorker.ToString()).AddArgument($folder.FullName)
+            $asyncResult = $powerShell.BeginInvoke()
+
+            $gitJobs.Add([pscustomobject]@{
+                Name = $folder.Name
+                PowerShell = $powerShell
+                AsyncResult = $asyncResult
+            })
         }
-        else {
-            Write-Host ("GIT UP TO DATE: {0} - {1}" -f $folder.Name, $gitCheck.Message) -ForegroundColor Green
+
+        foreach ($job in $gitJobs) {
+            $gitCheckedFolders++
+            try {
+                $workerResults = @($job.PowerShell.EndInvoke($job.AsyncResult))
+                if ($workerResults.Count -gt 0) {
+                    $gitCheck = $workerResults[0]
+                }
+                else {
+                    $gitCheck = [pscustomobject]@{
+                        Success = $false
+                        Behind = 0
+                        Message = "Git 검사 작업에서 결과를 반환하지 않음"
+                    }
+                }
+            }
+            catch {
+                $gitCheck = [pscustomobject]@{
+                    Success = $false
+                    Behind = 0
+                    Message = "병렬 Git 검사 실패: $($_.Exception.Message)"
+                }
+            }
+            finally {
+                $job.PowerShell.Dispose()
+            }
+
+            if ($gitCheck.Success) {
+                $gitCheckPassed++
+                if ($gitCheck.Behind -gt 0) {
+                    $pullAvailable++
+                    Write-Host ("GIT PULL AVAILABLE: {0} - {1}" -f $job.Name, $gitCheck.Message) -ForegroundColor Yellow
+                }
+                else {
+                    Write-Host ("GIT UP TO DATE: {0} - {1}" -f $job.Name, $gitCheck.Message) -ForegroundColor Green
+                }
+            }
+            else {
+                $gitCheckFailed++
+                Write-Host ("GIT CHECK UNAVAILABLE: {0} - {1}" -f $job.Name, $gitCheck.Message) -ForegroundColor DarkYellow
+            }
         }
     }
-    else {
-        $gitCheckFailed++
-        Write-Host ("GIT CHECK UNAVAILABLE: {0} - {1}" -f $folder.Name, $gitCheck.Message) -ForegroundColor DarkYellow
+    finally {
+        foreach ($job in $gitJobs) {
+            if ($null -ne $job.PowerShell) {
+                $job.PowerShell.Dispose()
+            }
+        }
+        $runspacePool.Close()
+        $runspacePool.Dispose()
     }
 }
 Write-Host ""
-
 # Project/template validation runs separately and does not control whether Git was checked.
 foreach ($folder in $modFolders) {
     $root = $folder.FullName
