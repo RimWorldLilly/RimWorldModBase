@@ -182,7 +182,7 @@ dotnet build "Source\Mod.csproj" --configuration Release --nologo
 dotnet build "Source\LillyExample.csproj" --configuration Release --nologo
 \`\`\`
 
-위 예시에서는 \`Source/LillyExample.csproj\`가 검사 대상이다. \`Build.bat\`의 프로젝트 파일 경로는 모드 루트 기준 상대경로로 지정한다.
+위 예시에서는 \`Source/LillyExample.csproj\`가 검사 대상이다. \`Build.bat\`의 프로젝트 파일 경로는 모드 루트 기준 상대경로로 지정한다. `%~dp0Source\\Project.csproj`처럼 `Build.bat`의 폴더를 기준으로 지정하는 방식도 정상으로 인정한다.
 
 프로젝트 파일은 모드 폴더 안의 \`Source/\` 바로 아래에 있어야 한다. \`Build.bat\`에서 프로젝트 경로를 찾을 수 없거나, 해당 파일이 없거나, 모드 폴더 바깥을 가리키면 검사 대상에서 제외하고 이유를 표시한다.
 
