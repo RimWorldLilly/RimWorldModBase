@@ -39,7 +39,11 @@ if not exist "%HARMONY_PATH%" (
     goto :finish
 )
 
-dotnet build "Source\Mod.csproj" --configuration Release --nologo /p:GameRoot="%GAME_ROOT%" /p:HarmonyPath="%HARMONY_PATH%"
+rem Do not pass relative paths as MSBuild properties.
+rem Build.bat paths are relative to the mod root, while HintPath values are
+rem resolved from the Source project directory. Mod.csproj computes its own
+rem GameRoot and HarmonyPath from MSBuildProjectDirectory.
+dotnet build "Source\Mod.csproj" --configuration Release --nologo
 set "BUILD_EXIT_CODE=%ERRORLEVEL%"
 
 if "%BUILD_EXIT_CODE%"=="0" (
