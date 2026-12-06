@@ -109,7 +109,7 @@ dotnet build "Source\Mod.csproj" --configuration Release --nologo /p:GameRoot="%
 ```bat
 rem 잘못됨: ..\.. 는 Build.bat 기준인데 MSBuild 속성으로 넘긴 뒤에는
 rem HintPath가 Source 프로젝트 디렉터리를 기준으로 평가될 수 있다.
-dotnet build "Source\Mod.csproj" /p:GameRoot="..\.." /p:HarmonyPath="..\..\..\..\workshop\\..."
+dotnet build "Source\Mod.csproj" /p:GameRoot="..\.." /p:HarmonyPath="..\..\..\..\workshop\..."
 ```
 
 **참조 오류 진단 순서**
@@ -152,7 +152,7 @@ dotnet build "Source\Mod.csproj" --configuration Release --nologo
 ```
 
 
-직접 실행할 때도 현재 디렉터리를 모드 루트로 둔다. **이 명령에 `/p:GameRoot="..\\.."` 또는 상대경로 형태의 `/p:HarmonyPath=...`를 추가하지 않는다.** 프로젝트 파일의 `$(MSBuildProjectDirectory)` 기준 기본값을 사용한다. 경로 속성을 직접 지정해야 하는 상황은 위의 [상대경로 기준 디렉터리와 MSBuild 주의사항](#상대경로-기준-디렉터리와-msbuild-주의사항)을 따른다.
+직접 실행할 때도 현재 디렉터리를 모드 루트로 둔다. **이 명령에 `/p:GameRoot="..\.."` 또는 상대경로 형태의 `/p:HarmonyPath=...`를 추가하지 않는다.** 프로젝트 파일의 `$(MSBuildProjectDirectory)` 기준 기본값을 사용한다. 경로 속성을 직접 지정해야 하는 상황은 위의 [상대경로 기준 디렉터리와 MSBuild 주의사항](#상대경로-기준-디렉터리와-msbuild-주의사항)을 따른다.
 
 ## 4. AI가 코드를 수정할 때 지킬 사항
 
