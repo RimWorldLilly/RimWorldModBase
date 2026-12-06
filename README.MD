@@ -200,9 +200,23 @@ dotnet build "Source\Mod.csproj" --configuration Release --nologo
 
 **.NET SDK 버전 확인 구문은 검사 필수 항목이 아니다.** dotnet --list-sdks 또는 findstr를 Build.bat에 작성하지 않아도 SDK 검사 때문에 제외되지 않는다. Build.bat은 실제 실행하지 않으며 dotnet build도 호출하지 않는다.
 
+### 빌드 결과 최신 여부 확인
+
+프로젝트 설정 검사가 끝나면 Build.bat에 지정된 각 프로젝트의 Release DLL 출력 경로를 확인하고, DLL과 프로젝트 입력 파일의 마지막 수정 시각을 비교한다. DLL이 없거나 입력 파일이 DLL보다 나중에 수정되었다면 빌드하지 않은 상태로 판단한다.
+
+- DLL 출력 경로는 프로젝트의 Release OutputPath 및 AssemblyName을 사용해 계산한다. 프로젝트의 1.7/Assemblies 같은 버전별 출력 경로도 대상이 된다.
+- 비교 입력에는 프로젝트 폴더의 .cs, .csproj, .props, .targets, .resx 파일과 상위 폴더의 Directory.Build.props, Directory.Build.targets를 포함한다. Compile Include로 프로젝트 폴더 밖의 파일을 직접 지정한 경우에도 해당 파일을 확인한다.
+- bin, obj, .git, packages, node_modules 폴더는 입력 파일 검색에서 제외한다.
+- 출력 상태는 프로젝트별로 표시한다.
+  - BUILD REQUIRED: Release DLL이 없거나, 확인 대상 입력 파일 중 DLL보다 최근에 수정된 파일이 있음
+  - BUILD UP TO DATE: Release DLL이 모든 확인 대상 입력 파일보다 최신임
+  - BUILD STATUS UNKNOWN: 출력 경로나 DLL 이름을 계산할 수 없어 비교할 수 없음
+
+**이 검사는 파일 수정 시각을 이용한 추정 검사이며 실제 컴파일 결과를 증명하지 않는다.** 파일 내용이 바뀌어도 수정 시각이 과거로 유지되거나, 프로젝트 폴더 밖의 와일드카드/외부 빌드 스크립트가 입력을 추가하는 경우에는 변경을 놓칠 수 있다. 반대로 빌드 후 소스 파일을 복사하면서 수정 시각이 갱신되면 다시 빌드가 필요하다고 표시될 수 있다. 실제 빌드 여부는 사용자가 Build.bat을 실행해 확인해야 한다.
+
 XML 전용 모드, 빌드 대상 C# 프로젝트가 없는 모드, About/ 및 Assemblies/가 없는 소스 전용 라이브러리·도구 저장소는 C# 모드 패키지 검사 대상에서 제외한다. C# 프로젝트가 포함된 모드 패키지는 기준과 맞지 않는 항목이 있으면 확인 필요 목록에 이유를 표시한다.
 
-검사기는 실제 DLL 생성 여부, C# 소스의 컴파일 성공 여부, 게임 실행 여부를 확인하지 않는다. 통과 결과는 파일과 설정이 정적 검사 규칙을 만족한다는 뜻이다. Git 확인은 프로젝트 설정 검사와 무관하게 Mods 바로 아래 모든 폴더에 대해 시도하며, 실제 커밋 비교는 Git 저장소로 복제된 폴더에 대해서만 가능하다.
+검사기는 Build.bat 또는 dotnet build를 실행하지 않으며 실제 C# 컴파일 성공 여부나 게임 실행 여부를 확인하지 않는다. 프로젝트 설정 통과와 BUILD UP TO DATE는 서로 다른 결과다. Git 확인은 프로젝트 설정 검사와 무관하게 Mods 바로 아래 모든 폴더에 대해 시도하며, 실제 커밋 비교는 Git 저장소로 복제된 폴더에 대해서만 가능하다.
 
 ### Git 원격 저장소 변경 확인
 

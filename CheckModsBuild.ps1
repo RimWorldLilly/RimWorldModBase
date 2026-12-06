@@ -29,6 +29,10 @@ $gitCheckPassed = 0
 $gitCheckFailed = 0
 $pullAvailable = 0
 $gitCheckedFolders = 0
+$buildRequired = 0
+$buildUpToDate = 0
+$buildStatusUnknown = 0
+$buildStatuses = New-Object System.Collections.Generic.List[object]
 
 function Test-Contains([string]$Text, [string]$Pattern) {
     return [regex]::IsMatch($Text, $Pattern, [System.Text.RegularExpressions.RegexOptions]::IgnoreCase)
@@ -439,6 +443,160 @@ function Test-ProjectConfiguration([string]$ProjectPath, [string]$BuildArguments
     }
 }
 
+function Get-ProjectBuildStatus([string]$ProjectPath, [string]$BuildArguments, [string]$ModRoot) {
+    try {
+        $projectDirectory = Split-Path -Parent $ProjectPath
+        $xml = New-Object System.Xml.XmlDocument
+        $xml.Load($ProjectPath)
+        $properties = @{
+            MSBuildProjectDirectory = $projectDirectory
+            MSBuildThisFileDirectory = ($projectDirectory.TrimEnd('\') + '\')
+            Configuration = "Release"
+            Platform = "AnyCPU"
+        }
+
+        $tfm = $xml.SelectSingleNode("//*[local-name()='TargetFramework']")
+        if ($null -eq $tfm) { $tfm = $xml.SelectSingleNode("//*[local-name()='TargetFrameworks']") }
+        if ($null -ne $tfm) { $properties["TargetFramework"] = ($tfm.InnerText -split ';')[0].Trim() }
+        $properties["ProjectDir"] = $projectDirectory.TrimEnd('\') + '\'
+        $properties["MSBuildProjectName"] = [System.IO.Path]::GetFileNameWithoutExtension($ProjectPath)
+
+        foreach ($group in $xml.SelectNodes("/*[local-name()='Project']/*[local-name()='PropertyGroup']")) {
+            $condition = $group.GetAttribute("Condition")
+            if ($condition -match '(?i)Debug') { continue }
+            foreach ($node in $group.ChildNodes) {
+                if ($node.NodeType -ne [System.Xml.XmlNodeType]::Element) { continue }
+                if ($node.GetAttribute("Condition") -match '(?i)Debug') { continue }
+                $properties[$node.LocalName] = $node.InnerText.Trim()
+            }
+        }
+
+        $propertyMatches = [regex]::Matches($BuildArguments, '(?i)(?:/p:|-p:)(?<name>[A-Za-z_][A-Za-z0-9_]*)=(?:"(?<q>[^"]+)"|(?<v>[^\s]+))')
+        $commandLineOutDir = $null
+        foreach ($match in $propertyMatches) {
+            $value = if ($match.Groups["q"].Success) { $match.Groups["q"].Value } else { $match.Groups["v"].Value }
+            $properties[$match.Groups["name"].Value] = $value
+            if ($match.Groups["name"].Value -ieq "OutDir") { $commandLineOutDir = $value }
+        }
+
+        $configMatch = [regex]::Match($BuildArguments, '(?i)(?:--configuration\s+|-c\s+)(?:"(?<q>[^"]+)"|(?<v>[^\s]+))')
+        if ($configMatch.Success) {
+            $properties["Configuration"] = if ($configMatch.Groups["q"].Success) { $configMatch.Groups["q"].Value } else { $configMatch.Groups["v"].Value }
+        }
+
+        $assemblyName = [System.IO.Path]::GetFileNameWithoutExtension($ProjectPath)
+        if ($properties.ContainsKey("AssemblyName") -and $properties["AssemblyName"]) {
+            $assemblyName = Expand-MSBuildValue ([string]$properties["AssemblyName"]) $properties $projectDirectory
+        }
+        if ($assemblyName.Contains('$(')) {
+            return [pscustomobject]@{ Status = "BUILD STATUS UNKNOWN"; Detail = "AssemblyName 변수를 해석할 수 없음" }
+        }
+
+        $outputValue = $null
+        $outputBase = $projectDirectory
+        if ($commandLineOutDir) {
+            $outputValue = $commandLineOutDir
+            $outputBase = $ModRoot
+        }
+        elseif ($properties.ContainsKey("OutDir") -and $properties["OutDir"]) {
+            $outputValue = [string]$properties["OutDir"]
+        }
+        elseif ($properties.ContainsKey("OutputPath")) {
+            $outputValue = [string]$properties["OutputPath"]
+        }
+        elseif ($properties.ContainsKey("BaseOutputPath")) {
+            $outputValue = Join-Path ([string]$properties["BaseOutputPath"]) ([string]$properties["Configuration"])
+        }
+        if ([string]::IsNullOrWhiteSpace($outputValue)) {
+            return [pscustomobject]@{ Status = "BUILD STATUS UNKNOWN"; Detail = "Release OutputPath를 찾을 수 없음" }
+        }
+
+        $outputValue = Expand-MSBuildValue $outputValue $properties $projectDirectory
+        if ($outputValue.Contains('$(') -or $outputValue.Contains('%')) {
+            return [pscustomobject]@{ Status = "BUILD STATUS UNKNOWN"; Detail = "출력 경로 변수를 해석할 수 없음: $outputValue" }
+        }
+        if ([System.IO.Path]::IsPathRooted($outputValue)) {
+            $outputDirectory = [System.IO.Path]::GetFullPath($outputValue)
+        }
+        else {
+            $outputDirectory = [System.IO.Path]::GetFullPath((Join-Path $outputBase $outputValue))
+        }
+
+        if ($properties.ContainsKey("TargetFramework") -and
+            -not (Test-Contains (Get-Content -LiteralPath $ProjectPath -Raw) '<AppendTargetFrameworkToOutputPath>\s*false\s*</AppendTargetFrameworkToOutputPath>')) {
+            $frameworkSuffix = [string]$properties["TargetFramework"]
+            if (-not $outputDirectory.TrimEnd('\').EndsWith('\' + $frameworkSuffix, [System.StringComparison]::OrdinalIgnoreCase)) {
+                $outputDirectory = Join-Path $outputDirectory $frameworkSuffix
+            }
+        }
+
+        $dllPath = Join-Path $outputDirectory ($assemblyName + ".dll")
+        if (-not (Test-Path -LiteralPath $dllPath -PathType Leaf)) {
+            $displayPath = $dllPath
+            if (Test-PathInsideRoot $dllPath $ModRoot) {
+                $displayPath = $dllPath.Substring($ModRoot.TrimEnd('\').Length).TrimStart('\')
+            }
+            return [pscustomobject]@{ Status = "BUILD REQUIRED"; Detail = "빌드 DLL이 없음: $displayPath" }
+        }
+
+        $inputFiles = @{}
+        $files = Get-ChildItem -LiteralPath $projectDirectory -File -Recurse -ErrorAction SilentlyContinue |
+            Where-Object {
+                $_.FullName -notmatch '[\\/](\.git|bin|obj|packages|node_modules)[\\/]' -and
+                $_.Extension -match '^(?i:\.cs|\.csproj|\.props|\.targets|\.resx)$'
+            }
+        foreach ($file in $files) { $inputFiles[$file.FullName.ToLowerInvariant()] = $file }
+
+        foreach ($compileNode in $xml.SelectNodes("//*[local-name()='Compile'][@Include]")) {
+            $linkedInclude = Expand-MSBuildValue $compileNode.GetAttribute("Include") $properties $projectDirectory
+            if ($linkedInclude.Contains('$(') -or $linkedInclude.IndexOfAny([char[]]@('*', '?')) -ge 0) { continue }
+            $linkedPath = [System.IO.Path]::GetFullPath((Join-Path $projectDirectory $linkedInclude))
+            if (Test-Path -LiteralPath $linkedPath -PathType Leaf) {
+                $linkedFile = Get-Item -LiteralPath $linkedPath
+                $inputFiles[$linkedFile.FullName.ToLowerInvariant()] = $linkedFile
+            }
+        }
+
+        $ancestor = Get-Item -LiteralPath $projectDirectory
+        while ($null -ne $ancestor) {
+            foreach ($name in @("Directory.Build.props", "Directory.Build.targets")) {
+                $sharedPath = Join-Path $ancestor.FullName $name
+                if (Test-Path -LiteralPath $sharedPath -PathType Leaf) {
+                    $sharedFile = Get-Item -LiteralPath $sharedPath
+                    $inputFiles[$sharedFile.FullName.ToLowerInvariant()] = $sharedFile
+                }
+            }
+            if ([string]::Equals($ancestor.FullName.TrimEnd('\'), $ModRoot.TrimEnd('\'), [System.StringComparison]::OrdinalIgnoreCase)) { break }
+            $ancestor = $ancestor.Parent
+        }
+
+        $newestInput = $null
+        foreach ($file in $inputFiles.Values) {
+            if ($null -eq $newestInput -or $file.LastWriteTimeUtc -gt $newestInput.LastWriteTimeUtc) {
+                $newestInput = $file
+            }
+        }
+        if ($null -eq $newestInput) {
+            return [pscustomobject]@{ Status = "BUILD STATUS UNKNOWN"; Detail = "비교할 프로젝트 입력 파일이 없음" }
+        }
+
+        $dllFile = Get-Item -LiteralPath $dllPath
+        if ($newestInput.LastWriteTimeUtc -gt $dllFile.LastWriteTimeUtc) {
+            $newestPath = $newestInput.FullName
+            if (Test-PathInsideRoot $newestPath $ModRoot) {
+                $newestPath = $newestPath.Substring($ModRoot.TrimEnd('\').Length).TrimStart('\')
+            }
+            return [pscustomobject]@{ Status = "BUILD REQUIRED"; Detail = "DLL보다 최근에 수정된 파일: $newestPath" }
+        }
+        return [pscustomobject]@{ Status = "BUILD UP TO DATE"; Detail = "DLL이 확인 대상 소스보다 최신임" }
+    }
+    catch {
+        $message = $_.Exception.Message
+        if ($message.Length -gt 160) { $message = $message.Substring(0, 160) }
+        return [pscustomobject]@{ Status = "BUILD STATUS UNKNOWN"; Detail = "상태 확인 오류: $message" }
+    }
+}
+
 $notApplicable = 0
 $checkFailed = 0
 
@@ -516,6 +674,18 @@ foreach ($folder in $modFolders) {
     }
     foreach ($projectRecord in $projectRecords) {
         Test-ProjectConfiguration $projectRecord.Path $projectRecord.Arguments $allBuildText $reasons
+        $status = Get-ProjectBuildStatus $projectRecord.Path $projectRecord.Arguments $root
+        $buildStatuses.Add([pscustomobject]@{
+            ModName = $folder.Name
+            ProjectName = Split-Path -Leaf $projectRecord.Path
+            Status = $status.Status
+            Detail = $status.Detail
+        })
+        switch ($status.Status) {
+            "BUILD REQUIRED" { $buildRequired++ }
+            "BUILD UP TO DATE" { $buildUpToDate++ }
+            default { $buildStatusUnknown++ }
+        }
     }
 
     if ($reasons.Count -eq 0) {
@@ -540,6 +710,27 @@ Write-Host "====================== 결과 요약 ======================" -Foregr
 Write-Host ("프로젝트 설정 확인 통과: {0}" -f $checkPassed) -ForegroundColor Green
 Write-Host ("프로젝트 확인 필요: {0}" -f $checkFailed) -ForegroundColor $(if ($checkFailed -gt 0) { "Yellow" } else { "Green" })
 Write-Host ("프로젝트 검사 비대상: {0}" -f $notApplicable) -ForegroundColor DarkGray
+Write-Host ""
+Write-Host ("BUILD REQUIRED (빌드 필요): {0}" -f $buildRequired) -ForegroundColor $(if ($buildRequired -gt 0) { "Yellow" } else { "Green" })
+Write-Host ("BUILD UP TO DATE (최신 빌드): {0}" -f $buildUpToDate) -ForegroundColor Green
+Write-Host ("BUILD STATUS UNKNOWN (판별 불가): {0}" -f $buildStatusUnknown) -ForegroundColor $(if ($buildStatusUnknown -gt 0) { "Yellow" } else { "Green" })
+
+if ($buildStatuses.Count -gt 0) {
+    Write-Host ""
+    Write-Host "====================== 빌드 상태 확인 ======================" -ForegroundColor Cyan
+    foreach ($status in $buildStatuses) {
+        $statusLine = "{0}: {1} / {2} - {3}" -f $status.Status, $status.ModName, $status.ProjectName, $status.Detail
+        if ($status.Status -eq "BUILD REQUIRED") {
+            Write-Host $statusLine -ForegroundColor Yellow
+        }
+        elseif ($status.Status -eq "BUILD UP TO DATE") {
+            Write-Host $statusLine -ForegroundColor Green
+        }
+        else {
+            Write-Host $statusLine -ForegroundColor DarkYellow
+        }
+    }
+}
 Write-Host ("Git 검사 폴더: {0}" -f $gitCheckedFolders) -ForegroundColor Cyan
 Write-Host ("Git 원격 비교 성공: {0}" -f $gitCheckPassed) -ForegroundColor Green
 Write-Host ("당겨올 커밋 있음: {0}" -f $pullAvailable) -ForegroundColor $(if ($pullAvailable -gt 0) { "Yellow" } else { "Green" })
