@@ -1,7 +1,7 @@
 @echo off
 setlocal
 chcp 65001 >nul
-title RimWorld 1.7 Mod Build Checker
+title RimWorld 1.7 Mod Project Checker
 
 rem This checker is stored in a mod folder under RimWorld\Mods.
 rem The Mods directory is the parent of this repository folder.
@@ -18,10 +18,12 @@ powershell.exe -NoLogo -NoProfile -ExecutionPolicy Bypass -File "%CHECKER%" -Mod
 set "RESULT=%ERRORLEVEL%"
 
 echo.
+echo This checker does not run Build.bat or dotnet build.
+echo.
 if "%RESULT%"=="0" (
-    echo All eligible RimWorld 1.7 projects built successfully.
+    echo Project inspection completed.
 ) else (
-    echo One or more eligible projects failed validation or build.
+    echo One or more folders were excluded or could not be inspected.
 )
 echo.
 pause

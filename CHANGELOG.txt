@@ -1,3 +1,8 @@
+v1.0.34
+- [수정] 일괄 검사에서 Build.bat에 지정된 실제 csproj 파일명을 읽도록 변경
+- [수정] 검사기에서 Build.bat 및 dotnet build를 실행하지 않고 프로젝트 구조와 설정만 확인하도록 변경
+- [문서] 검사 도구의 검사 범위와 비컴파일 동작을 README에 명시
+
 v1.0.33
 - [수정] CheckModsBuild.ps1을 UTF-8 BOM 형식으로 저장해 Windows PowerShell 5.1의 한글 문자열 인코딩 및 파싱 오류 방지
 - [문서] 검사 스크립트 편집 시 UTF-8 BOM을 유지하도록 README에 주의사항 추가

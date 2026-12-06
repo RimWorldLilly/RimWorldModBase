@@ -10,7 +10,7 @@
 
 - 대상 게임: RimWorld 1.7
 - 빌드 도구: .NET SDK 10
-- 프로젝트: `Source/Mod.csproj`
+- 프로젝트: `Source/<프로젝트명>.csproj`
 - 빌드 스크립트: 저장소 루트의 `Build.bat`
 - 빌드 결과: `Assemblies/MyMod.dll`
 - 모드 폴더는 RimWorld 설치 폴더의 `Mods` 아래에 둔다.
@@ -32,7 +32,7 @@ RimWorld/
 
 `Source/`는 빌드용 C# 프로젝트와 소스 코드를 담는 개발 폴더다. 실제 모드 루트는 저장소 루트(`MyMod/`)이며, 게임에서 읽는 `About/`와 `Assemblies/`는 그 아래에 둔다.
 
-현재 `Build.bat`와 `Source/Mod.csproj`는 **서로 다른 기준 디렉터리**에서 상대경로를 계산한다. 이 차이를 혼동하면 게임 DLL과 Harmony DLL을 모두 찾지 못하는 빌드 오류가 발생한다. 아래의 [상대경로 기준 디렉터리와 MSBuild 주의사항](#상대경로-기준-디렉터리와-msbuild-주의사항)을 반드시 확인한다.
+현재 `Build.bat`와 `Source/<프로젝트명>.csproj`는 **서로 다른 기준 디렉터리**에서 상대경로를 계산한다. 이 차이를 혼동하면 게임 DLL과 Harmony DLL을 모두 찾지 못하는 빌드 오류가 발생한다. 아래의 [상대경로 기준 디렉터리와 MSBuild 주의사항](#상대경로-기준-디렉터리와-msbuild-주의사항)을 반드시 확인한다.
 
 Harmony는 기본적으로 Steam Workshop의 Harmony 3.0 / RimWorld 1.7 경로를 사용한다. 게임이나 Harmony 설치 위치가 다르면 경로 기준을 먼저 확인하고, 필요할 때만 상대경로 설정을 조정한다. 개인 PC의 드라이브 문자나 사용자 경로를 소스·프로젝트·빌드 스크립트에 하드코딩하지 않는다.
 
@@ -49,7 +49,7 @@ RimWorld/
 ```
 
 - `RimWorldWin64_Data/Managed/Assembly-CSharp.dll`을 기본 경로로 쓰지 않는다. 다른 Unity 게임이나 다른 버전에서 본 경로를 이 프로젝트에 그대로 적용하지 않는다.
-- `Source/Mod.csproj`와 `Build.bat`의 `Assembly-CSharp.dll` 참조는 현재 템플릿의 상대경로 설정을 유지한다. DLL을 찾지 못하면 먼저 실제 설치 폴더와 실행 기준 디렉터리를 확인한다.
+- `Source/<프로젝트명>.csproj`와 `Build.bat`의 `Assembly-CSharp.dll` 참조는 현재 템플릿의 상대경로 설정을 유지한다. DLL을 찾지 못하면 먼저 실제 설치 폴더와 실행 기준 디렉터리를 확인한다.
 - 사용자의 설치 경로에서 DLL 위치가 다르다는 증거가 확인된 경우에만, 사용자에게 확인한 뒤 상대경로 설정을 조정한다. 빌드 오류만으로 `Managed` 경로로 옮기지 않는다.
 
 ### 상대경로 기준 디렉터리와 MSBuild 주의사항
@@ -61,8 +61,8 @@ RimWorld/
 | 위치 | 상대경로 기준 |
 |---|---|
 | `Build.bat` 안의 `GAME_ROOT=..\..` | `cd /d "%~dp0"`로 이동한 **모드 루트** |
-| `Source/Mod.csproj`의 `HintPath` | 기본적으로 **프로젝트 파일이 있는 Source 폴더** |
-| `$(MSBuildProjectDirectory)` | `Source/Mod.csproj`가 있는 디렉터리의 절대경로 |
+| `Source/<프로젝트명>.csproj`의 `HintPath` | 기본적으로 **프로젝트 파일이 있는 Source 폴더** |
+| `$(MSBuildProjectDirectory)` | `Source/<프로젝트명>.csproj`가 있는 디렉터리의 절대경로 |
 
 예를 들어 모드가 `RimWorld/Mods/MyMod/`에 설치된 경우:
 
@@ -72,7 +72,7 @@ RimWorld/
 
 **권장 구성**
 
-`Source/Mod.csproj`에서 프로젝트 디렉터리를 기준으로 게임 루트를 계산한다.
+`Source/<프로젝트명>.csproj`에서 프로젝트 디렉터리를 기준으로 게임 루트를 계산한다.
 
 ```xml
 <GameRoot Condition="'$(GameRoot)' == ''">$(MSBuildProjectDirectory)\..\..\..</GameRoot>
@@ -126,7 +126,7 @@ dotnet build "Source\Mod.csproj" /p:GameRoot="..\.." /p:HarmonyPath="..\..\..\..
 
 ### 상대경로 변경 금지 및 변경 절차
 
-**템플릿에 이미 설정된 상대경로는 의도된 기준값이며, AI가 임의로 수정해서는 안 된다.** 특히 `Build.bat`, `Source/Mod.csproj`의 게임 경로·Harmony 경로·빌드 출력 경로를 다른 형태로 바꾸지 않는다.
+**템플릿에 이미 설정된 상대경로는 의도된 기준값이며, AI가 임의로 수정해서는 안 된다.** 특히 `Build.bat`, `Source/<프로젝트명>.csproj`의 게임 경로·Harmony 경로·빌드 출력 경로를 다른 형태로 바꾸지 않는다.
 
 - 사용자가 명시적으로 경로 변경을 요청하지 않았다면 기존 상대경로를 그대로 유지한다.
 - 빌드 오류가 발생해도 경로를 즉시 변경하지 않는다. 먼저 명령이 실행되는 작업 디렉터리, 모드 폴더의 실제 위치, 상대경로가 계산되는 기준 위치, 대상 파일의 존재 여부를 확인한다.
@@ -139,7 +139,7 @@ dotnet build "Source\Mod.csproj" /p:GameRoot="..\.." /p:HarmonyPath="..\..\..\..
 
 1. 저장소를 다운로드하거나 복제하고, RimWorld의 `Mods` 폴더 안에 모드 폴더로 둔다.
 2. 모드 폴더 이름을 정한다.
-3. `Source/Mod.csproj`에서 `AssemblyName`과 `RootNamespace`를 실제 모드에 맞게 변경한다.
+3. `Source/` 안의 프로젝트 파일에서 `AssemblyName`과 `RootNamespace`를 실제 모드에 맞게 변경한다. 프로젝트 파일명은 자유롭게 정할 수 있으며, `Build.bat`의 `dotnet build` 명령이 해당 파일을 가리키도록 한다.
 4. 코드의 네임스페이스, 모드 클래스, Harmony ID, About 정보와 패키지 ID도 같은 모드 이름/ID에 맞춘다. 서로 다른 모드의 ID를 복사해 사용하지 않는다.
 5. C# 파일은 `Source/` 프로젝트 폴더에 추가한다. SDK 스타일 프로젝트이므로 하위 폴더의 `.cs` 파일을 자동 포함하며, 별도 Compile 항목을 나열할 필요가 없다.
 6. 저장소 루트에 `Build.bat`이 있는지 확인한다. **없으면 반드시 새로 만든다.** 프로젝트 파일 위치, 솔루션/프로젝트 이름, 실제 DLL 출력 경로, 참조 DLL 경로를 확인해 현재 모드 구조에 맞게 작성한다. 템플릿 예제를 그대로 복사해 경로가 맞지 않는 상태로 두지 않는다.
@@ -159,38 +159,55 @@ dotnet build "Source\Mod.csproj" --configuration Release --nologo
 
 직접 실행할 때도 현재 디렉터리를 모드 루트로 둔다. **이 명령에 `/p:GameRoot="..\.."` 또는 상대경로 형태의 `/p:HarmonyPath=...`를 추가하지 않는다.** 프로젝트 파일의 `$(MSBuildProjectDirectory)` 기준 기본값을 사용한다. 경로 속성을 직접 지정해야 하는 상황은 위의 [상대경로 기준 디렉터리와 MSBuild 주의사항](#상대경로-기준-디렉터리와-msbuild-주의사항)을 따른다.
 
-## 4. 여러 모드 일괄 빌드 및 GitHub 다운로드 검사
+## 4. 여러 모드 프로젝트 설정 및 GitHub 다운로드 검사
 
-이 저장소에는 RimWorld의 `Mods` 폴더 바로 아래에 설치된 여러 모드를 한 번에 검사하는 `CheckModsBuild.bat` 및 `CheckModsBuild.ps1`가 포함되어 있다. **검사기는 이 README의 표준 폴더 구조와 빌드 규칙을 모두 만족하는 프로젝트만 빌드 대상으로 선택한다.** 비표준 구조이거나 규칙이 맞지 않는 폴더는 빌드하지 않고 제외 사유만 출력한다.
+이 저장소에는 RimWorld의 `Mods` 폴더 바로 아래에 설치된 여러 모드를 한 번에 **검사만** 하는 `CheckModsBuild.bat` 및 `CheckModsBuild.ps1`가 포함되어 있다.
+
+**검사기는 실제 빌드를 수행하지 않는다.** `Build.bat`를 실행하지 않으며, `dotnet build` 명령도 실행하지 않는다. `Build.bat`의 내용을 텍스트로 읽어 프로젝트 파일 경로와 Release 빌드 설정을 확인할 뿐이다. 따라서 이 검사는 C# 컴파일 성공 여부를 확인하는 검사가 아니다.
 
 ### 실행 방법
 
 1. `RimWorldModBase` 저장소를 RimWorld의 `Mods` 폴더 바로 아래에 둔다. 예: `RimWorld/Mods/RimWorldModBase/`
 2. `RimWorldModBase` 폴더 안의 `CheckModsBuild.bat`을 실행한다.
-3. 검사기가 상위 `Mods` 폴더의 각 모드 폴더를 순회하고, 표준 규칙에 맞는 모드에 대해 GitHub 검사와 Release 빌드를 수행한다.
-4. 마지막 결과 요약에서 빌드 성공/실패, GitHub 확인 성공/실패, 검사 제외 목록과 각 제외 사유를 확인한다.
+3. 검사기가 상위 `Mods` 폴더의 각 모드 폴더를 순회하고, 표준 프로젝트 구조 및 빌드 설정을 확인한다.
+4. 마지막 결과에서 프로젝트 설정 확인 통과, GitHub 확인 성공/실패, 검사 제외 목록과 각 제외 사유를 확인한다.
 
-### 빌드 대상 판정
+### 프로젝트 파일 경로 확인
 
-검사기는 각 모드 폴더에서 아래 구조와 설정을 확인한다.
+프로젝트 파일 이름은 `Mod.csproj`로 고정하지 않는다. 검사기는 각 모드 루트의 `Build.bat`에서 `dotnet build` 명령의 프로젝트 경로를 읽고, 해당 경로의 파일을 검사한다.
 
-- `Source/Mod.csproj`
-- 모드 루트의 `Build.bat`
-- `About/About.xml`
-- `Assemblies/` 폴더
-- .NET `net10.0`, `..Assemblies` 출력 설정 및 프레임워크 폴더 추가 비활성화
+예시:
+
+```bat
+dotnet build "Source\\LillyExample.csproj" --configuration Release --nologo
+```
+
+위 예시에서는 `Source/LillyExample.csproj`가 검사 대상이다. 프로젝트 파일 경로를 환경 변수 하나로 지정하는 방식도 지원한다.
+
+```bat
+set "PROJECT_FILE=Source\\LillyExample.csproj"
+dotnet build "%PROJECT_FILE%" --configuration Release --nologo
+```
+
+프로젝트 파일은 모드 폴더 안의 `Source/` 하위에 있어야 한다. `Build.bat`에서 프로젝트 경로를 찾지 못하거나, 해당 파일이 없거나, 모드 폴더 바깥을 가리키면 검사 대상에서 제외하고 이유를 표시한다.
+
+### 검사 항목
+
+- 모드 루트의 `Build.bat`, `About/About.xml`, `Assemblies/` 존재 여부
+- `Build.bat`의 `dotnet build` 대상 프로젝트 파일 경로와 실제 파일 존재 여부
+- `dotnet build` 명령의 Release 구성 지정 여부
+- 프로젝트의 .NET `net10.0`, `..\\Assemblies` 출력 설정 및 프레임워크 폴더 추가 비활성화
 - `$(MSBuildProjectDirectory)` 기준의 `GameRoot`
 - 게임 루트의 `Assembly-CSharp.dll`, `UnityStubs.dll` 참조
 - Harmony 3.0 / RimWorld 1.7의 `0Harmony.dll` 참조
 - 금지된 `RimWorldWin64_Data/Managed`, `UnityEngine.CoreModule.dll` 참조가 없는지
-- `Build.bat`이 표준 Release 빌드 명령과 .NET SDK 10 확인을 수행하는지
-- 개인 PC 절대경로 하드코딩 또는 상대경로 MSBuild 속성 전달이 없는지
+- `.NET SDK 10` 확인 구문, 개인 PC 절대경로 하드코딩, 상대경로 MSBuild 속성 전달 여부
 
-검사 기준은 이 README의 템플릿 규칙과 함께 관리한다. 템플릿 규칙을 변경하면 검사 스크립트도 같은 기준으로 갱신한다.
+검사기는 `Build.bat`를 실행하지 않으므로 실제 DLL 생성 여부, C# 소스의 컴파일 성공 여부, 게임 실행 여부는 확인하지 않는다. 표시되는 프로젝트 설정 확인 통과는 파일과 설정이 검사 규칙에 맞는다는 뜻이다.
 
 ### GitHub 저장소 및 소스 다운로드 확인
 
-빌드 대상으로 판정된 모드는 `About/About.xml`의 `<url>` 값을 이용해 GitHub 저장소를 확인한다. 따라서 각 모드의 `<url>`은 사용자 프로필 주소가 아니라 **해당 모드 저장소의 저장소 루트 주소**여야 한다.
+프로젝트 설정 검사를 통과한 모드는 `About/About.xml`의 `<url>` 값을 이용해 GitHub 저장소에 접근한다. 따라서 각 모드의 `<url>`은 사용자 프로필 주소가 아니라 **해당 모드 저장소의 저장소 루트 주소**여야 한다.
 
 예시:
 
@@ -205,21 +222,18 @@ dotnet build "Source\Mod.csproj" --configuration Release --nologo
 3. 기본 브랜치의 GitHub 소스 ZIP 주소(`codeload.github.com`)에 요청해 다운로드 응답이 가능한지 확인한다.
 4. 결과를 모드별 `GITHUB PASS` 또는 `GITHUB FAIL`로 출력하고, 전체 성공/실패 개수를 별도로 집계한다.
 
-**주의:** 이 검사는 소스 ZIP을 실제 모드 폴더에 설치하거나 압축 해제하지 않는다. 다운로드 엔드포인트가 응답하는지 확인하는 사전 점검이다. GitHub 검사 실패는 빌드 실패와 별도 항목이며, 네트워크 연결·API 제한·저장소 권한·잘못된 `<url>` 등에 따라 실패할 수 있다. 비공개 저장소는 인증되지 않은 검사 환경에서 접근할 수 없을 수 있다.
+**주의:** 이 검사는 소스 ZIP을 실제 모드 폴더에 설치하거나 압축 해제하지 않는다. 다운로드 엔드포인트가 응답하는지 확인하는 사전 점검이다. GitHub 검사 실패는 프로젝트 설정 검사와 별도 항목이며, 네트워크 연결·API 제한·저장소 권한·잘못된 `<url>` 등에 따라 실패할 수 있다. 비공개 저장소는 인증되지 않은 검사 환경에서 접근할 수 없을 수 있다.
 
 ### Windows PowerShell 5.1 인코딩 주의
 
 `CheckModsBuild.ps1`에는 한글 로그 문자열이 포함되어 있으므로 **UTF-8 BOM 형식**으로 저장해야 한다. Windows PowerShell 5.1은 BOM이 없는 UTF-8 스크립트를 시스템 ANSI 코드 페이지로 해석할 수 있어 한글이 깨질 수 있다. 인코딩을 변경하거나 편집기로 다시 저장할 때는 UTF-8 BOM을 유지한다.
 
-한글 문자열이 깨진 채 표시되면서 `$reasons.Add(...)` 줄에서 따옴표 또는 괄호 파싱 오류가 발생하면, 스크립트 인코딩을 먼저 확인하고 저장소의 최신 `CheckModsBuild.ps1` 파일로 교체한다.
-
 ### 검사 범위 및 제한
 
 - 검사 대상은 `Mods` 폴더 바로 아래의 모드 폴더다. 중첩된 폴더나 버전별 하위 폴더를 재귀 탐색하지 않는다.
 - README의 표준 구조와 빌드 규칙에 맞지 않는 프로젝트는 의도적으로 제외한다. 제외된 프로젝트는 자동 수정하지 않는다.
-- 검사기는 GitHub 연결과 ZIP 다운로드 가능 여부를 확인하지만, 실제 소스 파일의 내용이 로컬 설치본과 같은지 또는 최신 커밋인지 비교하지 않는다.
-- 빌드 성공 여부는 실제 `Build.bat` 종료 코드와 예상 DLL 생성 여부로 판단한다.
-- GitHub 확인 결과와 빌드 결과를 혼동하지 않는다. GitHub 확인이 실패해도 빌드 결과는 별도로 표시된다.
+- 검사기는 GitHub 연결과 ZIP 다운로드 가능 여부를 확인하지만, 실제 소스 파일이 로컬 설치본과 같은지 또는 최신 커밋인지 비교하지 않는다.
+- **컴파일 및 빌드는 의도적으로 수행하지 않는다.** 실제 빌드가 필요한 경우 각 모드의 `Build.bat`을 사용자가 별도로 실행한다.
 
 ## 5. AI가 코드를 수정할 때 지킬 사항
 
@@ -326,6 +340,6 @@ v1.2.34
 - RimWorld 모드 폴더: `RimWorld/Mods/<모드 폴더>/`
 - C# 프로젝트 및 소스 코드: `Source/` (개발용 폴더, 게임에 설치되는 모드 폴더가 아님)
 - DLL 출력 폴더: `Assemblies/`
-- 프로젝트 설정: `Source/Mod.csproj`
+- 프로젝트 설정: `Source/<프로젝트명>.csproj`
 - 빌드 스크립트: `Build.bat`
 
