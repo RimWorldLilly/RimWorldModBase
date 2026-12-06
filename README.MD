@@ -179,7 +179,7 @@ dotnet build "Source\Mod.csproj" --configuration Release --nologo
 예시:
 
 \`\`\`bat
-dotnet build "Source\\LillyExample.csproj" --configuration Release --nologo
+dotnet build "Source\LillyExample.csproj" --configuration Release --nologo
 \`\`\`
 
 위 예시에서는 \`Source/LillyExample.csproj\`가 검사 대상이다. \`Build.bat\`의 프로젝트 파일 경로는 모드 루트 기준 상대경로로 지정한다.
@@ -191,7 +191,7 @@ dotnet build "Source\\LillyExample.csproj" --configuration Release --nologo
 - 모드 루트의 \`Build.bat\`, \`About/About.xml\`, \`Assemblies/\` 존재 여부
 - \`Build.bat\`의 \`dotnet build\` 대상 프로젝트 파일 경로와 실제 파일 존재 여부
 - \`dotnet build\` 명령의 Release 구성 지정 여부
-- 프로젝트의 .NET \`net10.0\`, \`..\\Assemblies\` 출력 설정 및 프레임워크 폴더 추가 비활성화
+- 프로젝트의 .NET \`net10.0\`, \`..\Assemblies\` 출력 설정 및 프레임워크 폴더 추가 비활성화
 - \`$(MSBuildProjectDirectory)\` 기준의 \`GameRoot\`
 - 게임 루트의 \`Assembly-CSharp.dll\`, \`UnityStubs.dll\` 참조
 - Harmony 3.0 / RimWorld 1.7의 \`0Harmony.dll\` 참조
