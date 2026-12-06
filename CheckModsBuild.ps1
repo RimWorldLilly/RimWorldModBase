@@ -1,3 +1,4 @@
+﻿# Encoding: UTF-8 with BOM is required for Windows PowerShell 5.1 Korean text.
 param(
     [Parameter(Mandatory = $true)]
     [string]$ModsRoot

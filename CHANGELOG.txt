@@ -1,3 +1,7 @@
+v1.0.33
+- [수정] CheckModsBuild.ps1을 UTF-8 BOM 형식으로 저장해 Windows PowerShell 5.1의 한글 문자열 인코딩 및 파싱 오류 방지
+- [문서] 검사 스크립트 편집 시 UTF-8 BOM을 유지하도록 README에 주의사항 추가
+
 v1.0.32
 - [문서] 일괄 빌드 및 GitHub 소스 다운로드 검사기의 실행 방법과 검사 범위 설명 추가
 - [수정] About.xml의 GitHub URL을 실제 템플릿 저장소 주소로 변경
