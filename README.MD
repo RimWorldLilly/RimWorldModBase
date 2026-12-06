@@ -159,7 +159,7 @@ dotnet build "Source\Mod.csproj" --configuration Release --nologo
 
 직접 실행할 때도 현재 디렉터리를 모드 루트로 둔다. **이 명령에 `/p:GameRoot="..\.."` 또는 상대경로 형태의 `/p:HarmonyPath=...`를 추가하지 않는다.** 프로젝트 파일의 `$(MSBuildProjectDirectory)` 기준 기본값을 사용한다. 경로 속성을 직접 지정해야 하는 상황은 위의 [상대경로 기준 디렉터리와 MSBuild 주의사항](#상대경로-기준-디렉터리와-msbuild-주의사항)을 따른다.
 
-## 4. 여러 모드 프로젝트 설정 및 GitHub 다운로드 검사
+## 4. 여러 모드 프로젝트 설정 및 Git 원격 변경 확인
 
 이 저장소에는 RimWorld의 \`Mods\` 폴더 바로 아래에 설치된 여러 모드를 한 번에 **검사만** 하는 \`CheckModsBuild.bat\` 및 \`CheckModsBuild.ps1\`가 포함되어 있다.
 
@@ -170,7 +170,7 @@ dotnet build "Source\Mod.csproj" --configuration Release --nologo
 1. \`RimWorldModBase\` 저장소를 RimWorld의 \`Mods\` 폴더 바로 아래에 둔다. 예: \`RimWorld/Mods/RimWorldModBase/\`
 2. \`RimWorldModBase\` 폴더 안의 \`CheckModsBuild.bat\`을 실행한다.
 3. 검사기가 상위 \`Mods\` 폴더의 각 모드 폴더를 순회하고, 표준 프로젝트 구조 및 빌드 설정을 확인한다.
-4. 마지막 결과에서 프로젝트 설정 확인 통과, GitHub 확인 성공/실패, 검사 제외 목록과 각 제외 사유를 확인한다.
+4. 마지막 결과에서 프로젝트 설정 확인 통과, Git 원격 비교 결과(당겨올 커밋 유무), 검사 제외 목록과 각 제외 사유를 확인한다.
 
 ### 프로젝트 파일 경로 확인
 
@@ -198,26 +198,23 @@ dotnet build "Source\LillyExample.csproj" --configuration Release --nologo
 - 금지된 \`RimWorldWin64_Data/Managed\`, \`UnityEngine.CoreModule.dll\` 참조가 없는지
 - \`.NET SDK 10\` 확인 구문, 개인 PC 절대경로 하드코딩, 상대경로 MSBuild 속성 전달 여부
 
-검사기는 \`Build.bat\`를 실행하지 않으므로 실제 DLL 생성 여부, C# 소스의 컴파일 성공 여부, 게임 실행 여부는 확인하지 않는다. 표시되는 프로젝트 설정 확인 통과는 파일과 설정이 검사 규칙에 맞는다는 뜻이다.
+검사기는 \`Build.bat\`를 실행하지 않으므로 실제 DLL 생성 여부, C# 소스의 컴파일 성공 여부, 게임 실행 여부는 확인하지 않는다. 표시되는 프로젝트 설정 확인 통과는 파일과 설정이 검사 규칙에 맞는다는 뜻이다. Git 확인은 Git 저장소로 복제된 폴더에 대해서만 가능하다.
 
-### GitHub 저장소 및 소스 다운로드 확인
+### Git 원격 저장소 변경 확인
 
-프로젝트 설정 검사를 통과한 모드는 \`About/About.xml\`의 \`<url>\` 값을 이용해 GitHub 저장소에 접근한다. 따라서 각 모드의 \`<url>\`은 사용자 프로필 주소가 아니라 **해당 모드 저장소의 저장소 루트 주소**여야 한다.
+프로젝트 설정 검사를 통과한 모드는 해당 모드 폴더에서 Git 명령을 사용해 원격 변경 사항을 확인한다.
 
-예시:
+1. 해당 모드 폴더가 Git 작업 트리인지 확인한다.
+2. `origin` 원격에 `git fetch --quiet origin`을 실행해 원격 추적 정보만 갱신한다.
+3. 현재 브랜치의 upstream을 기준으로 로컬 HEAD와 원격 브랜치의 커밋 차이를 비교한다.
+4. 원격에만 존재하는 커밋이 있으면 `GIT PULL AVAILABLE`과 함께 개수를 표시한다. 없으면 `GIT UP TO DATE`를 표시한다.
 
-\`\`\`xml
-<url>https://github.com/RimWorldLilly/MyMod</url>
-\`\`\`
+**중요:** `git pull`, merge, rebase, reset은 실행하지 않는다. 작업 파일은 변경하지 않으며, `fetch`로 `.git` 내부의 원격 추적 정보만 갱신한다. 사용자가 결과를 확인한 뒤 직접 pull 여부를 결정한다.
 
-검사기는 다음 순서로 확인한다.
-
-1. \`<url>\`이 유효한 GitHub 저장소 URL인지 확인한다.
-2. GitHub 저장소 API에 접근해 저장소 존재 여부와 기본 브랜치를 확인한다.
-3. 기본 브랜치의 GitHub 소스 ZIP 주소(\`codeload.github.com\`)에 요청해 다운로드 응답이 가능한지 확인한다.
-4. 결과를 모드별 \`GITHUB PASS\` 또는 \`GITHUB FAIL\`로 출력하고, 전체 성공/실패 개수를 별도로 집계한다.
-
-**주의:** 이 검사는 소스 ZIP을 실제 모드 폴더에 설치하거나 압축 해제하지 않는다. 다운로드 엔드포인트가 응답하는지 확인하는 사전 점검이다. GitHub 검사 실패는 프로젝트 설정 검사와 별도 항목이며, 네트워크 연결·API 제한·저장소 권한·잘못된 \`<url>\` 등에 따라 실패할 수 있다. 비공개 저장소는 인증되지 않은 검사 환경에서 접근할 수 없을 수 있다.
+- Git이 없거나 폴더가 Git 저장소가 아니면 `GIT CHECK UNAVAILABLE`로 표시한다. ZIP 또는 Steam 창작마당으로 설치한 폴더는 일반적으로 Git 저장소가 아니므로 비교할 수 없다.
+- `origin` 또는 upstream 추적 브랜치가 없으면 확인 불가로 표시한다.
+- 네트워크/인증 오류로 `git fetch`가 실패하면 원격 변경 여부를 판단하지 않는다.
+- 로컬 전용 커밋이 있어도 원격에 뒤처진 커밋이 있는지는 별도로 계산한다. 로컬 변경을 덮어쓰거나 업로드하지 않는다.
 
 ### Windows PowerShell 5.1 인코딩 주의
 
@@ -227,7 +224,7 @@ dotnet build "Source\LillyExample.csproj" --configuration Release --nologo
 
 - 검사 대상은 \`Mods\` 폴더 바로 아래의 모드 폴더다. 중첩된 폴더나 버전별 하위 폴더를 재귀 탐색하지 않는다.
 - README의 표준 구조와 빌드 규칙에 맞지 않는 프로젝트는 의도적으로 제외한다. 제외된 프로젝트는 자동 수정하지 않는다.
-- 검사기는 GitHub 연결과 ZIP 다운로드 가능 여부를 확인하지만, 실제 소스 파일이 로컬 설치본과 같은지 또는 최신 커밋인지 비교하지 않는다.
+- 검사기는 Git fetch와 커밋 비교를 통해 원격에 당겨올 커밋이 있는지만 확인한다. 실제 pull이나 작업 파일 변경은 하지 않는다.
 - **컴파일 및 빌드는 의도적으로 수행하지 않는다.** 실제 빌드가 필요한 경우 각 모드의 \`Build.bat\`을 사용자가 별도로 실행한다.
 
 ## 5. AI가 코드를 수정할 때 지킬 사항

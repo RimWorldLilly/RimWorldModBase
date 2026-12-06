@@ -24,59 +24,48 @@ Write-Host ""
 $eligible = New-Object System.Collections.Generic.List[object]
 $skipped = New-Object System.Collections.Generic.List[object]
 $checkPassed = 0
-$githubPassed = 0
-$githubFailed = 0
+$gitCheckPassed = 0
+$gitCheckFailed = 0
+$pullAvailable = 0
 
 function Test-Contains([string]$Text, [string]$Pattern) {
     return [regex]::IsMatch($Text, $Pattern, [System.Text.RegularExpressions.RegexOptions]::IgnoreCase)
 }
 
-function Test-GitHubDownload([string]$AboutPath) {
-    # About.xml의 <url>에서 GitHub 저장소를 찾아 API 접근과 소스 아카이브 다운로드 가능 여부를 확인한다.
-    # 이 검사는 빌드 성공/실패와 별도로 집계하며, 실제 파일을 Mods 폴더에 내려받지는 않는다.
+function Test-GitPullStatus([string]$ModRoot) {
+    # Fetch updates remote-tracking metadata only. Never pull, merge, rebase, or reset.
     try {
-        [xml]$about = Get-Content -LiteralPath $AboutPath -Raw
-        $urlNode = $about.SelectSingleNode("//*[local-name()='url']")
-        if ($null -eq $urlNode -or [string]::IsNullOrWhiteSpace($urlNode.InnerText)) {
-            return [pscustomobject]@{ Success = $false; Message = "About.xml에 <url>이 없거나 비어 있음" }
+        if (-not (Get-Command git -ErrorAction SilentlyContinue)) {
+            return [pscustomobject]@{ Success = $false; Behind = 0; Message = "Git이 설치되어 있지 않거나 PATH에 없음" }
         }
-
-        $repoUri = $null
-        if (-not [System.Uri]::TryCreate($urlNode.InnerText.Trim(), [System.UriKind]::Absolute, [ref]$repoUri) -or
-            $repoUri.Host -notin @("github.com", "www.github.com")) {
-            return [pscustomobject]@{ Success = $false; Message = "About.xml의 URL이 GitHub 저장소 주소가 아님: $($urlNode.InnerText.Trim())" }
-        }
-
-        $segments = @($repoUri.AbsolutePath.Trim('/').Split('/') | Where-Object { $_ })
-        if ($segments.Count -lt 2) {
-            return [pscustomobject]@{ Success = $false; Message = "GitHub 주소에서 소유자/저장소를 판별할 수 없음" }
-        }
-
-        $owner = $segments[0]
-        $repo = $segments[1] -replace '\.git$', ''
-        $apiUrl = "https://api.github.com/repos/$owner/$repo"
-        $headers = @{
-            "User-Agent" = "RimWorldModBuildChecker"
-            "Accept" = "application/vnd.github+json"
-        }
-
-        $repoInfo = Invoke-RestMethod -Uri $apiUrl -Headers $headers -Method Get -TimeoutSec 15
-        if ([string]::IsNullOrWhiteSpace($repoInfo.default_branch)) {
-            return [pscustomobject]@{ Success = $false; Message = "GitHub 저장소 응답에 기본 브랜치 정보가 없음" }
-        }
-
-        $archiveUrl = "https://codeload.github.com/$owner/$repo/zip/refs/heads/$([System.Uri]::EscapeDataString($repoInfo.default_branch))"
-        $null = Invoke-WebRequest -Uri $archiveUrl -Headers @{ "User-Agent" = "RimWorldModBuildChecker" } -Method Head -UseBasicParsing -MaximumRedirection 5 -TimeoutSec 20
-
-        return [pscustomobject]@{
-            Success = $true
-            Message = "저장소 접근 및 소스 ZIP 다운로드 가능 (기본 브랜치: $($repoInfo.default_branch))"
-        }
-    }
-    catch {
+        & git -C $ModRoot rev-parse --is-inside-work-tree *> $null
+        if ($LASTEXITCODE -ne 0) { return [pscustomobject]@{ Success = $false; Behind = 0; Message = "폴더가 Git 저장소가 아님 (ZIP/일반 폴더는 비교 불가)" } }
+        $branch = (& git -C $ModRoot symbolic-ref --quiet --short HEAD 2>$null)
+        if ($LASTEXITCODE -ne 0 -or [string]::IsNullOrWhiteSpace(($branch -join ""))) { return [pscustomobject]@{ Success = $false; Behind = 0; Message = "현재 브랜치를 확인할 수 없음 (detached HEAD)" } }
+        $branch = ($branch | Select-Object -First 1).Trim()
+        $remoteUrl = (& git -C $ModRoot remote get-url origin 2>$null)
+        if ($LASTEXITCODE -ne 0 -or [string]::IsNullOrWhiteSpace(($remoteUrl -join ""))) { return [pscustomobject]@{ Success = $false; Behind = 0; Message = "origin 원격 저장소가 설정되지 않음" } }
+        & git -C $ModRoot fetch --quiet origin
+        if ($LASTEXITCODE -ne 0) { return [pscustomobject]@{ Success = $false; Behind = 0; Message = "git fetch 실패 (네트워크/인증/원격 저장소 확인 필요)" } }
+        $upstream = (& git -C $ModRoot rev-parse --abbrev-ref --symbolic-full-name '@{u}' 2>$null)
+        if ($LASTEXITCODE -ne 0 -or [string]::IsNullOrWhiteSpace(($upstream -join ""))) {
+            $fallback = "origin/$branch"
+            & git -C $ModRoot show-ref --verify --quiet "refs/remotes/$fallback"
+            if ($LASTEXITCODE -ne 0) { return [pscustomobject]@{ Success = $false; Behind = 0; Message = "추적 브랜치가 없음. 로컬 브랜치의 upstream을 설정해야 함" } }
+            $upstream = $fallback
+        } else { $upstream = ($upstream | Select-Object -First 1).Trim() }
+        $counts = (& git -C $ModRoot rev-list --left-right --count "HEAD...$upstream" 2>$null)
+        if ($LASTEXITCODE -ne 0 -or [string]::IsNullOrWhiteSpace(($counts -join ""))) { return [pscustomobject]@{ Success = $false; Behind = 0; Message = "로컬/원격 커밋 차이를 계산할 수 없음" } }
+        $parts = (($counts | Select-Object -First 1).Trim() -split '\s+')
+        if ($parts.Count -lt 2) { return [pscustomobject]@{ Success = $false; Behind = 0; Message = "Git 커밋 비교 결과 형식이 올바르지 않음" } }
+        $ahead = [int]$parts[0]; $behind = [int]$parts[1]
+        if ($behind -gt 0) { return [pscustomobject]@{ Success = $true; Behind = $behind; Message = "$upstream 기준 $behind개 커밋을 당겨올 수 있음 (로컬 전용 커밋: $ahead개)" } }
+        if ($ahead -gt 0) { return [pscustomobject]@{ Success = $true; Behind = 0; Message = "당겨올 변경 없음 (로컬 전용 커밋: $ahead개)" } }
+        return [pscustomobject]@{ Success = $true; Behind = 0; Message = "최신 상태: 당겨올 변경 없음" }
+    } catch {
         $detail = $_.Exception.Message
         if ($detail.Length -gt 220) { $detail = $detail.Substring(0, 220) }
-        return [pscustomobject]@{ Success = $false; Message = "GitHub 접근/다운로드 확인 실패: $detail" }
+        return [pscustomobject]@{ Success = $false; Behind = 0; Message = "Git 확인 실패: $detail" }
     }
 }
 
@@ -198,14 +187,18 @@ foreach ($item in $eligible) {
     Write-Host "------------------------------------------------------------" -ForegroundColor DarkGray
     Write-Host ("CHECK: {0}" -f $item.Name) -ForegroundColor Cyan
 
-    $githubCheck = Test-GitHubDownload -AboutPath $item.AboutXml
-    if ($githubCheck.Success) {
-        Write-Host ("GITHUB PASS: {0} - {1}" -f $item.Name, $githubCheck.Message) -ForegroundColor Green
-        $githubPassed++
-    }
-    else {
-        Write-Host ("GITHUB FAIL: {0} - {1}" -f $item.Name, $githubCheck.Message) -ForegroundColor Yellow
-        $githubFailed++
+    $gitCheck = Test-GitPullStatus -ModRoot $item.Root
+    if ($gitCheck.Success) {
+        if ($gitCheck.Behind -gt 0) {
+            Write-Host ("GIT PULL AVAILABLE: {0} - {1}" -f $item.Name, $gitCheck.Message) -ForegroundColor Yellow
+            $pullAvailable++
+        } else {
+            Write-Host ("GIT UP TO DATE: {0} - {1}" -f $item.Name, $gitCheck.Message) -ForegroundColor Green
+        }
+        $gitCheckPassed++
+    } else {
+        Write-Host ("GIT CHECK UNAVAILABLE: {0} - {1}" -f $item.Name, $gitCheck.Message) -ForegroundColor Yellow
+        $gitCheckFailed++
     }
 
     Write-Host ("PASS: 프로젝트 파일 및 빌드 설정 확인 - {0}" -f $item.Project) -ForegroundColor Green
@@ -215,8 +208,9 @@ foreach ($item in $eligible) {
 Write-Host ""
 Write-Host "====================== 결과 요약 ======================" -ForegroundColor Cyan
 Write-Host ("프로젝트 설정 확인 통과: {0}" -f $checkPassed) -ForegroundColor Green
-Write-Host ("GitHub 접근/다운로드 확인 성공: {0}" -f $githubPassed) -ForegroundColor Green
-Write-Host ("GitHub 접근/다운로드 확인 실패: {0}" -f $githubFailed) -ForegroundColor $(if ($githubFailed -gt 0) { "Yellow" } else { "Green" })
+Write-Host ("Git 원격 비교 성공: {0}" -f $gitCheckPassed) -ForegroundColor Green
+Write-Host ("당겨올 커밋 있음: {0}" -f $pullAvailable) -ForegroundColor $(if ($pullAvailable -gt 0) { "Yellow" } else { "Green" })
+Write-Host ("Git 확인 불가: {0}" -f $gitCheckFailed) -ForegroundColor $(if ($gitCheckFailed -gt 0) { "Yellow" } else { "Green" })
 Write-Host ("검사 제외: {0}" -f $skipped.Count) -ForegroundColor Yellow
 
 if ($skipped.Count -gt 0) {
