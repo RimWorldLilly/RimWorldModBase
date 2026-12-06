@@ -524,7 +524,10 @@ function Get-ProjectBuildStatus([string]$ProjectPath, [string]$BuildArguments, [
 
         if ($properties.ContainsKey("TargetFramework") -and
             -not (Test-Contains (Get-Content -LiteralPath $ProjectPath -Raw) '<AppendTargetFrameworkToOutputPath>\s*false\s*</AppendTargetFrameworkToOutputPath>')) {
-            $outputDirectory = Join-Path $outputDirectory ([string]$properties["TargetFramework"])
+            $frameworkSuffix = [string]$properties["TargetFramework"]
+            if (-not $outputDirectory.TrimEnd('\').EndsWith('\' + $frameworkSuffix, [System.StringComparison]::OrdinalIgnoreCase)) {
+                $outputDirectory = Join-Path $outputDirectory $frameworkSuffix
+            }
         }
 
         $dllPath = Join-Path $outputDirectory ($assemblyName + ".dll")
@@ -543,6 +546,16 @@ function Get-ProjectBuildStatus([string]$ProjectPath, [string]$BuildArguments, [
                 $_.Extension -match '^(?i:\.cs|\.csproj|\.props|\.targets|\.resx)$'
             }
         foreach ($file in $files) { $inputFiles[$file.FullName.ToLowerInvariant()] = $file }
+
+        foreach ($compileNode in $xml.SelectNodes("//*[local-name()='Compile'][@Include]")) {
+            $linkedInclude = Expand-MSBuildValue $compileNode.GetAttribute("Include") $properties $projectDirectory
+            if ($linkedInclude.Contains('$(') -or $linkedInclude.IndexOfAny([char[]]@('*', '?')) -ge 0) { continue }
+            $linkedPath = [System.IO.Path]::GetFullPath((Join-Path $projectDirectory $linkedInclude))
+            if (Test-Path -LiteralPath $linkedPath -PathType Leaf) {
+                $linkedFile = Get-Item -LiteralPath $linkedPath
+                $inputFiles[$linkedFile.FullName.ToLowerInvariant()] = $linkedFile
+            }
+        }
 
         $ancestor = Get-Item -LiteralPath $projectDirectory
         while ($null -ne $ancestor) {
