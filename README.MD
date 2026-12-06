@@ -246,7 +246,20 @@ v1.2.34
 - [ ] 최신 버전 항목이 파일 상단에 있고 About의 `<modVersion>`과 일치한다.
 - [ ] 기능 추가 또는 제거가 있었다면 MINOR가 1 증가했는지 확인했다.
 
-## 7. 참고
+## 7. AI_WORK_GUIDE.md — 프로젝트별 AI 안내 문서
+
+**모든 모드 저장소에는 루트에 `AI_WORK_GUIDE.md`를 두는 것을 기본으로 한다.** 다른 AI가 프로젝트를 이어서 작업할 때 이 문서를 통해 모드 고유의 구조와 구현 상태를 빠르게 파악할 수 있어야 한다.
+
+- AI는 작업 시작 전에 `AI_WORK_GUIDE.md`와 이 베이스 프로젝트의 `README.MD`를 모두 읽는다. 베이스 공통 규칙의 원본은 [RimWorldModBase README.MD](https://github.com/RimWorldLilly/RimWorldModBase/blob/master/README.MD)다.
+- `README.MD`에는 모든 모드에 공통인 환경·경로·빌드·버전·CHANGELOG 규칙을 둔다. `AI_WORK_GUIDE.md`에는 프로젝트 개요, PackageId, 실제 폴더 및 핵심 파일, 주요 기능의 구현 위치, 프로젝트 고유 주의사항, 알려진 문제와 작업 상태를 기록한다.
+- 공통 규칙을 `AI_WORK_GUIDE.md`에 복사해 중복 관리하지 않는다. 공통 규칙이 변경되면 베이스 README를 다시 확인한다.
+- 새 모드를 만들거나 기존 모드를 인수할 때 파일이 없다면 프로젝트 구조와 코드를 확인한 뒤 작성한다. 예시나 추측을 실제 구현 사실처럼 기재하지 않는다.
+- 기능·구조·의존성·알려진 문제·사용자 확정 설계가 바뀌면 가이드도 같은 작업에서 갱신한다.
+- `AI_WORK_GUIDE.md`도 저장소의 관리 대상 문서다. 커밋별 CHANGELOG 기록 및 About 버전 갱신은 이 README의 공통 규칙을 그대로 따른다.
+
+권장 기본 양식은 저장소 루트의 `AI_WORK_GUIDE.md`를 참고한다.
+
+## 8. 참고
 
 - RimWorld 모드 폴더: `RimWorld/Mods/<모드 폴더>/`
 - C# 프로젝트 및 소스 코드: `Source/` (개발용 폴더, 게임에 설치되는 모드 폴더가 아님)
