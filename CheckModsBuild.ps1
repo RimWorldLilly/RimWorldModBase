@@ -630,6 +630,18 @@ foreach ($folder in $modFolders) {
     }
     foreach ($projectRecord in $projectRecords) {
         Test-ProjectConfiguration $projectRecord.Path $projectRecord.Arguments $allBuildText $reasons
+        $status = Get-ProjectBuildStatus $projectRecord.Path $projectRecord.Arguments $root
+        $buildStatuses.Add([pscustomobject]@{
+            ModName = $folder.Name
+            ProjectName = Split-Path -Leaf $projectRecord.Path
+            Status = $status.Status
+            Detail = $status.Detail
+        })
+        switch ($status.Status) {
+            "BUILD REQUIRED" { $buildRequired++ }
+            "BUILD UP TO DATE" { $buildUpToDate++ }
+            default { $buildStatusUnknown++ }
+        }
     }
 
     if ($reasons.Count -eq 0) {
@@ -654,6 +666,27 @@ Write-Host "====================== 결과 요약 ======================" -Foregr
 Write-Host ("프로젝트 설정 확인 통과: {0}" -f $checkPassed) -ForegroundColor Green
 Write-Host ("프로젝트 확인 필요: {0}" -f $checkFailed) -ForegroundColor $(if ($checkFailed -gt 0) { "Yellow" } else { "Green" })
 Write-Host ("프로젝트 검사 비대상: {0}" -f $notApplicable) -ForegroundColor DarkGray
+Write-Host ""
+Write-Host ("BUILD REQUIRED (빌드 필요): {0}" -f $buildRequired) -ForegroundColor $(if ($buildRequired -gt 0) { "Yellow" } else { "Green" })
+Write-Host ("BUILD UP TO DATE (최신 빌드): {0}" -f $buildUpToDate) -ForegroundColor Green
+Write-Host ("BUILD STATUS UNKNOWN (판별 불가): {0}" -f $buildStatusUnknown) -ForegroundColor $(if ($buildStatusUnknown -gt 0) { "Yellow" } else { "Green" })
+
+if ($buildStatuses.Count -gt 0) {
+    Write-Host ""
+    Write-Host "====================== 빌드 상태 확인 ======================" -ForegroundColor Cyan
+    foreach ($status in $buildStatuses) {
+        $statusLine = "{0}: {1} / {2} - {3}" -f $status.Status, $status.ModName, $status.ProjectName, $status.Detail
+        if ($status.Status -eq "BUILD REQUIRED") {
+            Write-Host $statusLine -ForegroundColor Yellow
+        }
+        elseif ($status.Status -eq "BUILD UP TO DATE") {
+            Write-Host $statusLine -ForegroundColor Green
+        }
+        else {
+            Write-Host $statusLine -ForegroundColor DarkYellow
+        }
+    }
+}
 Write-Host ("Git 검사 폴더: {0}" -f $gitCheckedFolders) -ForegroundColor Cyan
 Write-Host ("Git 원격 비교 성공: {0}" -f $gitCheckPassed) -ForegroundColor Green
 Write-Host ("당겨올 커밋 있음: {0}" -f $pullAvailable) -ForegroundColor $(if ($pullAvailable -gt 0) { "Yellow" } else { "Green" })
