@@ -6,6 +6,63 @@
 >
 > RimWorld C# 모드 저장소에는 사용자가 바로 실행할 수 있는 빌드 스크립트가 반드시 포함되어야 한다. 별도 요청이 없어도 `Build.bat`은 선택 사항이 아니다. 새 모드를 만들거나 기존 모드를 정리·이전·수정할 때 저장소 루트에 `Build.bat`이 존재하는지 먼저 확인한다. 파일이 없다면 해당 프로젝트 구조와 출력 경로에 맞는 파일을 새로 작성해 저장소에 추가한다. 빌드 명령을 문서에 적는 것만으로 대체할 수 없다.
 
+## 0. GitHub 소스 링크를 AI에 전달하고 읽는 방법
+
+**저장소 루트 URL과 개별 파일 URL을 구분한다.** 다음과 같은 주소는 저장소의 위치만 알려 준다.
+
+    https://github.com/RimWorldLilly/RimMoreMinerals
+
+이 주소만으로 AI가 저장소의 모든 파일 목록과 소스 내용을 자동으로 가져온다고 가정하지 않는다. AI 제품과 연결 도구마다 GitHub 탐색·인덱싱·권한 지원이 다르며, 저장소 루트 페이지를 열었다는 사실은 실제 C# 소스를 읽었다는 뜻이 아니다.
+
+### 작업 대상 파일을 지정할 때
+
+저장소 주소와 함께 **실제 파일의 blob URL**을 제공한다. URL에 브랜치와 저장소 내부 파일 경로가 포함되어 있어 어떤 소스를 확인해야 하는지 명확하다.
+
+예시:
+
+    저장소:
+    https://github.com/RimWorldLilly/RimMoreMinerals
+
+    C# 소스 파일:
+    https://github.com/RimWorldLilly/RimMoreMinerals/blob/main/Source/MineraisMod.cs
+
+    같은 기능의 다른 소스 파일:
+    https://github.com/RimWorldLilly/RimMoreMinerals/blob/main/Source/HarmonyPatches.cs
+
+XML, 설정, 번역 및 프로젝트 파일도 같은 형식으로 각각 연결한다.
+
+    https://github.com/<소유자>/<저장소>/blob/<브랜치>/<저장소 내부 파일 경로>
+
+저장소 전체가 관련된 작업이라면 저장소 URL은 전체 맥락을 알려 주는 보조 링크로 사용하고, 핵심 진입점·호출 대상·관련 Def·XML 패치·프로젝트 파일을 개별 blob 링크로 함께 지정한다. 파일 경로를 모르면 AI가 저장소 트리 또는 코드 검색으로 먼저 찾은 뒤 해당 파일을 열어 확인한다.
+
+### AI가 링크를 받은 뒤 지킬 순서
+
+1. blob URL에서 소유자, 저장소, 브랜치(또는 태그/커밋), 파일 경로를 확인한다.
+2. GitHub 파일 페이지를 열거나 GitHub 연결 도구/API를 사용해 **파일의 실제 내용**을 가져온다.
+3. 파일 페이지를 읽지 못하거나 HTML 페이지 때문에 소스 내용이 전달되지 않으면 아래 Raw URL 또는 GitHub Contents API로 다시 가져온다.
+4. 수정 대상 파일뿐 아니라 호출하는 코드, 호출되는 코드, 관련 XML/Def, 프로젝트 참조 등 작업에 필요한 연결 파일도 각각 열어 확인한다.
+5. 실제 내용을 가져오지 못했다면 코드를 읽었다고 주장하지 않는다. 접근 권한, 잘못된 브랜치/경로, 삭제된 파일, 도구 제한 등 확인된 원인을 알린다.
+
+### Raw URL 및 API 대체 주소
+
+blob URL은 사람이 GitHub 웹 화면에서 파일을 확인하기 좋은 주소다. 자동화 도구가 웹 화면 대신 파일 원문을 요구하거나 blob 페이지를 정상적으로 읽지 못하면 GitHub의 **Raw URL**을 사용한다.
+
+    https://raw.githubusercontent.com/RimWorldLilly/RimMoreMinerals/main/Source/MineraisMod.cs
+
+변환 규칙은 호스트를 raw.githubusercontent.com으로 바꾸고 /blob/ 구간을 제거하는 것이다. 소유자, 저장소, 브랜치 및 파일 경로는 그대로 유지한다.
+
+또 다른 방법은 GitHub Contents API에서 파일 경로를 직접 지정하는 것이다.
+
+    https://api.github.com/repos/RimWorldLilly/RimMoreMinerals/contents/Source/MineraisMod.cs?ref=main
+
+GitHub 공식 문서:
+- [REST API — Get repository content](https://docs.github.com/en/rest/repos/contents#get-repository-content)
+- [Git Trees API — 저장소 트리 조회](https://docs.github.com/en/rest/git/trees)
+
+Contents API 응답에는 파일 내용과 웹 화면 주소(html_url), 원문 다운로드 주소(download_url)가 구분되어 있다. 디렉터리 전체를 재귀 조회하는 것과 파일 한 개의 원문을 가져오는 것은 별도 작업이므로, 링크를 받은 도구가 어떤 내용을 반환했는지 확인한다.
+
+**요약:** 저장소 링크만으로 소스 확인을 끝내지 않는다. 작업 파일을 가리키는 blob 링크를 우선 사용하고, 도구가 원문을 요구하면 raw.githubusercontent.com 주소 또는 Contents API로 파일 내용을 직접 가져온다.
+
 ## 1. 기본 환경과 경로 규칙
 
 - 대상 게임: RimWorld 1.7
