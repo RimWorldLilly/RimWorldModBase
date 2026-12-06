@@ -161,79 +161,74 @@ dotnet build "Source\Mod.csproj" --configuration Release --nologo
 
 ## 4. 여러 모드 프로젝트 설정 및 GitHub 다운로드 검사
 
-이 저장소에는 RimWorld의 `Mods` 폴더 바로 아래에 설치된 여러 모드를 한 번에 **검사만** 하는 `CheckModsBuild.bat` 및 `CheckModsBuild.ps1`가 포함되어 있다.
+이 저장소에는 RimWorld의 \`Mods\` 폴더 바로 아래에 설치된 여러 모드를 한 번에 **검사만** 하는 \`CheckModsBuild.bat\` 및 \`CheckModsBuild.ps1\`가 포함되어 있다.
 
-**검사기는 실제 빌드를 수행하지 않는다.** `Build.bat`를 실행하지 않으며, `dotnet build` 명령도 실행하지 않는다. `Build.bat`의 내용을 텍스트로 읽어 프로젝트 파일 경로와 Release 빌드 설정을 확인할 뿐이다. 따라서 이 검사는 C# 컴파일 성공 여부를 확인하는 검사가 아니다.
+**검사기는 실제 빌드를 수행하지 않는다.** \`Build.bat\`를 실행하지 않으며, \`dotnet build\` 명령도 실행하지 않는다. \`Build.bat\`의 내용을 텍스트로 읽어 프로젝트 파일 경로와 Release 빌드 설정을 확인할 뿐이다. 따라서 이 검사는 C# 컴파일 성공 여부를 확인하는 검사가 아니다.
 
 ### 실행 방법
 
-1. `RimWorldModBase` 저장소를 RimWorld의 `Mods` 폴더 바로 아래에 둔다. 예: `RimWorld/Mods/RimWorldModBase/`
-2. `RimWorldModBase` 폴더 안의 `CheckModsBuild.bat`을 실행한다.
-3. 검사기가 상위 `Mods` 폴더의 각 모드 폴더를 순회하고, 표준 프로젝트 구조 및 빌드 설정을 확인한다.
+1. \`RimWorldModBase\` 저장소를 RimWorld의 \`Mods\` 폴더 바로 아래에 둔다. 예: \`RimWorld/Mods/RimWorldModBase/\`
+2. \`RimWorldModBase\` 폴더 안의 \`CheckModsBuild.bat\`을 실행한다.
+3. 검사기가 상위 \`Mods\` 폴더의 각 모드 폴더를 순회하고, 표준 프로젝트 구조 및 빌드 설정을 확인한다.
 4. 마지막 결과에서 프로젝트 설정 확인 통과, GitHub 확인 성공/실패, 검사 제외 목록과 각 제외 사유를 확인한다.
 
 ### 프로젝트 파일 경로 확인
 
-프로젝트 파일 이름은 `Mod.csproj`로 고정하지 않는다. 검사기는 각 모드 루트의 `Build.bat`에서 `dotnet build` 명령의 프로젝트 경로를 읽고, 해당 경로의 파일을 검사한다.
+프로젝트 파일 이름은 \`Mod.csproj\`로 고정하지 않는다. 검사기는 각 모드 루트의 \`Build.bat\`에서 \`dotnet build\` 명령에 지정된 \`.csproj\` 경로를 읽고, 해당 파일을 검사한다.
 
 예시:
 
-```bat
+\`\`\`bat
 dotnet build "Source\\LillyExample.csproj" --configuration Release --nologo
-```
+\`\`\`
 
-위 예시에서는 `Source/LillyExample.csproj`가 검사 대상이다. 프로젝트 파일 경로를 환경 변수 하나로 지정하는 방식도 지원한다.
+위 예시에서는 \`Source/LillyExample.csproj\`가 검사 대상이다. \`Build.bat\`의 프로젝트 파일 경로는 모드 루트 기준 상대경로로 지정한다.
 
-```bat
-set "PROJECT_FILE=Source\\LillyExample.csproj"
-dotnet build "%PROJECT_FILE%" --configuration Release --nologo
-```
-
-프로젝트 파일은 모드 폴더 안의 `Source/` 하위에 있어야 한다. `Build.bat`에서 프로젝트 경로를 찾지 못하거나, 해당 파일이 없거나, 모드 폴더 바깥을 가리키면 검사 대상에서 제외하고 이유를 표시한다.
+프로젝트 파일은 모드 폴더 안의 \`Source/\` 바로 아래에 있어야 한다. \`Build.bat\`에서 프로젝트 경로를 찾을 수 없거나, 해당 파일이 없거나, 모드 폴더 바깥을 가리키면 검사 대상에서 제외하고 이유를 표시한다.
 
 ### 검사 항목
 
-- 모드 루트의 `Build.bat`, `About/About.xml`, `Assemblies/` 존재 여부
-- `Build.bat`의 `dotnet build` 대상 프로젝트 파일 경로와 실제 파일 존재 여부
-- `dotnet build` 명령의 Release 구성 지정 여부
-- 프로젝트의 .NET `net10.0`, `..\\Assemblies` 출력 설정 및 프레임워크 폴더 추가 비활성화
-- `$(MSBuildProjectDirectory)` 기준의 `GameRoot`
-- 게임 루트의 `Assembly-CSharp.dll`, `UnityStubs.dll` 참조
-- Harmony 3.0 / RimWorld 1.7의 `0Harmony.dll` 참조
-- 금지된 `RimWorldWin64_Data/Managed`, `UnityEngine.CoreModule.dll` 참조가 없는지
-- `.NET SDK 10` 확인 구문, 개인 PC 절대경로 하드코딩, 상대경로 MSBuild 속성 전달 여부
+- 모드 루트의 \`Build.bat\`, \`About/About.xml\`, \`Assemblies/\` 존재 여부
+- \`Build.bat\`의 \`dotnet build\` 대상 프로젝트 파일 경로와 실제 파일 존재 여부
+- \`dotnet build\` 명령의 Release 구성 지정 여부
+- 프로젝트의 .NET \`net10.0\`, \`..\\Assemblies\` 출력 설정 및 프레임워크 폴더 추가 비활성화
+- \`$(MSBuildProjectDirectory)\` 기준의 \`GameRoot\`
+- 게임 루트의 \`Assembly-CSharp.dll\`, \`UnityStubs.dll\` 참조
+- Harmony 3.0 / RimWorld 1.7의 \`0Harmony.dll\` 참조
+- 금지된 \`RimWorldWin64_Data/Managed\`, \`UnityEngine.CoreModule.dll\` 참조가 없는지
+- \`.NET SDK 10\` 확인 구문, 개인 PC 절대경로 하드코딩, 상대경로 MSBuild 속성 전달 여부
 
-검사기는 `Build.bat`를 실행하지 않으므로 실제 DLL 생성 여부, C# 소스의 컴파일 성공 여부, 게임 실행 여부는 확인하지 않는다. 표시되는 프로젝트 설정 확인 통과는 파일과 설정이 검사 규칙에 맞는다는 뜻이다.
+검사기는 \`Build.bat\`를 실행하지 않으므로 실제 DLL 생성 여부, C# 소스의 컴파일 성공 여부, 게임 실행 여부는 확인하지 않는다. 표시되는 프로젝트 설정 확인 통과는 파일과 설정이 검사 규칙에 맞는다는 뜻이다.
 
 ### GitHub 저장소 및 소스 다운로드 확인
 
-프로젝트 설정 검사를 통과한 모드는 `About/About.xml`의 `<url>` 값을 이용해 GitHub 저장소에 접근한다. 따라서 각 모드의 `<url>`은 사용자 프로필 주소가 아니라 **해당 모드 저장소의 저장소 루트 주소**여야 한다.
+프로젝트 설정 검사를 통과한 모드는 \`About/About.xml\`의 \`<url>\` 값을 이용해 GitHub 저장소에 접근한다. 따라서 각 모드의 \`<url>\`은 사용자 프로필 주소가 아니라 **해당 모드 저장소의 저장소 루트 주소**여야 한다.
 
 예시:
 
-```xml
+\`\`\`xml
 <url>https://github.com/RimWorldLilly/MyMod</url>
-```
+\`\`\`
 
 검사기는 다음 순서로 확인한다.
 
-1. `<url>`이 유효한 GitHub 저장소 URL인지 확인한다.
+1. \`<url>\`이 유효한 GitHub 저장소 URL인지 확인한다.
 2. GitHub 저장소 API에 접근해 저장소 존재 여부와 기본 브랜치를 확인한다.
-3. 기본 브랜치의 GitHub 소스 ZIP 주소(`codeload.github.com`)에 요청해 다운로드 응답이 가능한지 확인한다.
-4. 결과를 모드별 `GITHUB PASS` 또는 `GITHUB FAIL`로 출력하고, 전체 성공/실패 개수를 별도로 집계한다.
+3. 기본 브랜치의 GitHub 소스 ZIP 주소(\`codeload.github.com\`)에 요청해 다운로드 응답이 가능한지 확인한다.
+4. 결과를 모드별 \`GITHUB PASS\` 또는 \`GITHUB FAIL\`로 출력하고, 전체 성공/실패 개수를 별도로 집계한다.
 
-**주의:** 이 검사는 소스 ZIP을 실제 모드 폴더에 설치하거나 압축 해제하지 않는다. 다운로드 엔드포인트가 응답하는지 확인하는 사전 점검이다. GitHub 검사 실패는 프로젝트 설정 검사와 별도 항목이며, 네트워크 연결·API 제한·저장소 권한·잘못된 `<url>` 등에 따라 실패할 수 있다. 비공개 저장소는 인증되지 않은 검사 환경에서 접근할 수 없을 수 있다.
+**주의:** 이 검사는 소스 ZIP을 실제 모드 폴더에 설치하거나 압축 해제하지 않는다. 다운로드 엔드포인트가 응답하는지 확인하는 사전 점검이다. GitHub 검사 실패는 프로젝트 설정 검사와 별도 항목이며, 네트워크 연결·API 제한·저장소 권한·잘못된 \`<url>\` 등에 따라 실패할 수 있다. 비공개 저장소는 인증되지 않은 검사 환경에서 접근할 수 없을 수 있다.
 
 ### Windows PowerShell 5.1 인코딩 주의
 
-`CheckModsBuild.ps1`에는 한글 로그 문자열이 포함되어 있으므로 **UTF-8 BOM 형식**으로 저장해야 한다. Windows PowerShell 5.1은 BOM이 없는 UTF-8 스크립트를 시스템 ANSI 코드 페이지로 해석할 수 있어 한글이 깨질 수 있다. 인코딩을 변경하거나 편집기로 다시 저장할 때는 UTF-8 BOM을 유지한다.
+\`CheckModsBuild.ps1\`에는 한글 로그 문자열이 포함되어 있으므로 **UTF-8 BOM 형식**으로 저장해야 한다. Windows PowerShell 5.1은 BOM이 없는 UTF-8 스크립트를 시스템 ANSI 코드 페이지로 해석할 수 있어 한글이 깨질 수 있다. 인코딩을 변경하거나 편집기로 다시 저장할 때는 UTF-8 BOM을 유지한다.
 
 ### 검사 범위 및 제한
 
-- 검사 대상은 `Mods` 폴더 바로 아래의 모드 폴더다. 중첩된 폴더나 버전별 하위 폴더를 재귀 탐색하지 않는다.
+- 검사 대상은 \`Mods\` 폴더 바로 아래의 모드 폴더다. 중첩된 폴더나 버전별 하위 폴더를 재귀 탐색하지 않는다.
 - README의 표준 구조와 빌드 규칙에 맞지 않는 프로젝트는 의도적으로 제외한다. 제외된 프로젝트는 자동 수정하지 않는다.
 - 검사기는 GitHub 연결과 ZIP 다운로드 가능 여부를 확인하지만, 실제 소스 파일이 로컬 설치본과 같은지 또는 최신 커밋인지 비교하지 않는다.
-- **컴파일 및 빌드는 의도적으로 수행하지 않는다.** 실제 빌드가 필요한 경우 각 모드의 `Build.bat`을 사용자가 별도로 실행한다.
+- **컴파일 및 빌드는 의도적으로 수행하지 않는다.** 실제 빌드가 필요한 경우 각 모드의 \`Build.bat\`을 사용자가 별도로 실행한다.
 
 ## 5. AI가 코드를 수정할 때 지킬 사항
 

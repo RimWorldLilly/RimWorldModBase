@@ -20,6 +20,8 @@ set "RESULT=%ERRORLEVEL%"
 echo.
 echo This checker does not run Build.bat or dotnet build.
 echo.
+echo This checker does not run Build.bat or dotnet build.
+echo.
 if "%RESULT%"=="0" (
     echo Project inspection completed.
 ) else (
