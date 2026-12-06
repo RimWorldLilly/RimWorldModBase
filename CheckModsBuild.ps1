@@ -29,6 +29,10 @@ $gitCheckPassed = 0
 $gitCheckFailed = 0
 $pullAvailable = 0
 $gitCheckedFolders = 0
+$buildRequired = 0
+$buildUpToDate = 0
+$buildStatusUnknown = 0
+$buildStatuses = New-Object System.Collections.Generic.List[object]
 
 function Test-Contains([string]$Text, [string]$Pattern) {
     return [regex]::IsMatch($Text, $Pattern, [System.Text.RegularExpressions.RegexOptions]::IgnoreCase)
@@ -436,6 +440,116 @@ function Test-ProjectConfiguration([string]$ProjectPath, [string]$BuildArguments
     }
     if (Test-Contains ($projectText + [Environment]::NewLine + $AllBuildText) '(?<![A-Za-z0-9_%])[A-Za-z]:\\') {
         $Reasons.Add("프로젝트 또는 Build.bat에 드라이브 문자 절대경로 하드코딩 의심")
+    }
+}
+
+function Get-ProjectBuildStatus([string]$ProjectPath, [string]$BuildArguments, [string]$ModRoot) {
+    try {
+        $projectDirectory = Split-Path -Parent $ProjectPath
+        $xml = New-Object System.Xml.XmlDocument
+        $xml.Load($ProjectPath)
+        $properties = @{
+            MSBuildProjectDirectory = $projectDirectory
+            MSBuildThisFileDirectory = ($projectDirectory.TrimEnd('\') + '\')
+            Configuration = "Release"
+            Platform = "AnyCPU"
+        }
+
+        $tfm = $xml.SelectSingleNode("//*[local-name()='TargetFramework']")
+        if ($null -ne $tfm) { $properties["TargetFramework"] = $tfm.InnerText.Trim() }
+
+        $outputValue = $null
+        foreach ($node in $xml.SelectNodes("//*[local-name()='OutputPath']")) {
+            $condition = $node.ParentNode.GetAttribute("Condition")
+            if ($condition -and $condition -match '(?i)Debug') { continue }
+            $outputValue = $node.InnerText.Trim()
+            if ($condition -match '(?i)Release') { break }
+        }
+
+        $assemblyName = [System.IO.Path]::GetFileNameWithoutExtension($ProjectPath)
+        $assemblyNode = $xml.SelectSingleNode("//*[local-name()='AssemblyName']")
+        if ($null -ne $assemblyNode -and $assemblyNode.InnerText.Trim()) {
+            $assemblyName = $assemblyNode.InnerText.Trim()
+        }
+
+        $outDirMatch = [regex]::Match($BuildArguments, '(?i)(?:/p:|-p:)OutDir=(?:"(?<q>[^"]+)"|(?<v>[^\s]+))')
+        if ($outDirMatch.Success) {
+            $outputValue = if ($outDirMatch.Groups["q"].Success) { $outDirMatch.Groups["q"].Value } else { $outDirMatch.Groups["v"].Value }
+        }
+        if ([string]::IsNullOrWhiteSpace($outputValue)) {
+            return [pscustomobject]@{ Status = "BUILD STATUS UNKNOWN"; Detail = "Release OutputPath를 찾을 수 없음" }
+        }
+
+        $outputValue = Expand-MSBuildValue $outputValue $properties $projectDirectory
+        if ($outputValue.Contains('$(') -or $outputValue.Contains('%')) {
+            return [pscustomobject]@{ Status = "BUILD STATUS UNKNOWN"; Detail = "출력 경로 변수를 해석할 수 없음: $outputValue" }
+        }
+        if ([System.IO.Path]::IsPathRooted($outputValue)) {
+            $outputDirectory = [System.IO.Path]::GetFullPath($outputValue)
+        }
+        else {
+            $outputDirectory = [System.IO.Path]::GetFullPath((Join-Path $projectDirectory $outputValue))
+        }
+
+        if ($properties.ContainsKey("TargetFramework") -and
+            -not (Test-Contains (Get-Content -LiteralPath $ProjectPath -Raw) '<AppendTargetFrameworkToOutputPath>\s*false\s*</AppendTargetFrameworkToOutputPath>')) {
+            $outputDirectory = Join-Path $outputDirectory ([string]$properties["TargetFramework"])
+        }
+
+        $dllPath = Join-Path $outputDirectory ($assemblyName + ".dll")
+        if (-not (Test-Path -LiteralPath $dllPath -PathType Leaf)) {
+            $displayPath = $dllPath
+            if (Test-PathInsideRoot $dllPath $ModRoot) {
+                $displayPath = $dllPath.Substring($ModRoot.TrimEnd('\').Length).TrimStart('\')
+            }
+            return [pscustomobject]@{ Status = "BUILD REQUIRED"; Detail = "빌드 DLL이 없음: $displayPath" }
+        }
+
+        $inputFiles = @{}
+        $files = Get-ChildItem -LiteralPath $projectDirectory -File -Recurse -ErrorAction SilentlyContinue |
+            Where-Object {
+                $_.FullName -notmatch '[\\/](\.git|bin|obj|packages|node_modules)[\\/]' -and
+                $_.Extension -match '^(?i:\.cs|\.csproj|\.props|\.targets|\.resx)$'
+            }
+        foreach ($file in $files) { $inputFiles[$file.FullName.ToLowerInvariant()] = $file }
+
+        $ancestor = Get-Item -LiteralPath $projectDirectory
+        while ($null -ne $ancestor) {
+            foreach ($name in @("Directory.Build.props", "Directory.Build.targets")) {
+                $sharedPath = Join-Path $ancestor.FullName $name
+                if (Test-Path -LiteralPath $sharedPath -PathType Leaf) {
+                    $sharedFile = Get-Item -LiteralPath $sharedPath
+                    $inputFiles[$sharedFile.FullName.ToLowerInvariant()] = $sharedFile
+                }
+            }
+            if ([string]::Equals($ancestor.FullName.TrimEnd('\'), $ModRoot.TrimEnd('\'), [System.StringComparison]::OrdinalIgnoreCase)) { break }
+            $ancestor = $ancestor.Parent
+        }
+
+        $newestInput = $null
+        foreach ($file in $inputFiles.Values) {
+            if ($null -eq $newestInput -or $file.LastWriteTimeUtc -gt $newestInput.LastWriteTimeUtc) {
+                $newestInput = $file
+            }
+        }
+        if ($null -eq $newestInput) {
+            return [pscustomobject]@{ Status = "BUILD STATUS UNKNOWN"; Detail = "비교할 프로젝트 입력 파일이 없음" }
+        }
+
+        $dllFile = Get-Item -LiteralPath $dllPath
+        if ($newestInput.LastWriteTimeUtc -gt $dllFile.LastWriteTimeUtc) {
+            $newestPath = $newestInput.FullName
+            if (Test-PathInsideRoot $newestPath $ModRoot) {
+                $newestPath = $newestPath.Substring($ModRoot.TrimEnd('\').Length).TrimStart('\')
+            }
+            return [pscustomobject]@{ Status = "BUILD REQUIRED"; Detail = "DLL보다 최근에 수정된 파일: $newestPath" }
+        }
+        return [pscustomobject]@{ Status = "BUILD UP TO DATE"; Detail = "DLL이 확인 대상 소스보다 최신임" }
+    }
+    catch {
+        $message = $_.Exception.Message
+        if ($message.Length -gt 160) { $message = $message.Substring(0, 160) }
+        return [pscustomobject]@{ Status = "BUILD STATUS UNKNOWN"; Detail = "상태 확인 오류: $message" }
     }
 }
 
