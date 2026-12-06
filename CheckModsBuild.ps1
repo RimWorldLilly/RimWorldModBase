@@ -456,25 +456,56 @@ function Get-ProjectBuildStatus([string]$ProjectPath, [string]$BuildArguments, [
         }
 
         $tfm = $xml.SelectSingleNode("//*[local-name()='TargetFramework']")
-        if ($null -ne $tfm) { $properties["TargetFramework"] = $tfm.InnerText.Trim() }
+        if ($null -eq $tfm) { $tfm = $xml.SelectSingleNode("//*[local-name()='TargetFrameworks']") }
+        if ($null -ne $tfm) { $properties["TargetFramework"] = ($tfm.InnerText -split ';')[0].Trim() }
+        $properties["ProjectDir"] = $projectDirectory.TrimEnd('\') + '\'
+        $properties["MSBuildProjectName"] = [System.IO.Path]::GetFileNameWithoutExtension($ProjectPath)
 
-        $outputValue = $null
-        foreach ($node in $xml.SelectNodes("//*[local-name()='OutputPath']")) {
-            $condition = $node.ParentNode.GetAttribute("Condition")
-            if ($condition -and $condition -match '(?i)Debug') { continue }
-            $outputValue = $node.InnerText.Trim()
-            if ($condition -match '(?i)Release') { break }
+        foreach ($group in $xml.SelectNodes("/*[local-name()='Project']/*[local-name()='PropertyGroup']")) {
+            $condition = $group.GetAttribute("Condition")
+            if ($condition -match '(?i)Debug') { continue }
+            foreach ($node in $group.ChildNodes) {
+                if ($node.NodeType -ne [System.Xml.XmlNodeType]::Element) { continue }
+                if ($node.GetAttribute("Condition") -match '(?i)Debug') { continue }
+                $properties[$node.LocalName] = $node.InnerText.Trim()
+            }
+        }
+
+        $propertyMatches = [regex]::Matches($BuildArguments, '(?i)(?:/p:|-p:)(?<name>[A-Za-z_][A-Za-z0-9_]*)=(?:"(?<q>[^"]+)"|(?<v>[^\s]+))')
+        $commandLineOutDir = $null
+        foreach ($match in $propertyMatches) {
+            $value = if ($match.Groups["q"].Success) { $match.Groups["q"].Value } else { $match.Groups["v"].Value }
+            $properties[$match.Groups["name"].Value] = $value
+            if ($match.Groups["name"].Value -ieq "OutDir") { $commandLineOutDir = $value }
+        }
+
+        $configMatch = [regex]::Match($BuildArguments, '(?i)(?:--configuration\s+|-c\s+)(?:"(?<q>[^"]+)"|(?<v>[^\s]+))')
+        if ($configMatch.Success) {
+            $properties["Configuration"] = if ($configMatch.Groups["q"].Success) { $configMatch.Groups["q"].Value } else { $configMatch.Groups["v"].Value }
         }
 
         $assemblyName = [System.IO.Path]::GetFileNameWithoutExtension($ProjectPath)
-        $assemblyNode = $xml.SelectSingleNode("//*[local-name()='AssemblyName']")
-        if ($null -ne $assemblyNode -and $assemblyNode.InnerText.Trim()) {
-            $assemblyName = $assemblyNode.InnerText.Trim()
+        if ($properties.ContainsKey("AssemblyName") -and $properties["AssemblyName"]) {
+            $assemblyName = Expand-MSBuildValue ([string]$properties["AssemblyName"]) $properties $projectDirectory
+        }
+        if ($assemblyName.Contains('$(')) {
+            return [pscustomobject]@{ Status = "BUILD STATUS UNKNOWN"; Detail = "AssemblyName 변수를 해석할 수 없음" }
         }
 
-        $outDirMatch = [regex]::Match($BuildArguments, '(?i)(?:/p:|-p:)OutDir=(?:"(?<q>[^"]+)"|(?<v>[^\s]+))')
-        if ($outDirMatch.Success) {
-            $outputValue = if ($outDirMatch.Groups["q"].Success) { $outDirMatch.Groups["q"].Value } else { $outDirMatch.Groups["v"].Value }
+        $outputValue = $null
+        $outputBase = $projectDirectory
+        if ($commandLineOutDir) {
+            $outputValue = $commandLineOutDir
+            $outputBase = $ModRoot
+        }
+        elseif ($properties.ContainsKey("OutDir") -and $properties["OutDir"]) {
+            $outputValue = [string]$properties["OutDir"]
+        }
+        elseif ($properties.ContainsKey("OutputPath")) {
+            $outputValue = [string]$properties["OutputPath"]
+        }
+        elseif ($properties.ContainsKey("BaseOutputPath")) {
+            $outputValue = Join-Path ([string]$properties["BaseOutputPath"]) ([string]$properties["Configuration"])
         }
         if ([string]::IsNullOrWhiteSpace($outputValue)) {
             return [pscustomobject]@{ Status = "BUILD STATUS UNKNOWN"; Detail = "Release OutputPath를 찾을 수 없음" }
@@ -488,7 +519,7 @@ function Get-ProjectBuildStatus([string]$ProjectPath, [string]$BuildArguments, [
             $outputDirectory = [System.IO.Path]::GetFullPath($outputValue)
         }
         else {
-            $outputDirectory = [System.IO.Path]::GetFullPath((Join-Path $projectDirectory $outputValue))
+            $outputDirectory = [System.IO.Path]::GetFullPath((Join-Path $outputBase $outputValue))
         }
 
         if ($properties.ContainsKey("TargetFramework") -and
