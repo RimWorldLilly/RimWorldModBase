@@ -1,0 +1,174 @@
+param(
+    [Parameter(Mandatory = $true)]
+    [string]$ModsRoot
+)
+
+$ErrorActionPreference = "Stop"
+$ModsRoot = [System.IO.Path]::GetFullPath($ModsRoot)
+
+if (-not (Test-Path -LiteralPath $ModsRoot -PathType Container)) {
+    Write-Host "ERROR: Mods folder not found: $ModsRoot" -ForegroundColor Red
+    exit 2
+}
+
+Write-Host "============================================================" -ForegroundColor Cyan
+Write-Host " RimWorld 1.7 - Lilly template build checker" -ForegroundColor Cyan
+Write-Host "============================================================" -ForegroundColor Cyan
+Write-Host "Mods folder: $ModsRoot"
+Write-Host ""
+Write-Host "Only projects matching the RimWorldModBase README structure"
+Write-Host "and build rules are validated and built."
+Write-Host ""
+
+$eligible = New-Object System.Collections.Generic.List[object]
+$skipped = New-Object System.Collections.Generic.List[object]
+$failed = 0
+$succeeded = 0
+
+function Test-Contains([string]$Text, [string]$Pattern) {
+    return [regex]::IsMatch($Text, $Pattern, [System.Text.RegularExpressions.RegexOptions]::IgnoreCase)
+}
+
+$modFolders = Get-ChildItem -LiteralPath $ModsRoot -Directory | Sort-Object Name
+
+foreach ($folder in $modFolders) {
+    $root = $folder.FullName
+    $project = Join-Path $root "Source\Mod.csproj"
+    $buildBat = Join-Path $root "Build.bat"
+    $aboutXml = Join-Path $root "About\About.xml"
+    $assemblies = Join-Path $root "Assemblies"
+    $reasons = New-Object System.Collections.Generic.List[string]
+
+    # Required template layout. Other layouts and version-subfolders are intentionally ignored.
+    if (-not (Test-Path -LiteralPath $project -PathType Leaf)) { $reasons.Add("Source\Mod.csproj 없음") }
+    if (-not (Test-Path -LiteralPath $buildBat -PathType Leaf)) { $reasons.Add("루트 Build.bat 없음") }
+    if (-not (Test-Path -LiteralPath $aboutXml -PathType Leaf)) { $reasons.Add("About\About.xml 없음") }
+    if (-not (Test-Path -LiteralPath $assemblies -PathType Container)) { $reasons.Add("Assemblies 폴더 없음") }
+
+    if ($reasons.Count -eq 0) {
+        $projectText = Get-Content -LiteralPath $project -Raw
+
+        # Required RimWorld 1.7 / .NET 10 project settings from README.MD.
+        if (-not (Test-Contains $projectText '<TargetFramework>\s*net10\.0\s*</TargetFramework>')) {
+            $reasons.Add("TargetFramework가 net10.0이 아님")
+        }
+        if (-not (Test-Contains $projectText '<OutputPath>\s*\.\.\\Assemblies\\?\s*</OutputPath>')) {
+            $reasons.Add("출력 경로가 ..\Assemblies가 아님")
+        }
+        if (-not (Test-Contains $projectText '<AppendTargetFrameworkToOutputPath>\s*false\s*</AppendTargetFrameworkToOutputPath>')) {
+            $reasons.Add("AppendTargetFrameworkToOutputPath=false 누락")
+        }
+        if (-not (Test-Contains $projectText '<GameRoot[^>]*>[^<]*MSBuildProjectDirectory[^<]*')) {
+            $reasons.Add("MSBuildProjectDirectory 기준 GameRoot 설정 없음")
+        }
+        if (-not (Test-Contains $projectText '<HintPath>\s*\$\(GameRoot\)\\Assembly-CSharp\.dll\s*</HintPath>')) {
+            $reasons.Add("게임 루트 Assembly-CSharp.dll 참조 규칙 불일치")
+        }
+        if (-not (Test-Contains $projectText '<HintPath>\s*\$\(GameRoot\)\\UnityStubs\.dll\s*</HintPath>')) {
+            $reasons.Add("게임 루트 UnityStubs.dll 참조 규칙 불일치")
+        }
+        if (-not (Test-Contains $projectText '<HintPath>\s*\$\(HarmonyPath\)\s*</HintPath>') -or
+            -not (Test-Contains $projectText '2009463077\\1\.7\\Assemblies\\0Harmony\.dll')) {
+            $reasons.Add("Harmony 3.0 / RimWorld 1.7 참조 규칙 불일치")
+        }
+        if (Test-Contains $projectText 'RimWorldWin64_Data\\Managed|UnityEngine\.CoreModule\.dll') {
+            $reasons.Add("금지된 Managed 경로 또는 UnityEngine.CoreModule 참조 발견")
+        }
+
+        $batText = Get-Content -LiteralPath $buildBat -Raw
+        if (-not (Test-Contains $batText 'dotnet\s+build\s+"Source\\Mod\.csproj"\s+--configuration\s+Release')) {
+            $reasons.Add("Build.bat의 Source\Mod.csproj Release 빌드 명령 불일치")
+        }
+        if (-not (Test-Contains $batText 'dotnet\s+--list-sdks') -or
+            -not (Test-Contains $batText 'findstr\s+/R\s+"\^10\\\."')) {
+            $reasons.Add("Build.bat의 .NET SDK 10 확인 누락")
+        }
+        if (Test-Contains $batText '[A-Za-z]:\\|Users\\[^\\]+\\') {
+            $reasons.Add("Build.bat에 개인 PC 절대경로 하드코딩 의심")
+        }
+        if (Test-Contains $batText '/p:GameRoot\s*=\s*"\.\.|/p:HarmonyPath\s*=\s*"\.\.') {
+            $reasons.Add("상대경로 MSBuild 속성 전달 발견")
+        }
+
+        if ($reasons.Count -eq 0) {
+            $assemblyName = "Mod"
+            if (Test-Contains $projectText '<AssemblyName>\s*([^<]+)\s*</AssemblyName>') {
+                $match = [regex]::Match($projectText, '<AssemblyName>\s*([^<]+)\s*</AssemblyName>', [System.Text.RegularExpressions.RegexOptions]::IgnoreCase)
+                $assemblyName = $match.Groups[1].Value.Trim()
+            }
+            $eligible.Add([pscustomobject]@{
+                Name = $folder.Name
+                Root = $root
+                Project = $project
+                BuildBat = $buildBat
+                Dll = (Join-Path $assemblies ($assemblyName + ".dll"))
+            })
+            continue
+        }
+    }
+
+    $skipped.Add([pscustomobject]@{
+        Name = $folder.Name
+        Reason = ($reasons -join "; ")
+    })
+}
+
+Write-Host ("검사 대상: {0}개 / 규칙 불일치 또는 비대상: {1}개" -f $eligible.Count, $skipped.Count) -ForegroundColor Cyan
+Write-Host ""
+
+if ($eligible.Count -eq 0) {
+    Write-Host "규칙에 맞는 RimWorld 1.7 프로젝트가 없습니다." -ForegroundColor Yellow
+}
+
+foreach ($item in $eligible) {
+    Write-Host "------------------------------------------------------------" -ForegroundColor DarkGray
+    Write-Host ("BUILD: {0}" -f $item.Name) -ForegroundColor Cyan
+
+    try {
+        Push-Location -LiteralPath $item.Root
+        try {
+            & cmd.exe /d /c 'Build.bat'
+            $exitCode = $LASTEXITCODE
+        }
+        finally {
+            Pop-Location
+        }
+
+        if ($exitCode -eq 0 -and (Test-Path -LiteralPath $item.Dll -PathType Leaf)) {
+            Write-Host ("PASS: {0}" -f $item.Dll) -ForegroundColor Green
+            $succeeded++
+        }
+        elseif ($exitCode -eq 0) {
+            Write-Host ("FAIL: 빌드 명령은 성공했지만 예상 DLL이 없습니다: {0}" -f $item.Dll) -ForegroundColor Red
+            $failed++
+        }
+        else {
+            Write-Host ("FAIL: Build.bat 종료 코드 {0}" -f $exitCode) -ForegroundColor Red
+            $failed++
+        }
+    }
+    catch {
+        Write-Host ("FAIL: {0}" -f $_.Exception.Message) -ForegroundColor Red
+        $failed++
+    }
+}
+
+Write-Host ""
+Write-Host "====================== 결과 요약 ======================" -ForegroundColor Cyan
+Write-Host ("빌드 성공: {0}" -f $succeeded) -ForegroundColor Green
+Write-Host ("빌드 실패: {0}" -f $failed) -ForegroundColor $(if ($failed -gt 0) { "Red" } else { "Green" })
+Write-Host ("검사 제외: {0}" -f $skipped.Count) -ForegroundColor Yellow
+
+if ($skipped.Count -gt 0) {
+    Write-Host ""
+    Write-Host "검사 제외된 폴더 (템플릿 규칙과 일치하지 않음):" -ForegroundColor Yellow
+    foreach ($item in $skipped) {
+        Write-Host (" - {0}: {1}" -f $item.Name, $item.Reason) -ForegroundColor DarkYellow
+    }
+}
+
+Write-Host ""
+if ($failed -gt 0) {
+    exit 1
+}
+exit 0
