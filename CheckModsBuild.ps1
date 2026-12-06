@@ -369,6 +369,10 @@ function Test-ProjectConfiguration([string]$ProjectPath, [string]$BuildArguments
         $value = if ($overrideMatch.Groups["quoted"].Success) { $overrideMatch.Groups["quoted"].Value } else { $overrideMatch.Groups["plain"].Value }
         $properties[$overrideMatch.Groups["name"].Value] = $value
     }
+    $configurationMatch = [regex]::Match($BuildArguments, '(?i)(?:--configuration\s+|-c\s+)(?:"(?<quoted>[^"]+)"|(?<plain>[^\s]+))')
+    if ($configurationMatch.Success) {
+        $properties["Configuration"] = if ($configurationMatch.Groups["quoted"].Success) { $configurationMatch.Groups["quoted"].Value } else { $configurationMatch.Groups["plain"].Value }
+    }
 
     $targetFrameworks = New-Object System.Collections.Generic.List[string]
     foreach ($node in $xml.SelectNodes("//*[local-name()='TargetFramework' or local-name()='TargetFrameworks']")) {
