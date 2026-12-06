@@ -174,31 +174,35 @@ dotnet build "Source\Mod.csproj" --configuration Release --nologo
 
 ### 프로젝트 파일 경로 확인
 
-프로젝트 파일 이름은 \`Mod.csproj\`로 고정하지 않는다. 검사기는 각 모드 루트의 \`Build.bat\`에서 \`dotnet build\` 명령에 지정된 \`.csproj\` 경로를 읽고, 해당 파일을 검사한다.
+프로젝트 파일 이름과 폴더 위치는 고정하지 않는다. 검사기는 각 모드 루트의 **Build.bat**을 읽어 **dotnet build** 명령의 C# 프로젝트 경로를 확인한다. **%~dp0**, **set**으로 선언한 변수, **%PROJECT%**, **%MOD_ROOT%** 같은 변수 별칭을 해석하며, 루트 Build.bat에서 **call**로 실행하는 하위 Build.bat도 따라가서 검사한다.
 
-예시:
+다음과 같은 경로 지정 방식을 인정한다.
 
-\`\`\`bat
-dotnet build "Source\LillyExample.csproj" --configuration Release --nologo
-\`\`\`
+    dotnet build "Source\LillyExample.csproj" --configuration Release
+    set "MOD_ROOT=%~dp0"
+    set "PROJECT=%MOD_ROOT%Mod\LillyExample.csproj"
+    dotnet build "%PROJECT%" -c Release
 
-위 예시에서는 \`Source/LillyExample.csproj\`가 검사 대상이다. \`Build.bat\`의 프로젝트 파일 경로는 모드 루트 기준 상대경로로 지정한다. `%~dp0Source\\Project.csproj`처럼 `Build.bat`의 폴더를 기준으로 지정하는 방식도 정상으로 인정한다.
-
-프로젝트 파일은 모드 폴더 안의 \`Source/\` 바로 아래에 있어야 한다. \`Build.bat\`에서 프로젝트 경로를 찾을 수 없거나, 해당 파일이 없거나, 모드 폴더 바깥을 가리키면 검사 대상에서 제외하고 이유를 표시한다.
+프로젝트 파일은 모드 루트 안에 있으면 되며 **Source/** 바로 아래로 제한하지 않는다. Source 내부의 중첩 폴더, Mod 폴더, 프로젝트 전용 하위 폴더, 모드 루트의 프로젝트 파일을 허용한다. 단, Build.bat이 지정하는 실제 파일이 존재해야 하고 모드 루트 바깥을 가리키면 안 된다.
 
 ### 검사 항목
 
-- 모드 루트의 \`Build.bat\`, \`About/About.xml\`, \`Assemblies/\` 존재 여부
-- \`Build.bat\`의 \`dotnet build\` 대상 프로젝트 파일 경로와 실제 파일 존재 여부
-- \`dotnet build\` 명령의 Release 구성 지정 여부
-- 프로젝트의 .NET \`net10.0\`, \`..\Assemblies\` 출력 설정 및 프레임워크 폴더 추가 비활성화
-- \`$(MSBuildProjectDirectory)\` 기준의 \`GameRoot\`
-- 게임 루트의 \`Assembly-CSharp.dll\`, \`UnityStubs.dll\` 참조
-- Harmony 3.0 / RimWorld 1.7의 \`0Harmony.dll\` 참조
-- 금지된 \`RimWorldWin64_Data/Managed\`, \`UnityEngine.CoreModule.dll\` 참조가 없는지
-- \`.NET SDK 10\` 확인 구문, 개인 PC 절대경로 하드코딩, 상대경로 MSBuild 속성 전달 여부
+- C# 프로젝트가 포함된 실제 모드 패키지의 루트 Build.bat 및 About/About.xml 존재 여부
+- 루트 Build.bat이 지정한 프로젝트와 call로 연결한 하위 빌드 스크립트의 프로젝트 경로
+- 프로젝트 경로의 변수 별칭, %~dp0, 중첩 폴더 및 실제 csproj 파일 존재 여부
+- dotnet build 명령의 Release 구성 지정 여부
+- 프로젝트의 TargetFramework가 net10.0인지 여부
+- 프로젝트 출력 경로가 루트 또는 버전별 Assemblies 폴더를 가리키는지 여부. Assemblies 폴더가 모드 루트에 반드시 있어야 하는 것은 아니다.
+- net10.0 빌드 결과에 net10.0 폴더가 추가되지 않도록 AppendTargetFrameworkToOutputPath=false가 지정되어 있는지 여부
+- Assembly-CSharp.dll의 HintPath 존재 여부. GameRoot, RimWorldDir, GameDir 등 MSBuild 속성 이름은 제한하지 않는다.
+- 프로젝트가 Harmony를 참조하는 경우 Harmony 3.0 / RimWorld 1.7의 2009463077/1.7/Assemblies/0Harmony.dll 경로 사용 여부
+- 금지된 RimWorldWin64_Data/Managed, UnityEngine.CoreModule.dll 참조 및 드라이브 문자 절대경로 하드코딩 여부
 
-검사기는 \`Build.bat\`를 실행하지 않으므로 실제 DLL 생성 여부, C# 소스의 컴파일 성공 여부, 게임 실행 여부는 확인하지 않는다. 표시되는 프로젝트 설정 확인 통과는 파일과 설정이 검사 규칙에 맞는다는 뜻이다. Git 확인은 프로젝트 설정 검사와 무관하게 모든 바로 아래 폴더에 대해 시도하며, 실제 커밋 비교는 Git 저장소로 복제된 폴더에 대해서만 가능하다.
+**.NET SDK 버전 확인 구문은 검사 필수 항목이 아니다.** dotnet --list-sdks 또는 findstr를 Build.bat에 작성하지 않아도 SDK 검사 때문에 제외되지 않는다. Build.bat은 실제 실행하지 않으며 dotnet build도 호출하지 않는다.
+
+XML 전용 모드, 빌드 대상 C# 프로젝트가 없는 모드, About/ 및 Assemblies/가 없는 소스 전용 라이브러리·도구 저장소는 C# 모드 패키지 검사 대상에서 제외한다. C# 프로젝트가 포함된 모드 패키지는 기준과 맞지 않는 항목이 있으면 확인 필요 목록에 이유를 표시한다.
+
+검사기는 실제 DLL 생성 여부, C# 소스의 컴파일 성공 여부, 게임 실행 여부를 확인하지 않는다. 통과 결과는 파일과 설정이 정적 검사 규칙을 만족한다는 뜻이다. Git 확인은 프로젝트 설정 검사와 무관하게 Mods 바로 아래 모든 폴더에 대해 시도하며, 실제 커밋 비교는 Git 저장소로 복제된 폴더에 대해서만 가능하다.
 
 ### Git 원격 저장소 변경 확인
 
@@ -223,7 +227,7 @@ dotnet build "Source\LillyExample.csproj" --configuration Release --nologo
 
 ### 검사 범위 및 제한
 
-- 검사 대상은 \`Mods\` 폴더 바로 아래의 모드 폴더다. 중첩된 폴더나 버전별 하위 폴더를 재귀 탐색하지 않는다.
+- 검사 대상 모드 루트는 Mods 폴더 바로 아래의 폴더다. 각 모드 안에서는 csproj 파일을 하위 폴더까지 검색하고, 루트 Build.bat에서 호출하는 하위 빌드 스크립트도 추적한다. Mods 아래에 있는 별도 모드 루트만 재귀적으로 검사하지 않는다.
 - README의 표준 구조와 빌드 규칙에 맞지 않는 프로젝트는 의도적으로 제외한다. 제외된 프로젝트는 자동 수정하지 않는다.
 - 검사기는 Git fetch와 커밋 비교를 통해 원격에 당겨올 커밋이 있는지만 확인한다. 실제 pull이나 작업 파일 변경은 하지 않는다.
 - **컴파일 및 빌드는 의도적으로 수행하지 않는다.** 실제 빌드가 필요한 경우 각 모드의 \`Build.bat\`을 사용자가 별도로 실행한다.
