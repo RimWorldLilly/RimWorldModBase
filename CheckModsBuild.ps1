@@ -152,6 +152,7 @@ foreach ($folder in $modFolders) {
                 Root = $root
                 Project = $project
                 BuildBat = $buildBat
+                AboutXml = $aboutXml
                 Dll = (Join-Path $assemblies ($assemblyName + ".dll"))
             })
             continue
@@ -174,6 +175,16 @@ if ($eligible.Count -eq 0) {
 foreach ($item in $eligible) {
     Write-Host "------------------------------------------------------------" -ForegroundColor DarkGray
     Write-Host ("BUILD: {0}" -f $item.Name) -ForegroundColor Cyan
+
+    $githubCheck = Test-GitHubDownload -AboutPath $item.AboutXml
+    if ($githubCheck.Success) {
+        Write-Host ("GITHUB PASS: {0} - {1}" -f $item.Name, $githubCheck.Message) -ForegroundColor Green
+        $githubPassed++
+    }
+    else {
+        Write-Host ("GITHUB FAIL: {0} - {1}" -f $item.Name, $githubCheck.Message) -ForegroundColor Yellow
+        $githubFailed++
+    }
 
     try {
         Push-Location -LiteralPath $item.Root
@@ -208,6 +219,8 @@ Write-Host ""
 Write-Host "====================== 결과 요약 ======================" -ForegroundColor Cyan
 Write-Host ("빌드 성공: {0}" -f $succeeded) -ForegroundColor Green
 Write-Host ("빌드 실패: {0}" -f $failed) -ForegroundColor $(if ($failed -gt 0) { "Red" } else { "Green" })
+Write-Host ("GitHub 접근/다운로드 확인 성공: {0}" -f $githubPassed) -ForegroundColor Green
+Write-Host ("GitHub 접근/다운로드 확인 실패: {0}" -f $githubFailed) -ForegroundColor $(if ($githubFailed -gt 0) { "Yellow" } else { "Green" })
 Write-Host ("검사 제외: {0}" -f $skipped.Count) -ForegroundColor Yellow
 
 if ($skipped.Count -gt 0) {
