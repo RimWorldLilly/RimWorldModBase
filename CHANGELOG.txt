@@ -1,3 +1,13 @@
+v1.1.45
+- [추가] Mods 바로 아래의 모든 모드에서 PublishedFileId.txt를 검사하고 Steam Workshop 공개 API로 게시물 존재 여부와 갱신 시각 확인
+- [추가] Steam 설치 기록이 최신인 경우 로컬 모드와 Workshop 설치본의 SHA-256 파일 비교 및 업로드 누락 의심 항목 표시
+- [개선] Workshop 설치본 누락·오래된 캐시·API 실패를 업로드 누락과 구분해 오탐 방지
+- [문서] 창작마당 검사 대상, 비교 제외 폴더, 읽기 전용 동작과 판정 한계를 README에 추가
+- [버전] 창작마당 검사 기능 추가로 MINOR를 1 증가하고 PATCH를 누적 커밋 수 45에 맞춤
+
+v1.0.44
+- [빌드] MyMod.dll 갱신 (이전 커밋의 변경 기록 보완)
+
 v1.0.43
 - [문서] AI가 저장소 루트 URL과 개별 GitHub blob 파일 URL을 구분해 소스를 읽도록 공통 규칙 추가
 - [문서] blob 링크를 읽지 못할 때 Raw URL 및 GitHub Contents API를 이용하는 대체 절차 추가
