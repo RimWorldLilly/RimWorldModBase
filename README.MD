@@ -220,7 +220,7 @@ dotnet build "Source\Mod.csproj" --configuration Release --nologo
 
 이 저장소에는 RimWorld의 \`Mods\` 폴더 바로 아래에 설치된 여러 모드를 한 번에 **검사만** 하는 \`CheckModsBuild.bat\` 및 \`CheckModsBuild.ps1\`가 포함되어 있다.
 
-**검사기는 실제 빌드나 Steam Workshop 업로드를 수행하지 않는다.** `Build.bat`를 실행하지 않으며 `dotnet build` 명령도 실행하지 않는다. `Build.bat`의 내용은 텍스트로 읽어 프로젝트 파일 경로와 Release 빌드 설정을 확인한다. 또한 Steam Workshop 공개 API로 게시 ID를 조회하고, 현재 설치된 Workshop 사본이 서버의 최신 갱신 시각과 일치하는 경우에만 로컬 모드 파일과 SHA-256 해시를 비교한다. 따라서 컴파일 성공 여부나 Steam 서버에 업로드된 실제 원격 파일 바이트를 직접 내려받아 검증하는 도구는 아니다.
+**검사기는 실제 빌드나 Steam Workshop 업로드를 수행하지 않는다.** `Build.bat`를 실행하지 않으며 `dotnet build` 명령도 실행하지 않는다. `Build.bat`의 내용은 텍스트로 읽어 프로젝트 파일 경로와 Release 빌드 설정을 확인한다. Steam Workshop 공개 API에서 게시 ID와 갱신 시각을 조회하고, GitHub upstream의 최신 커밋 시각과 비교한다. 업로드 직후 GitHub에 변경 사항을 늦게 반영하는 상황을 고려해 비교 유예 시간을 `CheckModsBuild.settings.json`에서 조절할 수 있다. 여러 파일로 구성된 Workshop 모드의 원격 파일 바이트 자체를 직접 해시 비교하는 도구는 아니다.
 
 ### 실행 방법
 
@@ -236,12 +236,15 @@ dotnet build "Source\Mod.csproj" --configuration Release --nologo
 - About/PublishedFileId.txt가 없으면 PUBLISHED ID FILE MISSING으로 표시한다. 이는 이 로컬 폴더에 게시 ID가 없다는 뜻이며, 다른 PC에서 업로드했거나 파일을 Git에서 제외했다면 실제 게시물이 있어도 ID가 없을 수 있으므로 미등록 여부를 확인해야 한다.
 - ID가 있으면 Steam의 공개 ISteamRemoteStorage/GetPublishedFileDetails API로 게시물 존재 여부와 마지막 갱신 시각을 조회한다.
 - Steam Workshop 설치 사본을 요구하지 않는다. 로컬 Mods 폴더의 Git 저장소에서 origin을 fetch한 뒤 로컬 HEAD 및 upstream 커밋 시각을 Steam 게시물의 time_updated와 비교한다.
-- GitHub 최신 커밋 또는 로컬 커밋이 Workshop 갱신보다 늦으면 업로드 누락 의심으로 표시한다. 배포 대상 파일에 미커밋 변경이 있으면 별도로 표시한다.
+- GitHub upstream 커밋이 Workshop 갱신보다 늦더라도 설정된 유예 시간 안이면 GITHUB SYNC GRACE PERIOD로 표시하고 업로드 누락 경고를 보류한다. 유예 시간을 초과하면 업로드 누락 의심으로 표시한다.
+- 로컬 커밋만 최신이거나 배포 대상 파일에 미커밋 변경이 있으면 GitHub에 아직 반영되지 않은 변경일 수 있으므로 별도로 경고한다.
+- 유예 시간은 검사 스크립트와 같은 폴더의 `CheckModsBuild.settings.json`에서 설정한다. `WorkshopGitHubGracePeriodHours` 기본값은 72(3일)이며, 0으로 설정하면 유예 없이 즉시 비교한다. 허용 범위는 0~8760시간이다. 설정 파일이 없거나 값이 잘못되면 기본값 72시간을 사용한다.
+- 설정 파일은 로컬 사용자 설정이므로 미커밋 배포 파일 검사에서 제외한다.
 - .gitattributes, .gitignore, README, CHANGELOG, AI_WORK_GUIDE, Build.bat, 검사 스크립트, Source, bin, obj, packages, node_modules 및 About/PublishedFileId.txt 같은 개발용 파일은 미커밋 배포 변경 검사에서 제외한다.
 - Git 저장소가 아니거나 origin/upstream을 확인할 수 없으면 최신 여부를 판정하지 않는다. Steam API 오류, 게시물 접근 제한, 갱신 시각 누락도 별도 상태로 표시한다.
 - 이 검사는 읽기 전용이다. Workshop 항목 생성·업로드·다운로드·구독·업데이트를 수행하지 않는다.
 
-**판정 한계:** Git 커밋 시각과 Workshop 갱신 시각의 비교는 업로드 누락 가능성을 추정하는 검사다. Steam 공개 API는 게시물 메타데이터와 갱신 시각을 제공하지만, 여러 파일로 구성된 Workshop 모드의 원격 파일 전체를 직접 해시 비교하지 않는다. 따라서 '창작마당 갱신 시각이 더 최근'은 실제 파일 동일성을 증명하지 않는다. 실제 파일 단위 검증을 하려면 Steam Workshop 설치 사본을 별도로 다운로드하거나 구독해 비교해야 한다.
+**판정 한계:** Git 커밋 시각과 Workshop 갱신 시각의 비교 및 유예 시간은 업로드 누락 가능성을 추정하는 휴리스틱이다. 유예 기간 내 상태는 오류가 확정된 것이 아니라 GitHub 반영을 기다리는 안내다. Steam 공개 API는 게시물 메타데이터와 갱신 시각을 제공하지만, 여러 파일로 구성된 Workshop 모드의 원격 파일 전체를 직접 해시 비교하지 않으므로 실제 파일 동일성을 증명하지 않는다.
 
 Steam API 참고: https://partner.steamgames.com/doc/webapi/ISteamRemoteStorage#GetPublishedFileDetails
 

@@ -7,6 +7,32 @@ param(
 $ErrorActionPreference = "Stop"
 $ModsRoot = [System.IO.Path]::GetFullPath($ModsRoot)
 
+# Workshop/GitHub timing tolerance is user-configurable in the adjacent JSON file.
+$workshopGitHubGracePeriodHours = 72.0
+$workshopSettingsPath = Join-Path $PSScriptRoot "CheckModsBuild.settings.json"
+if (Test-Path -LiteralPath $workshopSettingsPath -PathType Leaf) {
+    try {
+        $workshopSettings = Get-Content -LiteralPath $workshopSettingsPath -Raw | ConvertFrom-Json -ErrorAction Stop
+        $graceSetting = $workshopSettings.PSObject.Properties["WorkshopGitHubGracePeriodHours"]
+        if ($null -eq $graceSetting) {
+            throw "WorkshopGitHubGracePeriodHours 설정이 없음"
+        }
+        $configuredGraceHours = [double]$graceSetting.Value
+        if ([double]::IsNaN($configuredGraceHours) -or [double]::IsInfinity($configuredGraceHours) -or $configuredGraceHours -lt 0 -or $configuredGraceHours -gt 8760) {
+            throw "유예 시간은 0~8760 사이의 숫자여야 함"
+        }
+        $workshopGitHubGracePeriodHours = $configuredGraceHours
+    }
+    catch {
+        Write-Host ("설정 파일을 읽지 못함: {0}" -f $_.Exception.Message) -ForegroundColor Yellow
+        Write-Host "기본 유예 시간 72시간을 사용합니다." -ForegroundColor Yellow
+    }
+}
+else {
+    Write-Host "설정 파일이 없어 기본 유예 시간 72시간을 사용합니다: $workshopSettingsPath" -ForegroundColor Yellow
+}
+$workshopGitHubGracePeriodSeconds = [long][Math]::Round($workshopGitHubGracePeriodHours * 3600)
+
 if (-not (Test-Path -LiteralPath $ModsRoot -PathType Container)) {
     Write-Host "ERROR: Mods folder not found: $ModsRoot" -ForegroundColor Red
     exit 2
@@ -21,6 +47,7 @@ Write-Host "Project settings, Git remotes, and Steam Workshop publication are in
 Write-Host "Steam Workshop checks are read-only; upload, download, and subscription actions are never executed."
 Write-Host "Build.bat and dotnet build are never executed by this checker."
 Write-Host "Git remote checks run for every immediate mod folder, regardless of project settings."
+Write-Host ("GitHub-to-Workshop grace period: {0} hours (CheckModsBuild.settings.json)" -f $workshopGitHubGracePeriodHours)
 Write-Host "Steam Workshop checks compare local Git commit timestamps with published item update times; no subscribed Workshop copy is required."
 Write-Host ""
 
@@ -103,7 +130,7 @@ $gitWorker = {
             $dirtyPath = $dirtyLine.Substring(3).Trim()
             if ($dirtyPath -match ' -> ') { $dirtyPath = ($dirtyPath -split ' -> ', 2)[-1] }
             $dirtyPath = $dirtyPath.Trim('"').Replace('\', '/')
-            if ($dirtyPath -match '^(?i)(?:\.gitattributes|\.gitignore|README(?:\.[^/]*)?|CHANGELOG(?:\.[^/]*)?|AI_WORK_GUIDE\.md|Build\.bat|CheckModsBuild\.(?:ps1|bat)|Source/|\.git/|\.vs/|bin/|obj/|packages/|node_modules/|About/PublishedFileId\.txt$)') {
+            if ($dirtyPath -match '^(?i)(?:\.gitattributes|\.gitignore|README(?:\.[^/]*)?|CHANGELOG(?:\.[^/]*)?|AI_WORK_GUIDE\.md|Build\.bat|CheckModsBuild\.(?:ps1|bat)|CheckModsBuild\.settings\.json|Source/|\.git/|\.vs/|bin/|obj/|packages/|node_modules/|About/PublishedFileId\.txt$)') {
                 continue
             }
             $dirtyFiles.Add($dirtyPath)
@@ -383,8 +410,17 @@ foreach ($record in $workshopRecords) {
     }
 
     if ([long]$gitInfo.RemoteCommitTime -gt $remoteUpdated) {
-        $record.Status = "GITHUB SOURCE NEWER THAN WORKSHOP"
-        $record.Detail = "GitHub 최신 커밋($remoteCommitText)이 창작마당 갱신($workshopDateText)보다 늦음. 업로드 누락 의심"
+        $sourceLagSeconds = [long]$gitInfo.RemoteCommitTime - $remoteUpdated
+        if ($workshopGitHubGracePeriodSeconds -gt 0 -and $sourceLagSeconds -le $workshopGitHubGracePeriodSeconds) {
+            $sourceLagHours = [Math]::Round($sourceLagSeconds / 3600.0, 1)
+            $remainingGraceHours = [Math]::Round(($workshopGitHubGracePeriodSeconds - $sourceLagSeconds) / 3600.0, 1)
+            $record.Status = "GITHUB SYNC GRACE PERIOD"
+            $record.Detail = "GitHub 커밋이 창작마당 갱신보다 $sourceLagHours시간 늦음. 설정된 유예 시간 $workshopGitHubGracePeriodHours시간 안이므로 업로드 누락 경고를 보류함 (남은 유예 약 $remainingGraceHours시간)"
+        }
+        else {
+            $record.Status = "GITHUB SOURCE NEWER THAN WORKSHOP"
+            $record.Detail = "GitHub 최신 커밋($remoteCommitText)이 창작마당 갱신($workshopDateText)보다 유예 시간 초과로 늦음. 업로드 누락 의심"
+        }
     }
     elseif ([long]$gitInfo.LocalCommitTime -gt $remoteUpdated) {
         $record.Status = "LOCAL COMMIT NEWER THAN WORKSHOP"
@@ -406,6 +442,9 @@ foreach ($record in $workshopResults) {
     if ($record.Status -eq "WORKSHOP UPDATED AFTER SOURCE COMMIT") {
         Write-Host $line -ForegroundColor Green
     }
+    elseif ($record.Status -eq "GITHUB SYNC GRACE PERIOD") {
+        Write-Host $line -ForegroundColor Cyan
+    }
     elseif ($record.Status -match "NEWER THAN WORKSHOP|NEED UPLOAD CHECK|GITHUB PULL") {
         Write-Host $line -ForegroundColor Yellow
     }
@@ -422,7 +461,8 @@ $workshopUploadSuspected = @($workshopResults | Where-Object {
     $_.Status -in @("GITHUB SOURCE NEWER THAN WORKSHOP", "LOCAL COMMIT NEWER THAN WORKSHOP", "LOCAL CHANGES NEED UPLOAD CHECK")
 }).Count
 $workshopTimeNewer = @($workshopResults | Where-Object { $_.Status -eq "WORKSHOP UPDATED AFTER SOURCE COMMIT" }).Count
-$workshopOther = $workshopResults.Count - $workshopIdMissing - $workshopUploadSuspected - $workshopTimeNewer
+$workshopGracePeriod = @($workshopResults | Where-Object { $_.Status -eq "GITHUB SYNC GRACE PERIOD" }).Count
+$workshopOther = $workshopResults.Count - $workshopIdMissing - $workshopUploadSuspected - $workshopTimeNewer - $workshopGracePeriod
 
 Write-Host ""
 Write-Host "====================== 창작마당 검사 요약 ======================" -ForegroundColor Cyan
@@ -430,6 +470,7 @@ Write-Host ("검사 대상 모드: {0}" -f $workshopResults.Count) -ForegroundCo
 Write-Host ("게시 ID 파일 없음: {0}" -f $workshopIdMissing) -ForegroundColor $(if ($workshopIdMissing -gt 0) { "Red" } else { "Green" })
 Write-Host ("업로드 누락/로컬 변경 의심: {0}" -f $workshopUploadSuspected) -ForegroundColor $(if ($workshopUploadSuspected -gt 0) { "Yellow" } else { "Green" })
 Write-Host ("창작마당 갱신 시각이 더 최근: {0}" -f $workshopTimeNewer) -ForegroundColor Green
+Write-Host ("GitHub 반영 유예 기간 내: {0} (설정: {1}시간)" -f $workshopGracePeriod, $workshopGitHubGracePeriodHours) -ForegroundColor Cyan
 Write-Host ("기타/판정 불가: {0}" -f $workshopOther) -ForegroundColor $(if ($workshopOther -gt 0) { "Yellow" } else { "Green" })
 Write-Host "미커밋 변경 검사에서 제외: .gitattributes, .gitignore, README, CHANGELOG, AI_WORK_GUIDE, Build/검사 스크립트, Source, bin/obj 등"
 Write-Host "시간 비교는 업로드 가능성을 표시하는 참고 정보이며, 실제 Workshop 파일 바이트의 동일성을 증명하지 않습니다."
