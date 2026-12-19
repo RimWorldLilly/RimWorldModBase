@@ -337,6 +337,21 @@ XML 전용 모드, 빌드 대상 C# 프로젝트가 없는 모드, About/ 및 As
 - 요청하지 않은 기능, 의존성, 파일 삭제, 대규모 구조 변경을 추가하지 않는다.
 - 코드 변경과 함께 필요한 번역, About 정보, 빌드 설정도 확인한다.
 
+### About.xml 설명에 모드 프로젝트 GitHub 소스 링크 포함
+
+- 모든 모드의 `About/About.xml`에서 `<description>` 끝에 **해당 모드 프로젝트 자체의 GitHub 저장소 주소**를 반드시 포함한다.
+- 표기는 설명의 마지막 줄에 `Source code: https://github.com/<소유자>/<저장소>` 형식의 일반 텍스트 URL로 추가한다. RimWorld가 Markdown 링크를 렌더링한다고 가정하지 말고, 주소가 그대로 표시되도록 작성한다.
+- 링크는 현재 작업 중인 모드 저장소의 실제 GitHub 주소를 사용한다. `RimWorldModBase` 템플릿 주소, 다른 모드 저장소, 의존성 저장소 또는 README 문서 링크를 대신 넣지 않는다.
+- 기존 `<description>`의 기능 설명과 문구는 보존하고, 소스 링크만 마지막에 덧붙인다. `<url>` 태그에 같은 주소가 있더라도 이 규칙을 대체하지 않는다. 반드시 `<description>` 안에도 링크를 넣는다.
+- GitHub 저장소가 아직 만들어지지 않았거나 정확한 소유자/저장소 주소를 확인할 수 없다면 URL을 추측하거나 예시·임시 주소를 넣지 않는다. 실제 저장소 주소를 확인한 뒤 기록한다.
+
+예시:
+
+```xml
+<description>모드의 기능 설명
+Source code: https://github.com/RimWorldLilly/MyMod</description>
+```
+
 ### 게임 소스 코드 참고
 
 - 게임 내부 동작을 확인하거나 패치 대상을 분석하는 등 **게임 소스 코드가 필요하면** [RimWorldLib의 Assembly-CSharp 소스](https://github.com/RimWorldLilly/RimWorldLib/tree/main/Assembly-CSharp)를 참고한다.
@@ -372,6 +387,7 @@ git rev-list --count HEAD
 ### 작업 완료 전 버전 확인
 
 - [ ] 수정 대상 모드의 `About/About.xml`이 존재하는지 확인했다.
+- [ ] `About/About.xml`의 `<description>` 마지막 줄에 해당 모드 프로젝트의 실제 GitHub 저장소 링크가 포함되어 있는지 확인했다.
 - [ ] `<modVersion>`을 기존 주·부 버전을 유지한 채 갱신했다.
 - [ ] 기본 브랜치의 전체 누적 커밋 수를 확인했다.
 - [ ] `PATCH`가 이번 작업의 최종 커밋까지 포함한 누적 커밋 수와 정확히 일치한다.

@@ -1,3 +1,8 @@
+v1.2.48
+- [문서] 모든 모드의 About/About.xml 설명 끝에 해당 프로젝트의 실제 GitHub 저장소 소스 링크를 포함하도록 필수 규칙 추가
+- [문서] GitHub 저장소 주소 확인 원칙, 기존 설명 보존 및 About 완료 체크리스트 추가
+- [문서] RimWorldModBase의 About.xml 설명에도 이 저장소의 소스 링크 추가
+
 v1.2.47
 - [추가] CheckModsBuild.settings.json에서 창작마당과 GitHub 커밋 시각 비교 유예 시간을 사용자가 직접 설정
 - [개선] 기본 유예 시간을 72시간(3일)으로 설정하고, 유예 시간 내에는 GitHub 반영 대기 상태로 표시
