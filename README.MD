@@ -229,20 +229,22 @@ dotnet build "Source\Mod.csproj" --configuration Release --nologo
 3. 검사기가 상위 \`Mods\` 폴더의 각 모드 폴더를 순회하고, 표준 프로젝트 구조 및 빌드 설정을 확인한다.
 4. 마지막 결과에서 모든 모드 폴더의 Git 원격 확인 결과와, 별도로 프로젝트 설정 검사 통과/제외 목록을 확인한다.
 
-### 창작마당 등록 및 파일 비교
+### 창작마당 등록 및 최신 여부 확인
 
 프로젝트 검사와 별도로 **Mods 바로 아래에서 About/About.xml이 있는 모드 전체**의 Steam Workshop 등록 상태를 확인한다. C# 프로젝트가 없는 XML 전용 모드도 대상이다. 검사기 저장소 자신은 도구용 템플릿이므로 이 목록에서 제외한다.
 
-- About/PublishedFileId.txt가 없으면 NOT UPLOADED로 표시한다. 이 파일은 RimWorld가 Workshop 업로드 후 생성하는 게시 ID 파일이며, 기존 게시물 업데이트에도 사용된다.
-- ID가 있으면 Steam의 공개 ISteamRemoteStorage/GetPublishedFileDetails API로 게시물 존재 여부와 서버의 마지막 갱신 시각을 조회한다.
-- Workshop 설치 경로는 현재 Mods 폴더가 있는 RimWorld 설치 위치를 기준으로 steamapps/workshop/content/294100 및 steamapps/workshop/appworkshop_294100.acf를 찾는다.
-- ACF 파일의 해당 항목 timeupdated가 Steam API의 time_updated와 같을 때만 로컬 Mods 폴더와 설치된 Workshop 폴더의 파일을 SHA-256으로 비교한다. 설치 사본이 없거나 오래됐거나 갱신 시각을 확인할 수 없으면 파일 비교를 하지 않고 별도 상태로 표시한다.
-- 파일 비교에서는 .git, .vs, bin, obj, packages, node_modules 폴더의 파일을 제외한다. 나머지 파일은 경로와 해시를 기준으로 비교한다.
-- 로컬에만 있는 파일이나 내용이 다른 파일은 LOCAL CHANGES NOT UPLOADED로 표시한다. 창작마당에만 있는 파일은 로컬 삭제 또는 패키징 차이 가능성을 별도로 표시한다. 파일이 전부 같으면 FILES MATCH다.
-- PublishedFileId.txt 누락은 업로드 ID가 없는 상태를 뜻한다. 다만 Steam API 오류, 비공개 접근 제한, 구독 사본 누락, 오래된 Steam 캐시는 업로드 실패로 단정하지 않고 확인 불가 또는 캐시 오래됨으로 구분한다.
-- 이 검사는 읽기 전용이다. Workshop 항목 생성·업로드·다운로드·구독·업데이트를 수행하지 않는다. 로컬 파일 해시 비교는 Steam 서버에서 파일을 직접 내려받아 비교하는 것이 아니라, Steam이 최신이라고 기록한 현재 PC의 Workshop 설치 사본을 기준으로 한다.
+- About/PublishedFileId.txt가 없으면 PUBLISHED ID FILE MISSING으로 표시한다. 이는 이 로컬 폴더에 게시 ID가 없다는 뜻이며, 다른 PC에서 업로드했거나 파일을 Git에서 제외했다면 실제 게시물이 있어도 ID가 없을 수 있으므로 미등록 여부를 확인해야 한다.
+- ID가 있으면 Steam의 공개 ISteamRemoteStorage/GetPublishedFileDetails API로 게시물 존재 여부와 마지막 갱신 시각을 조회한다.
+- Steam Workshop 설치 사본을 요구하지 않는다. 로컬 Mods 폴더의 Git 저장소에서 origin을 fetch한 뒤 로컬 HEAD 및 upstream 커밋 시각을 Steam 게시물의 time_updated와 비교한다.
+- GitHub 최신 커밋 또는 로컬 커밋이 Workshop 갱신보다 늦으면 업로드 누락 의심으로 표시한다. 배포 대상 파일에 미커밋 변경이 있으면 별도로 표시한다.
+- .gitattributes, .gitignore, README, CHANGELOG, AI_WORK_GUIDE, Build.bat, 검사 스크립트, Source, bin, obj, packages, node_modules 및 About/PublishedFileId.txt 같은 개발용 파일은 미커밋 배포 변경 검사에서 제외한다.
+- Git 저장소가 아니거나 origin/upstream을 확인할 수 없으면 최신 여부를 판정하지 않는다. Steam API 오류, 게시물 접근 제한, 갱신 시각 누락도 별도 상태로 표시한다.
+- 이 검사는 읽기 전용이다. Workshop 항목 생성·업로드·다운로드·구독·업데이트를 수행하지 않는다.
+
+**판정 한계:** Git 커밋 시각과 Workshop 갱신 시각의 비교는 업로드 누락 가능성을 추정하는 검사다. Steam 공개 API는 게시물 메타데이터와 갱신 시각을 제공하지만, 여러 파일로 구성된 Workshop 모드의 원격 파일 전체를 직접 해시 비교하지 않는다. 따라서 '창작마당 갱신 시각이 더 최근'은 실제 파일 동일성을 증명하지 않는다. 실제 파일 단위 검증을 하려면 Steam Workshop 설치 사본을 별도로 다운로드하거나 구독해 비교해야 한다.
 
 Steam API 참고: https://partner.steamgames.com/doc/webapi/ISteamRemoteStorage#GetPublishedFileDetails
+
 
 ### 프로젝트 파일 경로 확인
 

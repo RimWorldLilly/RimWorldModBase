@@ -21,6 +21,7 @@ Write-Host "Project settings, Git remotes, and Steam Workshop publication are in
 Write-Host "Steam Workshop checks are read-only; upload, download, and subscription actions are never executed."
 Write-Host "Build.bat and dotnet build are never executed by this checker."
 Write-Host "Git remote checks run for every immediate mod folder, regardless of project settings."
+Write-Host "Steam Workshop checks compare local Git commit timestamps with published item update times; no subscribed Workshop copy is required."
 Write-Host ""
 
 $eligible = New-Object System.Collections.Generic.List[object]
@@ -41,34 +42,27 @@ function Test-Contains([string]$Text, [string]$Pattern) {
 
 $gitWorker = {
     param([string]$ModRoot)
-
-    # Fetch updates remote-tracking metadata only. Never pull, merge, rebase, or reset.
     try {
         if (-not (Get-Command git -ErrorAction SilentlyContinue)) {
             return [pscustomobject]@{ Success = $false; Behind = 0; Message = "Git이 설치되어 있지 않거나 PATH에 없음" }
         }
-
         & git -C $ModRoot rev-parse --is-inside-work-tree *> $null
         if ($LASTEXITCODE -ne 0) {
             return [pscustomobject]@{ Success = $false; Behind = 0; Message = "폴더가 Git 저장소가 아님 (ZIP/일반 폴더는 비교 불가)" }
         }
-
         $branch = (& git -C $ModRoot symbolic-ref --quiet --short HEAD 2>$null)
         if ($LASTEXITCODE -ne 0 -or [string]::IsNullOrWhiteSpace(($branch -join ""))) {
             return [pscustomobject]@{ Success = $false; Behind = 0; Message = "현재 브랜치를 확인할 수 없음 (detached HEAD)" }
         }
         $branch = ($branch | Select-Object -First 1).Trim()
-
         $remoteUrl = (& git -C $ModRoot remote get-url origin 2>$null)
         if ($LASTEXITCODE -ne 0 -or [string]::IsNullOrWhiteSpace(($remoteUrl -join ""))) {
             return [pscustomobject]@{ Success = $false; Behind = 0; Message = "origin 원격 저장소가 설정되지 않음" }
         }
-
         & git -C $ModRoot fetch --quiet origin
         if ($LASTEXITCODE -ne 0) {
             return [pscustomobject]@{ Success = $false; Behind = 0; Message = "git fetch 실패 (네트워크/인증/원격 저장소 확인 필요)" }
         }
-
         $upstream = (& git -C $ModRoot rev-parse --abbrev-ref --symbolic-full-name '@{u}' 2>$null)
         if ($LASTEXITCODE -ne 0 -or [string]::IsNullOrWhiteSpace(($upstream -join ""))) {
             $fallback = "origin/$branch"
@@ -86,23 +80,50 @@ $gitWorker = {
         if ($LASTEXITCODE -ne 0 -or [string]::IsNullOrWhiteSpace(($counts -join ""))) {
             return [pscustomobject]@{ Success = $false; Behind = 0; Message = "로컬/원격 커밋 차이를 계산할 수 없음" }
         }
-
         $parts = (($counts | Select-Object -First 1).Trim() -split '\s+')
         if ($parts.Count -lt 2) {
             return [pscustomobject]@{ Success = $false; Behind = 0; Message = "Git 커밋 비교 결과 형식이 올바르지 않음" }
         }
-
         $ahead = [int]$parts[0]
         $behind = [int]$parts[1]
 
-        if ($behind -gt 0) {
-            return [pscustomobject]@{ Success = $true; Behind = $behind; Message = "$upstream 기준 $behind개 커밋을 당겨올 수 있음 (로컬 전용 커밋: $ahead개)" }
+        $localCommitText = (& git -C $ModRoot show -s --format=%ct HEAD 2>$null)
+        $remoteCommitText = (& git -C $ModRoot show -s --format=%ct $upstream 2>$null)
+        if ($LASTEXITCODE -ne 0 -or [string]::IsNullOrWhiteSpace(($localCommitText -join "")) -or [string]::IsNullOrWhiteSpace(($remoteCommitText -join ""))) {
+            return [pscustomobject]@{ Success = $false; Behind = 0; Message = "로컬 또는 원격 최신 커밋 시각을 확인할 수 없음" }
         }
-        if ($ahead -gt 0) {
-            return [pscustomobject]@{ Success = $true; Behind = 0; Message = "당겨올 변경 없음 (로컬 전용 커밋: $ahead개)" }
+        $localCommitTime = [long](($localCommitText | Select-Object -First 1).Trim())
+        $remoteCommitTime = [long](($remoteCommitText | Select-Object -First 1).Trim())
+
+        # Detect uncommitted game-facing files, excluding repository-only/development files.
+        $dirtyLines = @(& git -C $ModRoot status --porcelain=v1 --untracked-files=all 2>$null)
+        $dirtyFiles = New-Object System.Collections.Generic.List[string]
+        foreach ($dirtyLine in $dirtyLines) {
+            if ([string]::IsNullOrWhiteSpace($dirtyLine) -or $dirtyLine.Length -lt 4) { continue }
+            $dirtyPath = $dirtyLine.Substring(3).Trim()
+            if ($dirtyPath -match ' -> ') { $dirtyPath = ($dirtyPath -split ' -> ', 2)[-1] }
+            $dirtyPath = $dirtyPath.Trim('"').Replace('\', '/')
+            if ($dirtyPath -match '^(?i)(?:\.gitattributes|\.gitignore|README(?:\.[^/]*)?|CHANGELOG(?:\.[^/]*)?|AI_WORK_GUIDE\.md|Build\.bat|CheckModsBuild\.(?:ps1|bat)|Source/|\.git/|\.vs/|bin/|obj/|packages/|node_modules/|About/PublishedFileId\.txt$)') {
+                continue
+            }
+            $dirtyFiles.Add($dirtyPath)
         }
 
-        return [pscustomobject]@{ Success = $true; Behind = 0; Message = "최신 상태: 당겨올 변경 없음" }
+        $message = "GitHub와 로컬 커밋이 동일함"
+        if ($behind -gt 0) { $message = "$upstream 기준 $behind개 커밋을 당겨올 수 있음 (로컬 전용 커밋: $ahead개)" }
+        elseif ($ahead -gt 0) { $message = "당겨올 변경 없음 (로컬 전용 커밋: $ahead개)" }
+
+        return [pscustomobject]@{
+            Success = $true
+            Behind = $behind
+            Ahead = $ahead
+            Upstream = $upstream
+            LocalCommitTime = $localCommitTime
+            RemoteCommitTime = $remoteCommitTime
+            DirtyCount = $dirtyFiles.Count
+            DirtyFiles = @($dirtyFiles)
+            Message = $message
+        }
     }
     catch {
         $detail = $_.Exception.Message
@@ -110,7 +131,6 @@ $gitWorker = {
         return [pscustomobject]@{ Success = $false; Behind = 0; Message = "Git 확인 실패: $detail" }
     }
 }
-
 $modFolders = Get-ChildItem -LiteralPath $ModsRoot -Directory | Sort-Object Name
 
 # Run Git checks concurrently, independent of project/template validation.
@@ -118,6 +138,7 @@ $modFolders = Get-ChildItem -LiteralPath $ModsRoot -Directory | Sort-Object Name
 Write-Host "====================== Git 원격 변경 확인 ======================" -ForegroundColor Cyan
 $maxParallelGitChecks = [Math]::Min(8, $modFolders.Count)
 $gitJobs = New-Object System.Collections.Generic.List[object]
+$gitChecksByModName = @{}
 
 if ($modFolders.Count -gt 0) {
     $runspacePool = [System.Management.Automation.Runspaces.RunspaceFactory]::CreateRunspacePool(1, $maxParallelGitChecks)
@@ -163,6 +184,8 @@ if ($modFolders.Count -gt 0) {
                 $job.PowerShell.Dispose()
             }
 
+            $gitChecksByModName[$job.Name] = $gitCheck
+
             if ($gitCheck.Success) {
                 $gitCheckPassed++
                 if ($gitCheck.Behind -gt 0) {
@@ -195,77 +218,30 @@ Write-Host ""
 # This section inspects publication metadata and local files only.
 # It never uploads, downloads, subscribes, or changes Workshop content.
 
-function Get-WorkshopManifestTimestamp([string]$ManifestPath, [string]$PublishedFileId) {
-    if (-not (Test-Path -LiteralPath $ManifestPath -PathType Leaf)) { return $null }
-
-    $manifestText = Get-Content -LiteralPath $ManifestPath -Raw
-    $pattern = '"' + [regex]::Escape($PublishedFileId) + '"\s*\{[^{}]*?"timeupdated"\s*"(?<updated>\d+)"'
-    $manifestMatches = [regex]::Matches($manifestText, $pattern, [System.Text.RegularExpressions.RegexOptions]::IgnoreCase)
-    if ($manifestMatches.Count -eq 0) { return $null }
-
-    return [long]$manifestMatches[0].Groups["updated"].Value
-}
-
-function Get-WorkshopContentFiles([string]$ContentRoot) {
-    if (-not (Test-Path -LiteralPath $ContentRoot -PathType Container)) {
-        throw "비교할 폴더가 없음: $ContentRoot"
-    }
-
-    $files = @{}
-    $rootPrefix = [System.IO.Path]::GetFullPath($ContentRoot).TrimEnd([char[]]@('\', '/')) + [System.IO.Path]::DirectorySeparatorChar
-    $allFiles = Get-ChildItem -LiteralPath $ContentRoot -File -Recurse -Force -ErrorAction Stop
-
-    foreach ($file in $allFiles) {
-        # Skip reparse points to avoid following junctions or symbolic links outside the mod.
-        if (($file.Attributes -band [System.IO.FileAttributes]::ReparsePoint) -ne 0) { continue }
-
-        $relativePath = $file.FullName.Substring($rootPrefix.Length).Replace('\', '/')
-        if ($relativePath -match '(^|/)(?:\.git|\.vs|bin|obj|packages|node_modules)(?:/|$)') { continue }
-
-        $hash = (Get-FileHash -LiteralPath $file.FullName -Algorithm SHA256 -ErrorAction Stop).Hash
-        $files[$relativePath] = [pscustomobject]@{
-            Path = $relativePath
-            Hash = $hash
-        }
-    }
-
-    return ,$files
-}
-
+# Steam Workshop freshness checks. No separate subscribed Workshop copy is required.
 $workshopResults = New-Object System.Collections.Generic.List[object]
 $workshopRecords = New-Object System.Collections.Generic.List[object]
 $workshopModFolders = New-Object System.Collections.Generic.List[object]
 $checkerRoot = [System.IO.Path]::GetFullPath($PSScriptRoot).TrimEnd([char[]]@('\', '/'))
 
-# The template repository itself is tooling, not a mod release target.
 foreach ($folder in $modFolders) {
     $candidateRoot = [System.IO.Path]::GetFullPath($folder.FullName).TrimEnd([char[]]@('\', '/'))
     if ([string]::Equals($candidateRoot, $checkerRoot, [System.StringComparison]::OrdinalIgnoreCase)) { continue }
-
     $candidateAbout = Join-Path $folder.FullName "About\About.xml"
-    if (Test-Path -LiteralPath $candidateAbout -PathType Leaf) {
-        $workshopModFolders.Add($folder)
-    }
+    if (Test-Path -LiteralPath $candidateAbout -PathType Leaf) { $workshopModFolders.Add($folder) }
 }
 
 Write-Host "====================== Steam 창작마당 검사 ======================" -ForegroundColor Cyan
-Write-Host "About.xml이 있는 모드 폴더를 대상으로 게시 ID와 로컬 창작마당 파일을 확인합니다."
-Write-Host "업로드, 다운로드, 구독, 빌드는 실행하지 않습니다."
+Write-Host "로컬 Mods 폴더의 Git 커밋 시각과 창작마당 갱신 시각을 비교합니다."
+Write-Host "별도 Workshop 구독 사본은 필요하지 않습니다. 업로드, 다운로드, 구독은 실행하지 않습니다."
 Write-Host ""
 
 foreach ($folder in $workshopModFolders) {
     $publishedIdPath = Join-Path $folder.FullName "About\PublishedFileId.txt"
-    $record = [pscustomobject]@{
-        Name = $folder.Name
-        Root = $folder.FullName
-        Id = $null
-        Status = $null
-        Detail = $null
-    }
-
+    $record = [pscustomobject]@{ Name = $folder.Name; Root = $folder.FullName; Id = $null; Status = $null; Detail = $null }
     if (-not (Test-Path -LiteralPath $publishedIdPath -PathType Leaf)) {
-        $record.Status = "NOT UPLOADED"
-        $record.Detail = "About\PublishedFileId.txt 없음"
+        $record.Status = "PUBLISHED ID FILE MISSING"
+        $record.Detail = "About\PublishedFileId.txt 없음 (미등록 또는 게시 ID 파일 미보유 - 확인 필요)"
     }
     else {
         try {
@@ -283,11 +259,9 @@ foreach ($folder in $workshopModFolders) {
             $record.Detail = "PublishedFileId.txt 읽기 실패: $($_.Exception.Message)"
         }
     }
-
     $workshopRecords.Add($record)
 }
 
-# Count duplicate IDs before querying Steam so one ID cannot silently represent two local mods.
 $workshopIdCounts = @{}
 foreach ($record in $workshopRecords) {
     if ([string]::IsNullOrWhiteSpace($record.Id)) { continue }
@@ -299,7 +273,6 @@ foreach ($id in $workshopIdCounts.Keys) {
     if ($workshopIdCounts[$id] -gt 1) { $duplicateWorkshopIds[$id] = $true }
 }
 
-# Query Steam's public GetPublishedFileDetails API in batches of up to 100 IDs.
 $steamDetailsById = @{}
 $steamApiError = $null
 $uniqueWorkshopIds = @()
@@ -310,28 +283,21 @@ foreach ($record in $workshopRecords) {
 
 if ($uniqueWorkshopIds.Count -gt 0) {
     try {
-        # Windows PowerShell 5.1 may otherwise negotiate an older TLS version.
         [Net.ServicePointManager]::SecurityProtocol = [Net.ServicePointManager]::SecurityProtocol -bor [Net.SecurityProtocolType]::Tls12
     }
-    catch {
-        # Continue; Invoke-RestMethod will report a connection problem if TLS cannot be negotiated.
-    }
+    catch { }
 
     for ($batchStart = 0; $batchStart -lt $uniqueWorkshopIds.Count; $batchStart += 100) {
         $batchEnd = [Math]::Min($batchStart + 99, $uniqueWorkshopIds.Count - 1)
         $requestBody = @{ itemcount = ($batchEnd - $batchStart + 1) }
-
         for ($index = $batchStart; $index -le $batchEnd; $index++) {
             $requestBody["publishedfileids[$($index - $batchStart)]"] = $uniqueWorkshopIds[$index]
         }
-
         try {
             $apiResponse = Invoke-RestMethod -Uri "https://api.steampowered.com/ISteamRemoteStorage/GetPublishedFileDetails/v1/" -Method Post -Body $requestBody -ContentType "application/x-www-form-urlencoded" -TimeoutSec 20 -UseBasicParsing
-
             if ($null -eq $apiResponse.response -or $null -eq $apiResponse.response.publishedfiledetails) {
                 throw "Steam API 응답에 게시물 상세 정보가 없음"
             }
-
             foreach ($detail in @($apiResponse.response.publishedfiledetails)) {
                 if ($null -ne $detail -and -not [string]::IsNullOrWhiteSpace([string]$detail.publishedfileid)) {
                     $detailId = [string]$detail.publishedfileid
@@ -346,33 +312,23 @@ if ($uniqueWorkshopIds.Count -gt 0) {
     }
 }
 
-# RimWorld is installed under steamapps\common, while Workshop data is under steamapps\workshop.
-$gameRoot = Split-Path -Parent $ModsRoot
-$commonDirectory = Split-Path -Parent $gameRoot
-$steamAppsDirectory = Split-Path -Parent $commonDirectory
-$workshopContentRoot = Join-Path $steamAppsDirectory "workshop\content\294100"
-$workshopManifestPath = Join-Path $steamAppsDirectory "workshop\appworkshop_294100.acf"
-
 foreach ($record in $workshopRecords) {
     if (-not [string]::IsNullOrWhiteSpace($record.Status)) {
         $workshopResults.Add($record)
         continue
     }
-
     if ($duplicateWorkshopIds.ContainsKey($record.Id)) {
         $record.Status = "DUPLICATE PUBLISHED ID"
         $record.Detail = "같은 Workshop ID를 사용하는 로컬 모드 폴더가 여러 개 있음: $($record.Id)"
         $workshopResults.Add($record)
         continue
     }
-
     if ($null -ne $steamApiError -and -not $steamDetailsById.ContainsKey($record.Id)) {
         $record.Status = "STEAM API UNAVAILABLE"
         $record.Detail = "Steam 게시물 조회 실패: $steamApiError"
         $workshopResults.Add($record)
         continue
     }
-
     if (-not $steamDetailsById.ContainsKey($record.Id)) {
         $record.Status = "WORKSHOP ITEM NOT FOUND"
         $record.Detail = "Steam API 응답에서 ID $($record.Id)의 게시물을 찾지 못함"
@@ -382,143 +338,102 @@ foreach ($record in $workshopRecords) {
 
     $detail = $steamDetailsById[$record.Id]
     if ([int]$detail.result -ne 1) {
-        $record.Status = "WORKSHOP ITEM NOT FOUND"
-        $record.Detail = "Steam API 조회 결과 코드: $($detail.result) (삭제, 비공개 접근 제한 또는 ID 확인 필요)"
+        $record.Status = "WORKSHOP ITEM NOT ACCESSIBLE"
+        $record.Detail = "Steam API 조회 결과 코드: $($detail.result) (삭제, 비공개 또는 접근 제한 가능성)"
         $workshopResults.Add($record)
         continue
     }
 
     $remoteUpdated = 0L
-    try {
-        if ($null -ne $detail.time_updated) { $remoteUpdated = [long]$detail.time_updated }
-    }
+    try { if ($null -ne $detail.time_updated) { $remoteUpdated = [long]$detail.time_updated } }
     catch { $remoteUpdated = 0L }
-
-    $updatedText = "창작마당 갱신 시각: 확인 불가"
-    if ($remoteUpdated -gt 0) {
-        $remoteUpdateDate = [DateTimeOffset]::FromUnixTimeSeconds($remoteUpdated).ToLocalTime()
-        $updatedText = "창작마당 갱신: $($remoteUpdateDate.ToString('yyyy-MM-dd HH:mm'))"
-    }
-
-    $workshopCopyPath = Join-Path $workshopContentRoot $record.Id
-    if (-not (Test-Path -LiteralPath $workshopCopyPath -PathType Container)) {
-        $record.Status = "PUBLISHED - NO LOCAL WORKSHOP COPY"
-        $record.Detail = "게시물 확인됨: $($detail.title) / $updatedText / 로컬 구독 사본이 없어 파일 비교 불가"
-        $workshopResults.Add($record)
-        continue
-    }
-
-    $installedUpdated = Get-WorkshopManifestTimestamp $workshopManifestPath $record.Id
-    if ($null -eq $installedUpdated) {
-        $record.Status = "WORKSHOP LOCAL STATE UNKNOWN"
-        $record.Detail = "게시물 확인됨: $($detail.title) / $updatedText / appworkshop_294100.acf에서 설치 갱신 시각 확인 불가"
-        $workshopResults.Add($record)
-        continue
-    }
-
     if ($remoteUpdated -le 0) {
-        $record.Status = "WORKSHOP LOCAL STATE UNKNOWN"
-        $record.Detail = "게시물 확인됨: $($detail.title) / Steam 갱신 시각을 확인할 수 없어 최신 사본 여부 판정 불가"
+        $record.Status = "WORKSHOP UPDATE TIME UNKNOWN"
+        $record.Detail = "게시물 확인됨: $($detail.title) / 창작마당 갱신 시각을 확인할 수 없음"
         $workshopResults.Add($record)
         continue
     }
 
-    if ($installedUpdated -lt $remoteUpdated) {
-        $record.Status = "WORKSHOP COPY OUTDATED"
-        $record.Detail = "로컬 창작마당 사본이 Steam 게시물보다 오래됨. Steam 업데이트 후 다시 검사 필요 / $updatedText"
+    $workshopDateText = [DateTimeOffset]::FromUnixTimeSeconds($remoteUpdated).ToLocalTime().ToString("yyyy-MM-dd HH:mm")
+    if (-not $gitChecksByModName.ContainsKey($record.Name)) {
+        $record.Status = "GIT SOURCE CHECK UNAVAILABLE"
+        $record.Detail = "게시물 확인됨: $($detail.title) / 창작마당 갱신: $workshopDateText / Git 검사 결과 없음"
         $workshopResults.Add($record)
         continue
     }
 
-    if ($installedUpdated -gt $remoteUpdated) {
-        $record.Status = "WORKSHOP LOCAL STATE UNKNOWN"
-        $record.Detail = "로컬 설치 기록과 Steam 갱신 시각이 일치하지 않음. Steam 상태 재확인 필요 / $updatedText"
+    $gitInfo = $gitChecksByModName[$record.Name]
+    if ($null -eq $gitInfo -or -not $gitInfo.Success -or $null -eq $gitInfo.LocalCommitTime -or $null -eq $gitInfo.RemoteCommitTime) {
+        $gitMessage = "Git 최신 커밋 시각을 확인할 수 없음"
+        if ($null -ne $gitInfo -and -not [string]::IsNullOrWhiteSpace($gitInfo.Message)) { $gitMessage = $gitInfo.Message }
+        $record.Status = "GIT SOURCE CHECK UNAVAILABLE"
+        $record.Detail = "게시물 확인됨: $($detail.title) / 창작마당 갱신: $workshopDateText / $gitMessage"
         $workshopResults.Add($record)
         continue
     }
 
-    try {
-        $localFiles = Get-WorkshopContentFiles $record.Root
-        $installedFiles = Get-WorkshopContentFiles $workshopCopyPath
-        $allRelativePaths = @{}
-
-        foreach ($relativePath in $localFiles.Keys) { $allRelativePaths[$relativePath] = $true }
-        foreach ($relativePath in $installedFiles.Keys) { $allRelativePaths[$relativePath] = $true }
-
-        $localOnlyCount = 0
-        $workshopOnlyCount = 0
-        $changedCount = 0
-        $differenceExamples = New-Object System.Collections.Generic.List[string]
-
-        foreach ($relativePath in $allRelativePaths.Keys) {
-            $hasLocal = $localFiles.ContainsKey($relativePath)
-            $hasWorkshop = $installedFiles.ContainsKey($relativePath)
-
-            if ($hasLocal -and -not $hasWorkshop) {
-                $localOnlyCount++
-                if ($differenceExamples.Count -lt 4) { $differenceExamples.Add("로컬에만 있음: $relativePath") }
-            }
-            elseif (-not $hasLocal -and $hasWorkshop) {
-                $workshopOnlyCount++
-                if ($differenceExamples.Count -lt 4) { $differenceExamples.Add("창작마당에만 있음: $relativePath") }
-            }
-            elseif ($localFiles[$relativePath].Hash -ne $installedFiles[$relativePath].Hash) {
-                $changedCount++
-                if ($differenceExamples.Count -lt 4) { $differenceExamples.Add("내용 다름: $relativePath") }
-            }
-        }
-
-        if ($localOnlyCount -eq 0 -and $workshopOnlyCount -eq 0 -and $changedCount -eq 0) {
-            $record.Status = "FILES MATCH"
-            $record.Detail = "로컬 파일과 최신 창작마당 설치본의 SHA-256 해시가 모두 일치 / $updatedText"
-        }
-        elseif ($localOnlyCount -gt 0 -or $changedCount -gt 0) {
-            $record.Status = "LOCAL CHANGES NOT UPLOADED"
-            $record.Detail = "로컬에만 있는 파일 $localOnlyCount개, 내용이 다른 파일 $changedCount개, 창작마당에만 있는 파일 $workshopOnlyCount개. 업로드 누락 가능성 / $($differenceExamples -join '; ')"
-        }
-        else {
-            $record.Status = "WORKSHOP-ONLY FILES"
-            $record.Detail = "창작마당에만 있는 파일 $workshopOnlyCount개. 로컬에서 삭제된 파일 또는 패키징 차이 확인 필요 / $($differenceExamples -join '; ')"
-        }
-    }
-    catch {
-        $record.Status = "FILE COMPARISON FAILED"
-        $record.Detail = "파일 해시 비교 실패: $($_.Exception.Message)"
+    $localCommitText = [DateTimeOffset]::FromUnixTimeSeconds([long]$gitInfo.LocalCommitTime).ToLocalTime().ToString("yyyy-MM-dd HH:mm")
+    $remoteCommitText = [DateTimeOffset]::FromUnixTimeSeconds([long]$gitInfo.RemoteCommitTime).ToLocalTime().ToString("yyyy-MM-dd HH:mm")
+    if ([int]$gitInfo.DirtyCount -gt 0) {
+        $dirtyText = (@($gitInfo.DirtyFiles | Select-Object -First 4) -join ", ")
+        $record.Status = "LOCAL CHANGES NEED UPLOAD CHECK"
+        $record.Detail = "미커밋 배포 대상 변경 $($gitInfo.DirtyCount)개: $dirtyText / 로컬 커밋: $localCommitText / GitHub 커밋: $remoteCommitText / 창작마당 갱신: $workshopDateText"
+        $workshopResults.Add($record)
+        continue
     }
 
+    if ([long]$gitInfo.RemoteCommitTime -gt $remoteUpdated) {
+        $record.Status = "GITHUB SOURCE NEWER THAN WORKSHOP"
+        $record.Detail = "GitHub 최신 커밋($remoteCommitText)이 창작마당 갱신($workshopDateText)보다 늦음. 업로드 누락 의심"
+    }
+    elseif ([long]$gitInfo.LocalCommitTime -gt $remoteUpdated) {
+        $record.Status = "LOCAL COMMIT NEWER THAN WORKSHOP"
+        $record.Detail = "로컬 커밋($localCommitText)이 창작마당 갱신($workshopDateText)보다 늦음. 업로드 누락 의심"
+    }
+    elseif ([int]$gitInfo.Behind -gt 0) {
+        $record.Status = "GITHUB PULL AND WORKSHOP CHECK"
+        $record.Detail = "GitHub에 로컬보다 새 커밋 $($gitInfo.Behind)개 있음 / 로컬 커밋: $localCommitText / GitHub 커밋: $remoteCommitText / 창작마당 갱신: $workshopDateText"
+    }
+    else {
+        $record.Status = "WORKSHOP UPDATED AFTER SOURCE COMMIT"
+        $record.Detail = "GitHub 커밋: $remoteCommitText / 로컬 커밋: $localCommitText / 창작마당 갱신: $workshopDateText. 시간상 창작마당 갱신이 더 최근임 (파일 동일성 검증은 아님)"
+    }
     $workshopResults.Add($record)
 }
 
 foreach ($record in $workshopResults) {
     $line = "{0}: {1} - {2}" -f $record.Status, $record.Name, $record.Detail
-    switch ($record.Status) {
-        "FILES MATCH" { Write-Host $line -ForegroundColor Green }
-        "NOT UPLOADED" { Write-Host $line -ForegroundColor Red }
-        "LOCAL CHANGES NOT UPLOADED" { Write-Host $line -ForegroundColor Yellow }
-        "WORKSHOP-ONLY FILES" { Write-Host $line -ForegroundColor Yellow }
-        "WORKSHOP COPY OUTDATED" { Write-Host $line -ForegroundColor Yellow }
-        "DUPLICATE PUBLISHED ID" { Write-Host $line -ForegroundColor Red }
-        "INVALID PUBLISHED ID" { Write-Host $line -ForegroundColor Yellow }
-        default { Write-Host $line -ForegroundColor DarkYellow }
+    if ($record.Status -eq "WORKSHOP UPDATED AFTER SOURCE COMMIT") {
+        Write-Host $line -ForegroundColor Green
+    }
+    elseif ($record.Status -match "NEWER THAN WORKSHOP|NEED UPLOAD CHECK|GITHUB PULL") {
+        Write-Host $line -ForegroundColor Yellow
+    }
+    elseif ($record.Status -match "ID FILE MISSING|INVALID PUBLISHED ID|DUPLICATE") {
+        Write-Host $line -ForegroundColor Red
+    }
+    else {
+        Write-Host $line -ForegroundColor DarkYellow
     }
 }
 
-$workshopNotUploaded = @($workshopResults | Where-Object { $_.Status -eq "NOT UPLOADED" }).Count
-$workshopLocalChanges = @($workshopResults | Where-Object { $_.Status -eq "LOCAL CHANGES NOT UPLOADED" }).Count
-$workshopFilesMatch = @($workshopResults | Where-Object { $_.Status -eq "FILES MATCH" }).Count
-$workshopOther = $workshopResults.Count - $workshopNotUploaded - $workshopLocalChanges - $workshopFilesMatch
+$workshopIdMissing = @($workshopResults | Where-Object { $_.Status -eq "PUBLISHED ID FILE MISSING" }).Count
+$workshopUploadSuspected = @($workshopResults | Where-Object {
+    $_.Status -in @("GITHUB SOURCE NEWER THAN WORKSHOP", "LOCAL COMMIT NEWER THAN WORKSHOP", "LOCAL CHANGES NEED UPLOAD CHECK")
+}).Count
+$workshopTimeNewer = @($workshopResults | Where-Object { $_.Status -eq "WORKSHOP UPDATED AFTER SOURCE COMMIT" }).Count
+$workshopOther = $workshopResults.Count - $workshopIdMissing - $workshopUploadSuspected - $workshopTimeNewer
 
 Write-Host ""
 Write-Host "====================== 창작마당 검사 요약 ======================" -ForegroundColor Cyan
 Write-Host ("검사 대상 모드: {0}" -f $workshopResults.Count) -ForegroundColor Cyan
-Write-Host ("창작마당 ID 없음: {0}" -f $workshopNotUploaded) -ForegroundColor $(if ($workshopNotUploaded -gt 0) { "Red" } else { "Green" })
-Write-Host ("로컬 변경/업로드 누락 의심: {0}" -f $workshopLocalChanges) -ForegroundColor $(if ($workshopLocalChanges -gt 0) { "Yellow" } else { "Green" })
-Write-Host ("파일 완전 일치: {0}" -f $workshopFilesMatch) -ForegroundColor Green
-Write-Host ("기타/비교 불가: {0}" -f $workshopOther) -ForegroundColor $(if ($workshopOther -gt 0) { "Yellow" } else { "Green" })
-Write-Host "비교 제외 폴더: .git, .vs, bin, obj, packages, node_modules"
-Write-Host "Steam API 또는 로컬 Workshop 캐시 상태를 확인할 수 없는 항목은 업로드 누락으로 판정하지 않습니다."
+Write-Host ("게시 ID 파일 없음: {0}" -f $workshopIdMissing) -ForegroundColor $(if ($workshopIdMissing -gt 0) { "Red" } else { "Green" })
+Write-Host ("업로드 누락/로컬 변경 의심: {0}" -f $workshopUploadSuspected) -ForegroundColor $(if ($workshopUploadSuspected -gt 0) { "Yellow" } else { "Green" })
+Write-Host ("창작마당 갱신 시각이 더 최근: {0}" -f $workshopTimeNewer) -ForegroundColor Green
+Write-Host ("기타/판정 불가: {0}" -f $workshopOther) -ForegroundColor $(if ($workshopOther -gt 0) { "Yellow" } else { "Green" })
+Write-Host "미커밋 변경 검사에서 제외: .gitattributes, .gitignore, README, CHANGELOG, AI_WORK_GUIDE, Build/검사 스크립트, Source, bin/obj 등"
+Write-Host "시간 비교는 업로드 가능성을 표시하는 참고 정보이며, 실제 Workshop 파일 바이트의 동일성을 증명하지 않습니다."
 Write-Host ""
-
 # Project/template validation runs separately and does not control whether Git was checked.
 # Build.bat and dotnet build are never executed. Only static text/XML inspection is performed.
 

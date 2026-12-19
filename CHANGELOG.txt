@@ -1,3 +1,10 @@
+v1.1.46
+- [수정] 창작마당 검사에서 별도 Workshop 구독 사본을 요구하던 잘못된 경로 의존성 제거
+- [개선] 로컬 Git HEAD 및 GitHub upstream 커밋 시각과 Steam Workshop 갱신 시각을 비교해 업로드 누락 가능성 표시
+- [개선] 배포 대상 미커밋 변경을 감지하고 .gitattributes 등 개발용 파일은 제외
+- [수정] PublishedFileId.txt 누락을 실제 미업로드로 단정하지 않고 게시 ID 확인 필요 상태로 변경
+- [문서] Git/Workshop 시각 비교 방식과 실제 파일 동일성 검증의 한계 설명
+
 v1.1.45
 - [추가] Mods 바로 아래의 모든 모드에서 PublishedFileId.txt를 검사하고 Steam Workshop 공개 API로 게시물 존재 여부와 갱신 시각 확인
 - [추가] Steam 설치 기록이 최신인 경우 로컬 모드와 Workshop 설치본의 SHA-256 파일 비교 및 업로드 누락 의심 항목 표시
