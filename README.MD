@@ -343,19 +343,18 @@ XML 전용 모드, 빌드 대상 C# 프로젝트가 없는 모드, About/ 및 As
 - 제한 대상은 `About.xml` 파일 전체가 아니다. XML의 `<description>` 시작·종료 태그를 제외한 내부 설명 텍스트만 계산한다. 이름, 패키지 ID, 의존성, 버전 등 다른 XML 요소의 크기는 이 제한에 포함하지 않는다.
 - 설명 안의 한글, 영문, 공백, 줄바꿈, URL 등 내부 텍스트에 포함된 모든 문자를 바이트 계산에 포함한다. 한글은 UTF-8에서 글자당 여러 바이트를 차지하므로 글자 수만으로 판단하지 않는다.
 - 한도에 딱 맞추지 말고 수정 여유를 위해 **7,000바이트 이하를 목표**로 간결하게 작성한다. 긴 기능 설명, 상세 사용법, 설정별 설명, 변경 이력 등을 About 설명에 전부 넣지 않는다.
-- About 설명에는 모드의 핵심 기능과 짧은 요약만 작성한다. 더 자세한 기능 설명과 사용법은 **해당 모드 프로젝트의 GitHub README**를 읽도록 안내한다.
-- `<description>` 안에 다음 형식으로 실제 해당 모드 저장소의 README 안내 URL을 넣는다: `More details: https://github.com/<소유자>/<저장소>#readme`. GitHub 저장소 루트의 README 미리보기로 연결하는 주소다.
-- 기존에 정한 소스 링크 규칙도 계속 적용한다. 설명의 마지막 줄에 `Source code: https://github.com/<소유자>/<저장소>` 형식으로 해당 모드 프로젝트의 실제 GitHub 저장소 주소를 넣는다.
-- README 안내와 소스 링크 모두 현재 작업 중인 모드의 실제 저장소 주소를 사용한다. 템플릿 저장소나 다른 모드의 주소를 복사하지 않는다. 주소를 확인할 수 없으면 추측하지 말고 실제 README와 저장소를 먼저 확인한다.
-- `<url>` 태그에 저장소 주소가 있더라도 README 안내 및 소스 링크를 `<description>` 안에 넣는 규칙을 대체하지 않는다.
+- About 설명에는 모드의 핵심 기능과 짧은 요약만 작성한다. 더 자세한 기능 설명과 사용법은 **해당 모드 프로젝트의 GitHub README**에서 확인하도록 안내한다.
+- 상세 안내와 소스 저장소 표시는 같은 주소를 사용하므로 `<description>`에는 링크를 **한 번만** 작성한다. 형식은 `More details & source code: https://github.com/<소유자>/<저장소>#readme`이다. 이 하나의 링크가 README 안내와 저장소 소스 접근을 함께 제공한다.
+- 상세 안내용 링크와 소스 저장소용 링크를 각각 별도 줄에 작성하거나 같은 저장소 URL을 두 번 반복하지 않는다.
+- 링크에는 현재 작업 중인 모드의 실제 GitHub 저장소 주소를 사용한다. 템플릿 저장소나 다른 모드의 주소를 복사하지 않는다. 주소를 확인할 수 없으면 추측하지 말고 실제 README와 저장소를 먼저 확인한다.
+- `<url>` 태그가 있더라도 `<description>` 안의 단일 통합 링크를 생략하지 않는다. 설명 안에 별도의 소스 링크를 중복해서 넣지는 않는다.
 - About 설명을 수정한 뒤에는 `<description>` 내부 텍스트만 UTF-8 바이트로 계산해 8,000바이트 이하인지 확인한다. 검증하지 않았다면 제한을 지켰다고 보고하지 않는다.
 
 예시:
 
 ```xml
 <description>모드의 핵심 기능을 간략하게 설명합니다.
-More details: https://github.com/RimWorldLilly/MyMod#readme
-Source code: https://github.com/RimWorldLilly/MyMod</description>
+More details &amp; source code: https://github.com/RimWorldLilly/MyMod#readme</description>
 ```
 
 ### 모드 옵션 메뉴 항목의 아이콘
@@ -402,8 +401,7 @@ git rev-list --count HEAD
 
 - [ ] 수정 대상 모드의 `About/About.xml`이 존재하는지 확인했다.
 - [ ] `<description>` 내부 설명 내용만 UTF-8 기준으로 계산해 8,000바이트 이하인지 확인했다. (파일 전체 크기가 아님)
-- [ ] `<description>`에 해당 모드 GitHub README 안내 URL(`#readme`)이 포함되어 있는지 확인했다.
-- [ ] `<description>` 마지막 줄에 해당 모드 프로젝트의 실제 GitHub 저장소 소스 링크가 포함되어 있는지 확인했다.
+- [ ] `<description>`에 해당 모드 GitHub README와 소스 저장소에 함께 접근할 수 있는 통합 링크가 한 번만 포함되어 있는지 확인했다. (중복 링크 없음)
 - [ ] 모드 옵션 메뉴 항목을 추가했다면 `Textures/Lilly_64.png` 아이콘이 모드 이름 앞에 표시되는지 확인했다.
 - [ ] `<modVersion>`을 기존 주·부 버전을 유지한 채 갱신했다.
 - [ ] 기본 브랜치의 전체 누적 커밋 수를 확인했다.
