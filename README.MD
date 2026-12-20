@@ -358,6 +358,14 @@ More details: https://github.com/RimWorldLilly/MyMod#readme
 Source code: https://github.com/RimWorldLilly/MyMod</description>
 ```
 
+### 모드 옵션 메뉴 항목의 아이콘
+
+- RimWorld의 **Options > Mod Settings(모드 옵션)** 목록에 새 모드 옵션 항목을 추가할 때는 모드 이름 앞에 표시되는 아이콘으로 [`Textures/Lilly_64.png`](https://github.com/RimWorldLilly/RimWorldModBase/blob/master/Textures/Lilly_64.png)를 반드시 사용한다.
+- 아이콘 원본은 위 링크의 이미지를 그대로 사용한다. 임의로 다른 아이콘을 선택하거나 별도 디자인으로 대체하지 않는다.
+- 게임은 GitHub URL에서 이미지를 직접 불러오지 않으므로, 해당 이미지 파일을 작업 대상 모드 저장소의 `Textures/Lilly_64.png`에 포함하고 모드의 로컬 텍스처 경로로 참조한다. 템플릿 저장소에 대한 런타임 의존성을 추가하지 않는다.
+- 작업 대상 모드에 동일한 이미지가 이미 있다면 중복 복사하지 말고 기존 파일을 재사용한다. 경로의 대소문자와 폴더 구조를 유지한다.
+- 모드 옵션 메뉴 항목을 실제로 추가하거나 UI 코드를 수정한 뒤에는 옵션 목록에서 아이콘이 모드 이름 왼쪽에 정상 표시되는지 확인한다. 아이콘을 표시할 수 없는 별도 제약이 있다면 임의의 대체 이미지를 쓰지 말고 원인을 보고한다.
+
 ### 게임 소스 코드 참고
 
 - 게임 내부 동작을 확인하거나 패치 대상을 분석하는 등 **게임 소스 코드가 필요하면** [RimWorldLib의 Assembly-CSharp 소스](https://github.com/RimWorldLilly/RimWorldLib/tree/main/Assembly-CSharp)를 참고한다.
@@ -396,6 +404,7 @@ git rev-list --count HEAD
 - [ ] `<description>` 내부 설명 내용만 UTF-8 기준으로 계산해 8,000바이트 이하인지 확인했다. (파일 전체 크기가 아님)
 - [ ] `<description>`에 해당 모드 GitHub README 안내 URL(`#readme`)이 포함되어 있는지 확인했다.
 - [ ] `<description>` 마지막 줄에 해당 모드 프로젝트의 실제 GitHub 저장소 소스 링크가 포함되어 있는지 확인했다.
+- [ ] 모드 옵션 메뉴 항목을 추가했다면 `Textures/Lilly_64.png` 아이콘이 모드 이름 앞에 표시되는지 확인했다.
 - [ ] `<modVersion>`을 기존 주·부 버전을 유지한 채 갱신했다.
 - [ ] 기본 브랜치의 전체 누적 커밋 수를 확인했다.
 - [ ] `PATCH`가 이번 작업의 최종 커밋까지 포함한 누적 커밋 수와 정확히 일치한다.
