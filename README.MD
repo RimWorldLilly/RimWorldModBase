@@ -337,18 +337,24 @@ XML 전용 모드, 빌드 대상 C# 프로젝트가 없는 모드, About/ 및 As
 - 요청하지 않은 기능, 의존성, 파일 삭제, 대규모 구조 변경을 추가하지 않는다.
 - 코드 변경과 함께 필요한 번역, About 정보, 빌드 설정도 확인한다.
 
-### About.xml 설명에 모드 프로젝트 GitHub 소스 링크 포함
+### About.xml 설명 길이 및 GitHub README 안내
 
-- 모든 모드의 `About/About.xml`에서 `<description>` 끝에 **해당 모드 프로젝트 자체의 GitHub 저장소 주소**를 반드시 포함한다.
-- 표기는 설명의 마지막 줄에 `Source code: https://github.com/<소유자>/<저장소>` 형식의 일반 텍스트 URL로 추가한다. RimWorld가 Markdown 링크를 렌더링한다고 가정하지 말고, 주소가 그대로 표시되도록 작성한다.
-- 링크는 현재 작업 중인 모드 저장소의 실제 GitHub 주소를 사용한다. `RimWorldModBase` 템플릿 주소, 다른 모드 저장소, 의존성 저장소 또는 README 문서 링크를 대신 넣지 않는다.
-- 기존 `<description>`의 기능 설명과 문구는 보존하고, 소스 링크만 마지막에 덧붙인다. `<url>` 태그에 같은 주소가 있더라도 이 규칙을 대체하지 않는다. 반드시 `<description>` 안에도 링크를 넣는다.
-- GitHub 저장소가 아직 만들어지지 않았거나 정확한 소유자/저장소 주소를 확인할 수 없다면 URL을 추측하거나 예시·임시 주소를 넣지 않는다. 실제 저장소 주소를 확인한 뒤 기록한다.
+- `About/About.xml`의 **`<description>...</description>` 안에 들어가는 설명 내용은 UTF-8 기준 8,000바이트 이하**로 작성한다.
+- 제한 대상은 `About.xml` 파일 전체가 아니다. XML의 `<description>` 시작·종료 태그를 제외한 내부 설명 텍스트만 계산한다. 이름, 패키지 ID, 의존성, 버전 등 다른 XML 요소의 크기는 이 제한에 포함하지 않는다.
+- 설명 안의 한글, 영문, 공백, 줄바꿈, URL 등 내부 텍스트에 포함된 모든 문자를 바이트 계산에 포함한다. 한글은 UTF-8에서 글자당 여러 바이트를 차지하므로 글자 수만으로 판단하지 않는다.
+- 한도에 딱 맞추지 말고 수정 여유를 위해 **7,000바이트 이하를 목표**로 간결하게 작성한다. 긴 기능 설명, 상세 사용법, 설정별 설명, 변경 이력 등을 About 설명에 전부 넣지 않는다.
+- About 설명에는 모드의 핵심 기능과 짧은 요약만 작성한다. 더 자세한 기능 설명과 사용법은 **해당 모드 프로젝트의 GitHub README**를 읽도록 안내한다.
+- `<description>` 안에 다음 형식으로 실제 해당 모드 저장소의 README 안내 URL을 넣는다: `More details: https://github.com/<소유자>/<저장소>#readme`. GitHub 저장소 루트의 README 미리보기로 연결하는 주소다.
+- 기존에 정한 소스 링크 규칙도 계속 적용한다. 설명의 마지막 줄에 `Source code: https://github.com/<소유자>/<저장소>` 형식으로 해당 모드 프로젝트의 실제 GitHub 저장소 주소를 넣는다.
+- README 안내와 소스 링크 모두 현재 작업 중인 모드의 실제 저장소 주소를 사용한다. 템플릿 저장소나 다른 모드의 주소를 복사하지 않는다. 주소를 확인할 수 없으면 추측하지 말고 실제 README와 저장소를 먼저 확인한다.
+- `<url>` 태그에 저장소 주소가 있더라도 README 안내 및 소스 링크를 `<description>` 안에 넣는 규칙을 대체하지 않는다.
+- About 설명을 수정한 뒤에는 `<description>` 내부 텍스트만 UTF-8 바이트로 계산해 8,000바이트 이하인지 확인한다. 검증하지 않았다면 제한을 지켰다고 보고하지 않는다.
 
 예시:
 
 ```xml
-<description>모드의 기능 설명
+<description>모드의 핵심 기능을 간략하게 설명합니다.
+More details: https://github.com/RimWorldLilly/MyMod#readme
 Source code: https://github.com/RimWorldLilly/MyMod</description>
 ```
 
@@ -387,7 +393,9 @@ git rev-list --count HEAD
 ### 작업 완료 전 버전 확인
 
 - [ ] 수정 대상 모드의 `About/About.xml`이 존재하는지 확인했다.
-- [ ] `About/About.xml`의 `<description>` 마지막 줄에 해당 모드 프로젝트의 실제 GitHub 저장소 링크가 포함되어 있는지 확인했다.
+- [ ] `<description>` 내부 설명 내용만 UTF-8 기준으로 계산해 8,000바이트 이하인지 확인했다. (파일 전체 크기가 아님)
+- [ ] `<description>`에 해당 모드 GitHub README 안내 URL(`#readme`)이 포함되어 있는지 확인했다.
+- [ ] `<description>` 마지막 줄에 해당 모드 프로젝트의 실제 GitHub 저장소 소스 링크가 포함되어 있는지 확인했다.
 - [ ] `<modVersion>`을 기존 주·부 버전을 유지한 채 갱신했다.
 - [ ] 기본 브랜치의 전체 누적 커밋 수를 확인했다.
 - [ ] `PATCH`가 이번 작업의 최종 커밋까지 포함한 누적 커밋 수와 정확히 일치한다.
