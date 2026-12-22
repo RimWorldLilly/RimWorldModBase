@@ -234,7 +234,9 @@ dotnet build "Source\Mod.csproj" /p:GameRoot="..\.." /p:HarmonyPath="..\..\..\..
 
 ## 3. 빌드
 
-Windows에서 모드 루트의 `Build.bat`를 실행한다. 스크립트는 .NET SDK 10을 확인하고, 게임 DLL과 Harmony DLL이 있는지 검사한 다음 Release 빌드를 수행한다.
+### 실제 RimWorld 설치 환경에서 빌드
+
+Windows에서 모드 루트의 `Build.bat`을 실행한다. 스크립트는 .NET SDK 10을 확인하고, 설치된 게임의 참조 DLL과 Harmony DLL이 있는지 검사한 다음 Release 빌드를 수행한다.
 
 명령 프롬프트에서 직접 빌드할 경우:
 
@@ -242,8 +244,40 @@ Windows에서 모드 루트의 `Build.bat`를 실행한다. 스크립트는 .NET
 dotnet build "Source\Mod.csproj" --configuration Release --nologo
 ```
 
+실제 RimWorld 설치 경로와 Workshop Harmony 경로를 사용하는 일반 빌드에서는 현재 디렉터리를 모드 루트로 둔다. 프로젝트 파일의 `$(MSBuildProjectDirectory)` 기준 기본값을 사용하므로 **기본 설치 경로 빌드 명령에 임의의 상대경로 `/p:GameRoot=...` 또는 `/p:HarmonyPath=...`를 추가하지 않는다.** 경로 속성을 직접 지정해야 할 때는 위의 [상대경로 기준 디렉터리와 MSBuild 주의사항](#상대경로-기준-디렉터리와-msbuild-주의사항)을 따른다.
 
-직접 실행할 때도 현재 디렉터리를 모드 루트로 둔다. **이 명령에 `/p:GameRoot="..\.."` 또는 상대경로 형태의 `/p:HarmonyPath=...`를 추가하지 않는다.** 프로젝트 파일의 `$(MSBuildProjectDirectory)` 기준 기본값을 사용한다. 경로 속성을 직접 지정해야 하는 상황은 위의 [상대경로 기준 디렉터리와 MSBuild 주의사항](#상대경로-기준-디렉터리와-msbuild-주의사항)을 따른다.
+### RimWorld 설치 없이 저장소의 참조 DLL로 직접 빌드 테스트
+
+- **실행 가능한 개발 환경이 있으면 실제 빌드를 우선 시도한다.** 로컬 셸/명령 실행, 저장소 파일 접근, 호환되는 .NET SDK 10이 모두 가능한 환경이라면 정적 검토만으로 빌드 검증을 대체하지 않는다.
+- RimWorld를 설치하지 않았거나 대상 PC의 게임·Workshop DLL 경로를 사용할 수 없어도, 이 베이스 저장소에 포함된 다음 참조 DLL을 내려받거나 저장소를 clone해 로컬 빌드 참조로 사용할 수 있다.
+  - 게임 API: [`Assemblies/Assembly-CSharp.dll`](https://github.com/RimWorldLilly/RimWorldModBase/blob/master/Assemblies/Assembly-CSharp.dll)
+  - Harmony: [`Assemblies/0Harmony.dll`](https://github.com/RimWorldLilly/RimWorldModBase/blob/master/Assemblies/0Harmony.dll)
+- 위 링크는 GitHub 웹 파일 페이지다. 빌드의 `HintPath`에 URL을 직접 넣지 말고, 파일을 로컬 작업 폴더에 내려받아 실제 파일 시스템 경로로 참조한다. 저장소를 clone했다면 각각 `Assemblies/Assembly-CSharp.dll`과 `Assemblies/0Harmony.dll`에 이미 존재한다.
+- 프로젝트의 `.csproj`를 먼저 읽어 `Reference`, `HintPath`, `GameRoot`, `HarmonyPath` 등 실제 참조 설정을 확인한다. 저장소에 포함된 `Assembly-CSharp.dll`을 게임 API 참조로, `0Harmony.dll`을 Harmony 참조로 사용하도록 로컬 경로를 지정하고 Release 빌드를 실행한다. 프로젝트마다 참조 속성 이름과 경로 구조가 다를 수 있으므로 속성을 추측해 전달하지 않는다.
+- 현재 베이스 템플릿의 `Source/Mod.csproj`는 `Assembly-CSharp.dll` 및 `0Harmony.dll` 외에도 `UnityStubs.dll`을 별도로 참조한다. 베이스 저장소의 `Assemblies/`에는 이 파일이 포함되어 있지 않으므로, 이 프로젝트를 직접 빌드할 때는 호환되는 `UnityStubs.dll`을 실제 설치 환경 등 신뢰할 수 있는 위치에서 추가로 확보해야 한다. 각 모드의 `.csproj`가 요구하는 다른 참조 DLL도 동일하게 모두 준비해야 한다. **두 DLL만으로 모든 프로젝트가 무조건 빌드된다고 가정하지 않는다.**
+- 이 템플릿처럼 `GameRoot` 아래에서 `Assembly-CSharp.dll`과 `UnityStubs.dll`을 함께 찾는 프로젝트라면, 임시 로컬 참조 폴더에 두 파일을 배치한 뒤 `GameRoot`를 그 폴더로 지정하고 `HarmonyPath`를 로컬 `0Harmony.dll` 파일로 지정한다. 예를 들어 PowerShell에서 프로젝트의 실제 경로 설정을 확인한 후 다음 형태로 실행할 수 있다.
+
+```powershell
+$modRoot = (Get-Location).Path
+$referenceRoot = Join-Path $modRoot ".build-references"
+New-Item -ItemType Directory -Force -Path $referenceRoot | Out-Null
+Copy-Item (Join-Path $modRoot "Assemblies\Assembly-CSharp.dll") $referenceRoot -Force
+# UnityStubs.dll도 프로젝트가 요구하므로 호환되는 파일을 같은 폴더에 준비한다.
+# Copy-Item "<UnityStubs.dll의 실제 로컬 경로>" $referenceRoot -Force
+
+dotnet build "Source\Mod.csproj" --configuration Release --nologo `
+  "-p:GameRoot=$referenceRoot" `
+  "-p:HarmonyPath=$(Join-Path $modRoot 'Assemblies\0Harmony.dll')"
+```
+
+- 위 예시는 참조 경로 구성 방식이다. `UnityStubs.dll` 등 추가 참조가 준비되지 않은 상태에서는 빌드 성공으로 판정하지 않는다. 다른 모드의 프로젝트가 서로 다른 참조 구성을 사용하면 해당 `.csproj`에 맞춰 조정한다.
+- 참조 DLL은 컴파일용으로만 사용한다. 실행 테스트까지 했다고 표현하지 말고, 실제 게임에서 실행하지 않았다면 검증 결과를 **컴파일 성공**과 **게임 내 테스트 미실시**로 구분한다.
+- 빌드 테스트 중 생성·갱신된 모드 DLL이나 임시 참조 파일을 사용자의 요청 없이 참조용 원본 DLL과 혼동해 교체하거나 커밋하지 않는다. 기존 추적 파일의 변경 여부를 확인하고 참조 DLL 원본은 보존한다.
+
+### 빌드 환경을 사용할 수 없는 경우
+
+- .NET SDK 10, 로컬 파일 접근 또는 명령 실행 환경이 없어 실제 빌드가 불가능하면 그 사실을 명확히 보고한다.
+- 실제 컴파일을 실행하지 않았다면 빌드 성공이라고 보고하지 않는다. 코드 정적 검토, XML 검사 등 수행한 검증과 실행하지 못한 검증을 구분한다.
 
 ## 4. 여러 모드 프로젝트 설정 및 Git 원격 변경 확인
 
@@ -498,6 +532,9 @@ git rev-list --count HEAD
 - [ ] 모든 지원 언어에 해당하는 README 파일이 실제로 존재하고, About에 언어별 링크가 각각 포함되어 있다.
 - [ ] 메인 README 첫 부분에 모든 언어별 README 링크가 있고, 언어별 README의 기능·로직 설명이 서로 동등하다.
 - [ ] 모드 옵션 메뉴 항목을 추가했다면 `Textures/Lilly_64.png` 아이콘이 모드 이름 앞에 표시되는지 확인했다.
+- [ ] 직접 빌드 가능한 환경이면 .NET SDK 10과 프로젝트 참조 DLL을 확인하고 실제 Release 빌드를 실행했다. (불가능한 환경이면 이유와 미실행 사실을 기록)
+- [ ] RimWorld 설치 경로를 사용할 수 없는 경우 `Assemblies/Assembly-CSharp.dll` 및 `Assemblies/0Harmony.dll`을 로컬 참조로 활용했으며, `.csproj`의 추가 참조 DLL도 모두 확인했다.
+- [ ] 컴파일 성공과 게임 내 실행 테스트 여부를 구분해 보고했다.
 - [ ] `<modVersion>`을 기존 주·부 버전을 유지한 채 갱신했다.
 - [ ] 기본 브랜치의 전체 누적 커밋 수를 확인했다.
 - [ ] `PATCH`가 이번 작업의 최종 커밋까지 포함한 누적 커밋 수와 정확히 일치한다.
