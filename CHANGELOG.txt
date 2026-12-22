@@ -1,3 +1,7 @@
+v1.2.61
+- [개선] 직접 빌드 가능한 환경에서 .NET SDK 10과 베이스 저장소의 Assembly-CSharp.dll 및 0Harmony.dll을 사용해 Release 빌드를 테스트하도록 안내
+- [문서] 로컬 참조 DLL의 경로 지정, 추가 참조(현재 템플릿의 UnityStubs.dll) 확인, 컴파일·게임 실행 검증 구분 및 빌드 체크리스트 추가
+
 v1.2.59
 - [문서] 모드 메인 README만 전달받은 AI가 README에서 AI_WORK_GUIDE.md와 베이스 README.MD 링크를 찾고 순서대로 읽도록 진입 절차 추가
 - [문서] 각 모드 메인 README 최상단에 프로젝트 AI 가이드와 공통 개발 지침 링크를 명시하고, 다국어 링크는 바로 아래에 배치하도록 규정
