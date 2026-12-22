@@ -1,3 +1,7 @@
+v1.2.65
+- [문서/빌드] GitHub Actions Windows 자동 빌드와 .NET SDK 10, RimWorldModBase/dll 참조 DLL 3종 사용 규칙 추가
+- [문서/빌드] 빌드 성공 시 생성 DLL을 Artifact가 아닌 기존 Assemblies 출력 경로에 커밋·push하도록 워크플로 예시 및 권한·중복 실행 방지 규칙 추가
+
 v1.2.64
 - [문서] 저장소 참조 DLL의 새 위치인 `dll/`를 반영해 GitHub 링크와 직접 빌드 PowerShell 예시 수정
 - [문서] `UnityStubs.dll`도 `dll/`에 포함된 점을 반영하고 세 참조 DLL을 한 폴더에서 직접 사용하도록 안내

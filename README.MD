@@ -268,6 +268,110 @@ dotnet build "Source\Mod.csproj" --configuration Release --nologo `
 
 - 위 명령은 현재 베이스 템플릿의 `Source/Mod.csproj`에 맞춘 예시다. 다른 모드의 프로젝트가 서로 다른 참조 구성을 사용하면 해당 `.csproj`에 맞춰 조정한다.
 
+### GitHub Actions 자동 빌드 및 DLL 커밋
+
+**C# 프로젝트가 포함된 모드 저장소는 GitHub Actions 자동 빌드를 구성한다.** 로컬에서 사용하는 루트 `Build.bat`도 계속 유지한다. GitHub에 브랜치 커밋을 push하면 Windows 빌드 환경에서 자동으로 Release 컴파일하고, 성공한 빌드 DLL을 해당 모드 저장소의 기존 출력 경로에 커밋한다.
+
+- 워크플로 파일은 `.github/workflows/build.yml`에 둔다. 브랜치 `push`에서 자동 실행하며, 필요할 때 수동 실행할 수 있도록 `workflow_dispatch`도 허용한다.
+- 실행 환경은 `windows-latest`로 하고 `actions/setup-dotnet`으로 **.NET SDK 10**을 명시적으로 설치한다. 실행 시점의 러너 기본 설치 버전에 의존하지 않는다.
+- 빌드 참조 DLL은 [`RimWorldModBase/dll`](https://github.com/RimWorldLilly/RimWorldModBase/tree/master/dll)에서 가져온다. 대상 모드 저장소를 체크아웃한 뒤 `RimWorldLilly/RimWorldModBase` 저장소도 별도 경로에 체크아웃하고, `dll/`의 다음 세 파일을 참조한다.
+  - `Assembly-CSharp.dll`
+  - `UnityStubs.dll`
+  - `0Harmony.dll`
+- 참조 DLL은 CI 작업 중 컴파일 참조로만 사용한다. 대상 모드의 `Assemblies/`로 복사하거나 모드 파일로 배포하지 않는다. 프로젝트의 `.csproj`에 적힌 실제 `HintPath`와 MSBuild 속성을 확인해 참조 경로를 전달한다. 아래 예시는 이 베이스 템플릿의 `GameRoot` 및 `HarmonyPath` 속성에 맞춘 것이다.
+- 프로젝트 파일에 지정된 Release 출력 경로를 그대로 사용한다. 일반적인 출력 폴더는 `Assemblies/`이며, `1.7/Assemblies/` 등 버전별 경로를 사용하는 프로젝트라면 그 실제 출력 경로를 따른다. `MyMod.dll`은 예시 이름이므로 각 모드의 실제 `AssemblyName`과 출력 파일명으로 바꾼다.
+- **빌드가 성공하고 예상한 DLL 파일이 실제로 생성된 경우에만** 그 빌드 산출 DLL을 같은 저장소의 기존 `Assemblies/` 출력 경로에 `git add`, `git commit`, `git push`한다. GitHub Actions Artifact 업로드만 하고 저장소 커밋을 생략하는 방식으로 대체하지 않는다.
+- 커밋 대상은 프로젝트가 만든 모드 DLL만 지정한다. `dll/`의 참조 DLL, `bin/`, `obj/`, 임시 파일, 로그, PDB 및 불필요한 빌드 보조 파일을 함께 커밋하지 않는다. 여러 프로젝트이면 각 프로젝트의 실제 출력 DLL만 명시적으로 추가한다.
+- 빌드가 실패했거나 예상 DLL이 생성되지 않았으면 커밋·push 단계를 실행하지 않는다. 출력 DLL에 변경이 없으면 빈 커밋을 만들지 않는다. 기존 DLL을 빌드 실패 상태에서 삭제하거나 오래된 산출물로 덮어쓰지 않는다.
+- 워크플로에 `permissions: contents: write`를 지정하고 저장소의 Actions가 쓰기 권한을 허용하도록 한다. 기본 체크아웃의 인증 정보를 유지해 `GITHUB_TOKEN`으로 현재 브랜치에 push한다. 저장소 또는 조직의 정책이나 브랜치 보호 규칙이 Actions의 직접 push를 막는 경우 해당 정책을 확인한다. 필요한 권한만 부여하며 개인 토큰이나 비밀 값을 소스에 하드코딩하지 않는다.
+- 빌드 결과 커밋 메시지에는 `[skip ci]`를 포함해 재실행을 방지한다. 기본 `GITHUB_TOKEN`으로 만들어진 push는 일반적으로 새 `push` 워크플로를 다시 실행하지 않지만, 다른 인증 방식을 쓰는 경우에도 반복 실행을 막도록 이 표식을 유지한다.
+- 동시에 여러 push가 발생할 수 있으므로 같은 브랜치의 빌드 작업은 `concurrency`로 직렬화한다. 체크아웃은 커밋·push에 필요한 전체 이력을 가져오도록 `fetch-depth: 0`을 사용한다.
+
+베이스 템플릿의 단일 프로젝트(`Source/Mod.csproj`, 결과 `Assemblies/MyMod.dll`)에 적용할 수 있는 워크플로 예시는 다음과 같다. 다른 모드는 프로젝트 파일·출력 경로에 맞춰 프로젝트 경로, MSBuild 속성 및 커밋 대상 DLL 경로를 반드시 수정한다.
+
+```yaml
+name: Build and commit mod DLL
+
+on:
+  push:
+    branches:
+      - "**"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: mod-build-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  build:
+    runs-on: windows-latest
+    steps:
+      - name: Check out mod repository
+        uses: actions/checkout@v6
+        with:
+          fetch-depth: 0
+          persist-credentials: true
+
+      - name: Check out RimWorldModBase reference DLLs
+        uses: actions/checkout@v6
+        with:
+          repository: RimWorldLilly/RimWorldModBase
+          ref: master
+          path: .build/RimWorldModBase
+          sparse-checkout: dll
+          persist-credentials: false
+
+      - name: Set up .NET SDK 10
+        uses: actions/setup-dotnet@v6
+        with:
+          dotnet-version: "10.0.x"
+
+      - name: Build mod
+        shell: pwsh
+        run: |
+          $referenceRoot = Join-Path $env:GITHUB_WORKSPACE ".build/RimWorldModBase/dll"
+
+          dotnet build "Source/Mod.csproj" --configuration Release --nologo `
+            "-p:GameRoot=$referenceRoot" `
+            "-p:HarmonyPath=$(Join-Path $referenceRoot '0Harmony.dll')"
+
+          if ($LASTEXITCODE -ne 0) {
+            exit $LASTEXITCODE
+          }
+
+          if (-not (Test-Path "Assemblies/MyMod.dll")) {
+            throw "Build succeeded but Assemblies/MyMod.dll was not created."
+          }
+
+      - name: Commit built DLL to repository
+        shell: pwsh
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+
+          git add -- "Assemblies/MyMod.dll"
+          git diff --cached --quiet
+
+          if ($LASTEXITCODE -eq 0) {
+            Write-Host "The built DLL has no changes; no commit is needed."
+            exit 0
+          }
+
+          git commit -m "Build: update Assemblies/MyMod.dll [skip ci]"
+          if ($LASTEXITCODE -ne 0) {
+            exit $LASTEXITCODE
+          }
+
+          git push origin "HEAD:$env:GITHUB_REF_NAME"
+```
+
+- 이 예시는 한 개 프로젝트와 한 개 DLL에 대한 기본형이다. 실제 저장소에서 프로젝트가 여러 개이거나 출력 파일이 여럿이면 모든 프로젝트를 Release로 빌드하고 생성 여부를 각각 확인한 뒤, 추적할 DLL 경로를 모두 명시한다.
+- GitHub Actions는 컴파일 검증과 DLL 자동 반영을 담당한다. 게임 실행 테스트까지 수행한 것으로 간주하지 않는다. 워크플로 실행 결과와 게임 내 테스트 결과를 별도로 보고한다.
+- 참고: [GitHub Actions로 .NET 빌드하기](https://docs.github.com/en/actions/tutorials/build-and-test-code/net), [GITHUB_TOKEN 권한 및 워크플로 재실행 규칙](https://docs.github.com/en/actions/concepts/security/github_token).
+
 ### 빌드 환경을 사용할 수 없는 경우
 
 - .NET SDK 10, 로컬 파일 접근 또는 명령 실행 환경이 없어 실제 빌드가 불가능하면 그 사실을 명확히 보고한다.
@@ -391,6 +495,7 @@ XML 전용 모드, 빌드 대상 C# 프로젝트가 없는 모드, About/ 및 As
 - 기존 `Build.bat`이 있다면 먼저 내용을 확인한다. 프로젝트 구조와 경로가 유효한 경우 불필요하게 덮어쓰지 말고 유지한다. 없거나 현재 프로젝트와 맞지 않는 경우에만 실제 구조에 맞춰 작성·수정한다.
 - 스크립트는 저장소 루트에 두고, 사용자가 별도로 요청하지 않는 한 개인 PC의 드라이브 문자나 계정 경로를 하드코딩하지 않는다. 빌드 대상 프로젝트, 구성(Release), 출력 DLL 경로와 사전 참조 검사를 실제 프로젝트 설정에 맞춘다.
 - 수정 후 가능한 경우 반드시 저장소 루트의 `Build.bat`을 실행해 빌드하고, 실행하지 못했다면 그 사실과 미검증 항목을 명시한다. 명령줄 빌드만 성공했더라도 `Build.bat` 누락을 정당화하지 않는다.
+- C# 프로젝트가 있는 모드 저장소에는 `.github/workflows/build.yml` GitHub Actions 자동 빌드도 구성한다. 기존 워크플로가 없으면 추가하고, 프로젝트·참조 DLL·출력 경로가 바뀌면 워크플로도 동기화한다. 빌드 성공 후 생성된 모드 DLL은 해당 프로젝트의 실제 `Assemblies/` 출력 경로에 커밋하도록 하며 Artifact 업로드만으로 대체하지 않는다.
 - 요청하지 않은 기능, 의존성, 파일 삭제, 대규모 구조 변경을 추가하지 않는다.
 - 코드 변경과 함께 필요한 번역, About 정보, 빌드 설정도 확인한다.
 
@@ -527,6 +632,9 @@ git rev-list --count HEAD
 - [ ] 메인 README 첫 부분에 모든 언어별 README 링크가 있고, 언어별 README의 기능·로직 설명이 서로 동등하다.
 - [ ] 모드 옵션 메뉴 항목을 추가했다면 `Textures/Lilly_64.png` 아이콘이 모드 이름 앞에 표시되는지 확인했다.
 - [ ] 직접 빌드 가능한 환경이면 .NET SDK 10과 프로젝트 참조 DLL을 확인하고 실제 Release 빌드를 실행했다. (불가능한 환경이면 이유와 미실행 사실을 기록)
+- [ ] C# 프로젝트 저장소에 `.github/workflows/build.yml`이 있고, Windows 러너와 .NET SDK 10으로 브랜치 push 시 자동 실행되도록 구성했다.
+- [ ] GitHub Actions가 `RimWorldModBase/dll`의 참조 DLL 3개를 사용하고, 빌드 성공 및 출력 파일 존재를 확인한 뒤 생성 DLL만 기존 `Assemblies/` 경로에 커밋하도록 구성했다. Artifact 업로드만 하고 저장소 커밋을 생략하지 않았다.
+- [ ] Actions의 `contents: write` 권한, 현재 브랜치 push, 변경 없는 DLL의 빈 커밋 방지 및 자동 커밋 재실행 방지를 확인했다.
 - [ ] RimWorld 설치 경로를 사용할 수 없는 경우 `dll/Assembly-CSharp.dll`, `dll/UnityStubs.dll`, `dll/0Harmony.dll`을 로컬 참조로 활용했으며, `.csproj`의 추가 참조 DLL도 모두 확인했다.
 - [ ] 컴파일 성공과 게임 내 실행 테스트 여부를 구분해 보고했다.
 - [ ] `<modVersion>`을 기존 주·부 버전을 유지한 채 갱신했다.
@@ -591,4 +699,5 @@ v1.2.34
 - DLL 출력 폴더: `Assemblies/`
 - 프로젝트 설정: `Source/<프로젝트명>.csproj`
 - 빌드 스크립트: `Build.bat`
+- GitHub Actions 자동 빌드: `.github/workflows/build.yml`
 
