@@ -1,13 +1,15 @@
 # AI_WORK_GUIDE.md — 프로젝트별 AI 작업 가이드
 
-> **작업 시작 전 필독:** 이 파일을 읽는 모든 AI는 먼저 [RimWorldModBase의 README.MD](https://github.com/RimWorldLilly/RimWorldModBase/blob/master/README.MD)를 처음부터 끝까지 읽어야 한다.
+> **저장소 메인 링크만 전달받은 AI의 진입 순서:** 먼저 이 모드 저장소 루트의 메인 `README.MD` 또는 기존 `README.md` 전체를 읽고, README 첫 링크 영역에서 이 파일과 [RimWorldModBase의 공통 README.MD](https://github.com/RimWorldLilly/RimWorldModBase/blob/master/README.MD)를 찾아 각각 전체 내용을 읽는다.
+>
+> **작업 시작 전 필독:** 모든 AI는 이 프로젝트별 `AI_WORK_GUIDE.md`와 [RimWorldModBase의 README.MD](https://github.com/RimWorldLilly/RimWorldModBase/blob/master/README.MD)를 모두 읽어야 한다. 한쪽도 생략하지 않는다.
 >
 > README.MD는 모든 RimWorld 1.7 모드에 공통으로 적용되는 기준 문서다. 이 파일은 해당 모드에만 해당하는 정보와 추가 지침을 기록한다. 공통 규칙을 이 파일에 복사해 중복 관리하지 않는다.
 
 ## 1. 문서 적용 원칙
 
-1. 작업을 시작하기 전에 이 `AI_WORK_GUIDE.md`와 베이스 프로젝트의 [README.MD](https://github.com/RimWorldLilly/RimWorldModBase/blob/master/README.MD)를 모두 읽는다.
-2. README.MD에 정의된 RimWorld 버전, 폴더 구조, DLL 참조 경로, 상대경로, 빌드 스크립트, About 버전, CHANGELOG 규칙은 모든 작업에 공통 적용한다.
+1. 사용자가 저장소 메인 링크만 전달했다면 먼저 루트 메인 `README.MD` 또는 기존 `README.md`의 전체 내용을 읽는다. README 상단의 상대경로 `AI_WORK_GUIDE.md` 링크와 베이스 README 링크를 따라 이 가이드와 [RimWorldModBase README.MD](https://github.com/RimWorldLilly/RimWorldModBase/blob/master/README.MD)의 전체 내용을 읽는다.
+2. README.MD에 정의된 RimWorld 버전, 폴더 구조, DLL 참조 경로, 상대경로, 빌드 스크립트, About, 다국어 문서, 버전, CHANGELOG 규칙은 모든 작업에 공통 적용한다.
 3. 이 파일에는 현재 모드의 고유한 정보만 작성한다. README.MD의 공통 규칙을 그대로 복사해 붙여 넣거나 별도의 상충 규칙을 만들지 않는다.
 4. 사용자의 현재 요청이 기존 문서와 다르면 요청 범위를 확인하고, 공통 기술 규칙을 임의로 깨지 않는다. 문서 간 충돌이 발견되면 임의로 선택하지 말고 충돌 지점을 보고한다.
 5. 저장소의 실제 파일과 코드를 확인한 뒤 문서를 작성한다. 존재하지 않는 클래스, 메서드, 파일, 기능 또는 구현 상태를 추측해 기재하지 않는다.

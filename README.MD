@@ -2,12 +2,33 @@
 
 이 저장소는 **RimWorld 1.7용 C# 모드의 시작 템플릿**이다. AI가 이 저장소를 기반으로 모드를 제작하거나 수정할 때는 아래 지침을 따른다.
 
-## AI 작업 시작 전 필수 문서 읽기
+> **이 저장소의 AI 작업 가이드:** [AI_WORK_GUIDE.md](AI_WORK_GUIDE.md)  
+> **공통 개발 규칙:** 현재 문서(`README.MD`)
 
-- **AI는 코드 수정, 기능 분석, 문서 작성, 번역, 빌드 문제 해결 등 어떤 작업을 시작하더라도 먼저 대상 모드 저장소 루트의 `AI_WORK_GUIDE.md` 전체를 읽어야 한다.** 사용자가 특정 파일만 지시했거나 이전 대화에서 가이드를 읽었다고 해도 현재 저장소의 최신 내용을 다시 확인한다.
-- 이어서 이 베이스 프로젝트의 `README.MD` 공통 규칙도 읽는다. `AI_WORK_GUIDE.md`를 읽었다는 이유로 베이스 README를 생략하거나, 베이스 README를 읽었다는 이유로 프로젝트별 AI 가이드를 생략하지 않는다.
-- `AI_WORK_GUIDE.md`가 없다면 작업을 진행하기 전에 실제 파일 구조와 코드를 확인하고 이 README의 AI_WORK_GUIDE 작성 규칙에 따라 새로 작성한다. 문서가 없다는 이유로 읽기·작성 절차를 건너뛰지 않는다.
-- `AI_WORK_GUIDE.md`와 베이스 README의 내용이 충돌하거나 오래된 내용으로 보이면 실제 구현과 사용자의 최신 지시를 확인하고 충돌 사항을 보고한 뒤 문서를 바로잡는다.
+
+## AI 작업 시작 전: 모드 메인 README에서 필수 문서 찾기
+
+- **사용자가 GitHub 저장소 메인 링크만 전달해도 추가 링크나 파일을 요청하지 않는다.** 저장소 루트로 이동해 실제 메인 README 파일(`README.MD` 또는 저장소에 이미 사용 중인 `README.md`)을 먼저 찾아 전체 내용을 읽는다. GitHub 저장소 첫 화면을 열었다는 사실만으로 README 파일 전체를 읽었다고 간주하지 않는다.
+- 각 모드 저장소의 메인 README 최상단에는 반드시 다음 두 문서의 바로 가기 링크가 있어야 한다.
+  - 프로젝트별 AI 지침: 상대경로 `[AI_WORK_GUIDE.md](AI_WORK_GUIDE.md)`
+  - 공통 개발 지침: `[RimWorldModBase README.MD](https://github.com/RimWorldLilly/RimWorldModBase/blob/master/README.MD)`
+- 이 두 링크는 소개글이나 기능 설명보다 먼저, 메인 README의 첫 번째 링크 영역에 배치한다. 다국어 문서 링크가 있다면 AI 지침·공통 지침 링크 바로 다음 줄에 언어 선택 링크를 배치한다. 모든 링크를 README 본문 시작부에서 바로 찾을 수 있어야 한다.
+- **메인 README를 읽은 다음 반드시 두 링크를 따라간다.** 먼저 해당 모드의 `AI_WORK_GUIDE.md` 전체를 읽고, 이어서 베이스의 `RimWorldModBase README.MD` 전체를 읽는다. 어느 한쪽도 생략하지 않는다. README 안에 이미 링크가 있어도 링크 대상 파일의 실제 내용을 열어 읽어야 한다.
+- `AI_WORK_GUIDE.md` 링크가 없거나 작동하지 않으면 저장소의 파일 트리에서 루트 `AI_WORK_GUIDE.md`를 직접 찾는다. 파일이 있으면 전체 내용을 읽고, 메인 README에 누락된 링크를 추가한다. 파일 자체가 없다면 실제 코드와 폴더 구조를 먼저 조사해 가이드를 작성하고 메인 README에 링크를 추가한 후 기능 작업을 시작한다.
+- 공통 개발 지침 링크가 누락되거나 잘못되었으면 위의 정식 베이스 README 주소를 사용한다. 임의의 포크·복사본이나 다른 모드 README로 대체하지 않는다.
+- 메인 README의 파일명 대소문자는 저장소 트리에서 확인한 실제 경로를 사용한다. 기존 파일이 `README.md`라면 대소문자만 다른 `README.MD`를 중복 생성하지 않는다.
+- GitHub 웹 화면에서 파일 내용을 읽지 못하면 GitHub Contents API 또는 Raw URL로 원문을 가져온다. 파일 접근에 실패하면 실패한 파일과 원인을 보고하고, 읽지 않은 문서의 내용을 추측하거나 읽었다고 주장하지 않는다.
+- 위 문서 두 개를 모두 읽은 후에 코드·XML·번역·프로젝트 설정 등 실제 작업 대상 파일을 조사한다. 이 순서는 코드 수정, 분석, 문서 작성, 번역, 빌드 문제 해결 등 모든 작업에 적용한다.
+
+모드 저장소 메인 README의 필수 상단 링크 예시:
+
+```markdown
+[AI 작업 가이드](AI_WORK_GUIDE.md) | [공통 개발 지침](https://github.com/RimWorldLilly/RimWorldModBase/blob/master/README.MD)
+
+[한국어](README.ko.md) | [English](README.en.md) | [日本語](README.ja.md)
+
+# 모드 이름
+```
 
 
 > **필수 규칙 — Build.bat 누락 금지**
@@ -376,7 +397,7 @@ English: https://github.com/RimWorldLilly/MyMod/blob/main/README.en.md</descript
 #### 기본 파일 구조
 
 - 각 모드 저장소의 루트 README는 언어별 문서의 **선택·이동을 위한 메인 페이지**로 사용한다. 기존 저장소가 `README.MD` 대문자 확장자를 쓰고 있다면 그 표기를 유지하고, 같은 저장소에 대소문자만 다른 README 파일을 중복 생성하지 않는다.
-- 메인 README의 **가장 위쪽 첫 부분**에 사용 가능한 모든 언어별 문서 링크를 배치한다. 언어 선택 링크보다 위에 긴 소개나 사용 설명을 넣지 않는다.
+- 메인 README의 **가장 위쪽 첫 링크 영역**에는 먼저 `[AI_WORK_GUIDE.md](AI_WORK_GUIDE.md)`와 베이스의 `[RimWorldModBase README.MD](https://github.com/RimWorldLilly/RimWorldModBase/blob/master/README.MD)` 링크를 나란히 둔다. 그 바로 다음 줄에 사용 가능한 모든 언어별 README 링크를 배치하고, 이 두 링크 영역보다 위에 제목·긴 소개·사용 설명을 넣지 않는다.
 - 상세 문서는 언어 코드가 포함된 개별 파일로 분리한다. 필수 파일은 `README.ko.md`와 `README.en.md`이며, 추가 언어는 `README.<언어 코드>.md` 형식으로 작성한다. 예: `README.ja.md`, `README.zh-CN.md`.
 - 메인 README에는 언어 선택 링크와 짧은 프로젝트 소개만 둔다. 기능 설명, 작동 로직, 옵션 설명 등 실제 문서 본문은 각 언어별 README에 작성한다.
 
@@ -461,6 +482,13 @@ git rev-list --count HEAD
 <modVersion IgnoreIfNoMatchingField="True">1.4.137</modVersion>
 ```
 
+### AI 문서 탐색 및 읽기 확인
+
+- [ ] 모드 저장소 메인 링크만 받았다면 루트 메인 README.MD/README.md를 먼저 열어 전체 내용을 읽었다.
+- [ ] 메인 README 첫 링크 영역에 상대경로 AI_WORK_GUIDE.md 링크와 공식 RimWorldModBase README.MD 링크가 있는지 확인했다.
+- [ ] 두 링크의 실제 파일 내용을 모두 열어 전체 내용을 읽었다. 누락된 링크나 AI 가이드는 복구·작성했다.
+- [ ] 다국어 모드라면 AI 문서 링크 다음 줄에 언어별 README 링크가 배치되어 있다.
+
 ### 작업 완료 전 버전 확인
 
 - [ ] 수정 대상 모드의 `About/About.xml`이 존재하는지 확인했다.
@@ -512,8 +540,11 @@ v1.2.34
 
 **모든 모드 저장소에는 루트에 `AI_WORK_GUIDE.md`를 반드시 둔다.** 다른 AI가 프로젝트를 이어서 작업할 때 이 문서를 통해 모드 고유의 구조와 구현 상태를 파악해야 한다.
 
-- **모든 AI는 작업에 착수하기 전에 대상 모드 저장소 루트의 `AI_WORK_GUIDE.md` 전체를 반드시 읽는다.** 코드 변경뿐 아니라 분석, 문서·번역 작성, 설정 및 빌드 문제 해결 등 모든 종류의 작업에 적용한다. 이전 대화에서 읽었더라도 저장소의 최신 파일을 다시 연다.
-- 이어서 이 베이스 프로젝트의 `README.MD` 전체를 읽고 공통 규칙을 적용한다. 두 문서 중 하나라도 읽지 않은 상태로 작업을 시작하지 않는다.
+- 사용자가 모드 저장소의 메인 링크만 제공하면 먼저 루트 메인 `README.MD`(또는 저장소에서 이미 사용하는 `README.md`)를 열어 전체 내용을 읽는다. 저장소 첫 화면을 보았다는 것만으로 읽기를 완료했다고 간주하지 않는다.
+- 메인 README 첫 링크 영역에서 상대경로 `[AI_WORK_GUIDE.md](AI_WORK_GUIDE.md)`와 베이스의 `[RimWorldModBase README.MD](https://github.com/RimWorldLilly/RimWorldModBase/blob/master/README.MD)`를 찾아 각각 전체 내용을 읽는다. 다국어 README 링크는 그 다음 줄에 둔다.
+- **모든 AI는 작업에 착수하기 전에 대상 모드의 `AI_WORK_GUIDE.md` 전체와 베이스의 `RimWorldModBase README.MD` 전체를 반드시 읽는다.** 코드 변경뿐 아니라 분석, 문서·번역 작성, 설정 및 빌드 문제 해결 등 모든 작업에 적용한다. 이전 대화에서 읽었더라도 저장소의 최신 파일을 다시 연다.
+- 링크가 없거나 깨졌으면 저장소 루트 파일 트리에서 `AI_WORK_GUIDE.md`를 직접 찾는다. 파일이 있으면 읽고 README 링크를 보완한다. 파일이 없으면 실제 프로젝트를 조사해 가이드를 작성하고 README에 링크한 다음 작업한다. 베이스 README 링크는 공식 주소로 복구한다.
+- 두 문서 중 하나라도 실제 내용을 읽지 못했다면 작업 완료나 검증을 주장하지 말고 접근 실패를 보고한다.
 - `AI_WORK_GUIDE.md`가 없으면 기존 파일과 코드를 먼저 조사하고, 이 README의 기준 양식에 따라 실제 구현에 맞는 가이드를 작성한다. 가이드 생성이 끝나기 전까지 기능을 추측해 변경하지 않는다.
 - 베이스 `README.MD`에는 모든 모드에 공통인 환경·경로·빌드·About·다국어 문서·버전·CHANGELOG 규칙을 둔다. `AI_WORK_GUIDE.md`에는 프로젝트 개요, PackageId, 실제 폴더 및 핵심 파일, 주요 기능의 구현 위치, 프로젝트 고유 주의사항, 알려진 문제와 작업 상태를 기록한다.
 - 공통 규칙을 `AI_WORK_GUIDE.md`에 복사해 중복 관리하지 않는다. 공통 규칙이 변경되면 베이스 README를 다시 확인한다.
