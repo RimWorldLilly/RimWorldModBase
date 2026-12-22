@@ -1,3 +1,7 @@
+v1.2.64
+- [문서] 저장소 참조 DLL의 새 위치인 `dll/`를 반영해 GitHub 링크와 직접 빌드 PowerShell 예시 수정
+- [문서] `UnityStubs.dll`도 `dll/`에 포함된 점을 반영하고 세 참조 DLL을 한 폴더에서 직접 사용하도록 안내
+
 v1.2.61
 - [개선] 직접 빌드 가능한 환경에서 .NET SDK 10과 베이스 저장소의 Assembly-CSharp.dll 및 0Harmony.dll을 사용해 Release 빌드를 테스트하도록 안내
 - [문서] 로컬 참조 DLL의 경로 지정, 추가 참조(현재 템플릿의 UnityStubs.dll) 확인, 컴파일·게임 실행 검증 구분 및 빌드 체크리스트 추가
