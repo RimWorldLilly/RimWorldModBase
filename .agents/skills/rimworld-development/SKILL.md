@@ -9,6 +9,8 @@ description: Read when creating, modifying, or analyzing RimWorld 1.7 C# mods, p
 
 새 모드를 만들거나 기존 C# 코드를 분석·수정할 때, 프로젝트 파일·참조·Def 연결을 조사할 때, Harmony 패치를 작성할 때, GitHub 소스 링크를 따라가야 할 때 읽는다. 빌드 실행 및 CI 설정은 rimworld-build 스킬도 함께 읽는다.
 
+새 모드의 아이디어를 요구사항·계획서로 구체화하고 저장소를 처음 구성하는 단계라면 먼저 [rimworld-new-mod](../rimworld-new-mod/SKILL.md)를 읽는다. 이 development 스킬은 계획된 기술 설계를 실제 RimWorld 1.7 코드로 구현·검증하는 데 사용한다.
+
 ## 개발 환경의 기준
 
 - 대상 게임은 RimWorld 1.7이다.
@@ -21,6 +23,18 @@ description: Read when creating, modifying, or analyzing RimWorld 1.7 C# mods, p
 - 근거 없이 UnityEngine.CoreModule.dll을 추가하지 않는다.
 
 공통 필수 규칙은 저장소 루트 README.MD를 우선한다. 프로젝트 고유 구조가 템플릿과 다르면 실제 프로젝트 설정을 확인하고 임의로 표준 구조에 맞춰 강제 이전하지 않는다.
+
+## 신규 모드 기획 스킬과 역할 분담
+
+새 모드의 아이디어 분석부터 요구사항 정리, \`plan.md\` 작성, 구현 단계와 저장소 초기 구성을 수행할 때는 \`rimworld-new-mod\` 스킬을 기준 절차로 사용한다.
+
+- 계획서 템플릿: [\`.agents/templates/plan.md\`](../../templates/plan.md)
+- 새 모드 저장소 루트 산출물: \`plan.md\`
+- 계획서 작성·조사·진행 상태 관리: \`rimworld-new-mod\`
+- C# 구현과 게임 API 검증: 이 \`rimworld-development\` 스킬
+- 빌드, UI, 문서, 로깅, 릴리스: 각 작업별 스킬
+
+기존 모드를 수정하는 일반 작업에 새 모드 계획 절차를 강제로 적용하지 않는다. 기존 저장소에 plan.md가 없거나 현재 코드와 불일치해 계획 정리가 실제로 필요한 경우에만 생성·갱신한다.
 
 ## 새 모드 또는 기존 프로젝트 준비
 

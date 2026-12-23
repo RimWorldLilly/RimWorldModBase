@@ -64,6 +64,20 @@ AI 환경이 스킬을 자동 탐색·로드하지 못하면 .agents/skills/ 아
 - 요청하지 않은 기능, 의존성, 파일 삭제 및 대규모 구조 변경을 임의로 추가하지 않는다.
 - 코드 변경과 함께 영향을 받는 XML, 번역, About, 문서 및 빌드 설정을 확인한다.
 
+## 새 모드 기획 및 착수
+
+새 모드를 시작할 때는 세부 구현에 앞서 요구사항·기술 조사·UI·내부 구조·호환성·구현 순서·테스트 계획을 루트 \`plan.md\`에 정리한다.
+
+- 재사용 계획서 양식: [\`.agents/templates/plan.md\`](.agents/templates/plan.md)
+- 새 모드 시작부터 계획 수립·저장소 구성·구현 추적까지의 절차: [\`rimworld-new-mod\` 스킬](.agents/skills/rimworld-new-mod/SKILL.md)
+- 새 모드 저장소에는 템플릿을 복사해 루트 \`plan.md\`로 배치한다. RimWorldModBase에는 공통 템플릿만 보관한다.
+- 요구사항 ID, 작업 ID, 테스트 ID를 연결하고 실제 진행에 따라 상태를 갱신한다. 조사하지 않은 API와 미구현 기능을 완료된 사실처럼 기록하지 않는다.
+- 기존 저장소를 이어서 개발하는 경우에도 계획서가 없거나 오래되었다면 현재 코드와 사용자 확정 사항을 조사한 뒤 계획을 작성·갱신한다.
+
+신규 모드 기획은 \`rimworld-new-mod\`와 \`rimworld-development\`를 함께 읽는다. UI, 빌드, 문서, 로깅, 릴리스 작업은 각각 해당 스킬을 추가로 읽는다.
+
+---
+
 ## 로깅 표준
 
 템플릿의 \`Source/MyLog.cs\`는 다른 모드에 복사해 사용하는 공통 로그 래퍼 예제다. 모드명·호출 위치·색상 제어, Debug 설정 연결, 예외 출력 및 RimLogging 호환성을 포함한다.
@@ -89,6 +103,7 @@ MyLog.Success("작업 완료");
 | 스킬 | 적용할 작업 |
 |---|---|
 | [rimworld-development](.agents/skills/rimworld-development/SKILL.md) | RimWorld 1.7 C# 개발, 프로젝트 구조, 게임 API, Harmony 패치, GitHub 소스 탐색 |
+| [rimworld-new-mod](.agents/skills/rimworld-new-mod/SKILL.md) | 신규 모드 계획서 작성, 요구사항·기술 조사, 아키텍처 설계, 저장소 초기 구성 및 진행 추적 |
 | [rimworld-logging](.agents/skills/rimworld-logging/SKILL.md) | MyLog 표준 적용, 로그 표시·호출 위치·색상, Debug 설정, 예외 기록, RimLogging 호환성 |
 | [rimworld-build](.agents/skills/rimworld-build/SKILL.md) | Build.bat, DLL 참조, 로컬 빌드, 저장소 참조 DLL, GitHub Actions |
 | [rimworld-repository-audit](.agents/skills/rimworld-repository-audit/SKILL.md) | CheckModsBuild, 여러 모드 검사, Git 원격 및 Workshop 갱신 상태 |
@@ -97,6 +112,7 @@ MyLog.Success("작업 완료");
 | [rimworld-release-management](.agents/skills/rimworld-release-management/SKILL.md) | About 버전, 누적 커밋 수, MINOR 변경, CHANGELOG, 커밋 완료 확인 |
 
 작업 예시:
+- 새 모드 기획 및 초기 구축: new-mod와 development. UI·빌드·문서·로깅 작업에 해당하는 스킬도 함께 읽는다.
 - C# 기능 구현 또는 Harmony 패치: development. 빌드까지 하면 build도 읽는다.
 - 로깅 표준 추가·수정 또는 RimLogging 호환성 검토: logging. C# 코드를 변경하면 development, 빌드하면 build도 읽는다.
 - 목록 UI 변경: ui-design. About·번역 영향이 있으면 documentation도 읽는다.
