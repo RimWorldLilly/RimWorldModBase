@@ -1,0 +1,106 @@
+---
+name: rimworld-documentation
+description: Read when writing or revising About.xml descriptions, language-specific README files, AI_WORK_GUIDE.md, documentation links, or project documentation structure for a RimWorld mod.
+---
+
+# RimWorld 모드 문서 작성 스킬
+
+## 언제 읽는가
+
+About.xml, 메인 README, 언어별 README, AI_WORK_GUIDE.md 또는 문서 링크 구조를 만들거나 수정할 때 읽는다. 버전과 커밋 변경 기록은 rimworld-release-management 스킬도 읽는다.
+
+## About.xml 설명 규칙
+
+- About/About.xml의 description에는 모드의 개념·목적과 사용자가 얻는 핵심 효과만 작성한다.
+- 한국어와 영어 개념 설명을 모두 제공하고 두 언어의 의미가 일치하도록 한다.
+- 내부 구현, 코드 구조, Def·Class·메서드 이름, 처리 순서, 조건식, 알고리즘, 세부 옵션 동작, 예외 처리 및 상세 사용법을 description에 넣지 않는다. 이런 내용은 언어별 README에 작성한다.
+- description 태그 내부 전체 텍스트는 UTF-8 기준 8,000바이트 이하로 제한한다. 파일 전체 크기가 아니다. 한국어·영어 설명, 언어 라벨, 문서 링크와 줄바꿈을 모두 포함해 계산한다.
+- About에는 실제로 제공하는 모든 언어별 상세 문서 링크를 넣는다. 한국어와 영어는 필수다. 추가 지원 언어도 각각 링크를 제공한다.
+- 링크는 실제 파일을 가리키는 GitHub URL을 사용한다. 기본 브랜치 이름과 파일 경로를 확인한 뒤 작성한다. 존재하지 않는 README 파일 링크를 먼저 만들지 않는다.
+- 언어별 README가 상세 문서이자 소스 저장소 진입점이므로 More details & source code, More details:, Source code: 등의 중복 통합 링크를 별도로 추가하지 않는다. 실제 언어별 문서 링크만 한 개씩 제공한다.
+
+예시:
+
+~~~xml
+<description>[한국어]
+이 모드는 정착지 관리와 반복 작업을 더 편리하게 만들어 줍니다.
+
+[English]
+This mod makes settlement management and repetitive tasks more convenient.
+
+[설명서]
+한국어: https://github.com/OWNER/REPO/blob/BRANCH/README.ko.md
+English: https://github.com/OWNER/REPO/blob/BRANCH/README.en.md</description>
+~~~
+
+수정 후 description 태그 내부 텍스트만 UTF-8 바이트로 계산해 8,000바이트 이하인지 검증한다. 초과하면 중복·군더더기를 줄이되 기술 설명을 About으로 옮기지 않는다.
+
+## 메인 README와 다국어 상세 문서
+
+일반적인 저장소 구조:
+
+~~~text
+README.MD 또는 README.md     # 언어 선택 및 프로젝트 진입 페이지
+README.ko.md                 # 한국어 상세 문서
+README.en.md                 # 영어 상세 문서
+README.ja.md                 # 선택적 추가 언어
+~~~
+
+- 기존 메인 README의 대소문자 표기를 유지한다. 대소문자만 다른 README 파일을 중복 생성하지 않는다.
+- 메인 README의 가장 위쪽에는 프로젝트별 AI_WORK_GUIDE.md와 RimWorldModBase 공통 README.MD 링크를 나란히 둔다.
+- 바로 다음 줄에 실제로 존재하는 언어별 README 링크를 배치한다.
+- 메인 README에는 언어 선택 링크와 짧은 소개만 둔다. 기능 설명, 작동 로직, 옵션 설명은 각 언어별 상세 문서에 둔다.
+- 모든 모드 상세 문서는 한국어와 영어를 반드시 제공한다.
+- 다른 모드를 기반으로 제작·포크·계승하는 경우 문서 언어 목록은 원작 README에서 실제 확인되는 문서 언어, 원작 Languages/ 폴더의 실제 번역 언어, 새 모드 Languages/ 폴더의 실제 번역 언어 및 한국어·영어 필수 언어의 합집합으로 정한다.
+- 원작 README와 원작/새 모드의 Languages/ 폴더를 모두 조사한다. 한쪽만 보고 언어 목록을 확정하지 않는다.
+- 언어 폴더명을 실제 언어와 대조하고 ISO 639-1 또는 적절한 BCP 47 코드로 파일명을 정한다. 예: Japanese는 README.ja.md, ChineseSimplified는 실제 간체 중국어인지 확인한 뒤 README.zh-CN.md로 작성한다.
+- 번역 폴더에 일부 키만 있는 경우 문서에서 게임 내 번역 범위가 미완성임을 사실대로 밝힌다.
+- 각 언어별 README에는 목적, 기능, 사용자에게 보이는 작동 로직, 실행 조건과 우선순위, 자동 처리, 적용·제외 대상, 예외, 옵션 효과, 사용 절차, 상호작용, 의존성·호환성, 저장 데이터 영향, 알려진 제한 및 주의사항을 기록한다.
+- 언어별 README는 동일한 목차와 동등한 기능·정보 범위를 유지한다. 코드·XML·설정 변경으로 내용이 바뀌면 모든 지원 언어 문서를 같은 작업에서 갱신한다.
+- 원작의 기능·문서·번역을 계승할 때 원작 출처와 저작권·라이선스 고지를 유지한다. 실제 확인한 언어 목록과 계승 범위를 AI_WORK_GUIDE 또는 작업 보고에 남긴다.
+
+문서 갱신 순서:
+1. 대상 모드와 원작의 기본 브랜치, README 파일 및 Languages 폴더를 조사한다.
+2. 한국어·영어와 확인된 추가 언어별 README를 작성 또는 갱신한다.
+3. 메인 README 상단에 실제 존재하는 모든 언어별 README 링크를 추가한다.
+4. About description에 한국어·영어 개념 설명과 실제 상세 문서 링크를 추가한다.
+5. 링크, 언어별 내용 동등성 및 About 8,000바이트 제한을 검증한다.
+
+## AI_WORK_GUIDE.md 규칙
+
+모든 모드 저장소에 루트 AI_WORK_GUIDE.md를 둔다. 이 파일은 프로젝트별 맥락만 기록하며 공통 개발 규칙을 복사하지 않는다.
+
+프로젝트 가이드에는 다음을 포함한다.
+- 프로젝트 이름, PackageId, GitHub 저장소, 지원 버전, 주요 기능, 의존성 및 개발 상태
+- 실제 폴더 구조와 핵심 파일의 역할
+- 각 기능의 동작, 실행 조건, 예외, 관련 C#·Harmony·XML·설정 파일
+- 수정하면 안 되는 호환성 조건, 알려진 문제, 재현 방법 및 테스트 조건
+- 사용자가 확정한 설계와 금지 사항
+- 진행 중인 작업, 미완료 항목 및 최근 변경 상태
+
+작성 원칙:
+- 실제 파일과 코드를 조사한 후 기록한다. 예시 경로와 미구현 기능을 사실처럼 적지 않는다.
+- 공통 규칙은 RimWorldModBase README.MD와 그 문서가 연결한 스킬에서 가져온다.
+- AI 환경이 스킬을 자동 로드하지 못하면 작업에 해당하는 SKILL.md를 직접 읽도록 안내한다.
+- 기능·구조·의존성·알려진 문제·사용자 확정 설계·지원 언어가 바뀌면 같은 작업에서 갱신한다.
+- 파일 갱신도 저장소 변경 사항이다. About 버전과 CHANGELOG 규칙을 따른다.
+
+## 링크 및 사실 검증
+
+- GitHub 저장소 루트 URL은 저장소 위치를 알려 주는 주소이며, 모든 소스 파일을 읽었다는 증거가 아니다.
+- README에는 실제로 존재하는 파일 링크만 둔다.
+- 기본 브랜치를 main 또는 master로 추측하지 않는다. 저장소 메타데이터로 확인한다.
+- 파일 내용을 읽지 못했다면 링크만 보고 내용을 추측하지 않는다.
+- 기능·호환성·언어 지원에 관한 설명은 코드, 번역 폴더 및 실제 파일로 확인한다.
+
+## 완료 확인
+
+- [ ] About description은 한국어·영어 개념 설명만 포함한다.
+- [ ] description 내부 텍스트가 UTF-8 8,000바이트 이하이다.
+- [ ] 기본 브랜치와 모든 README 파일 경로를 실제 확인했다.
+- [ ] 한국어·영어 및 조사로 확정한 추가 언어 문서가 존재한다.
+- [ ] 메인 README 상단에 AI 지침 링크와 모든 언어별 README 링크가 있다.
+- [ ] About에 실제 언어별 상세 문서 링크가 각각 있다.
+- [ ] 언어별 문서의 기능과 정보 범위가 서로 동등하다.
+- [ ] AI_WORK_GUIDE.md에 프로젝트별 실제 구현·구조·주의사항이 반영되어 있다.
+- [ ] 공통 규칙을 프로젝트 가이드에 복제하지 않았다.

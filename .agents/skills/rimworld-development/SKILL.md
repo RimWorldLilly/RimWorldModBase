@@ -1,0 +1,71 @@
+---
+name: rimworld-development
+description: Read when creating, modifying, or analyzing RimWorld 1.7 C# mods, project structure, game APIs, Harmony patches, or GitHub source files.
+---
+
+# RimWorld 1.7 개발 스킬
+
+## 언제 읽는가
+
+새 모드를 만들거나 기존 C# 코드를 분석·수정할 때, 프로젝트 파일·참조·Def 연결을 조사할 때, Harmony 패치를 작성할 때, GitHub 소스 링크를 따라가야 할 때 읽는다. 빌드 실행 및 CI 설정은 rimworld-build 스킬도 함께 읽는다.
+
+## 개발 환경의 기준
+
+- 대상 게임은 RimWorld 1.7이다.
+- 대상 빌드 도구는 .NET SDK 10이다.
+- 템플릿의 모드 루트는 저장소 루트다.
+- 일반적인 템플릿의 C# 소스 및 프로젝트 위치는 Source/지만 실제 저장소의 Build.bat과 프로젝트 파일을 확인한다. 프로젝트 파일명이 반드시 Mod.csproj인 것은 아니다.
+- 일반적인 게임 설치 구조에서 Assembly-CSharp.dll은 RimWorld 게임 루트에 있다. RimWorldWin64_Data/Managed 아래를 기본 위치로 사용하지 않는다.
+- UnityStubs.dll은 게임 루트 기준 참조 파일이다.
+- Harmony 3.0 / RimWorld 1.7의 기준 Workshop 경로는 workshop/content/294100/2009463077/1.7/Assemblies/0Harmony.dll이다.
+- 근거 없이 UnityEngine.CoreModule.dll을 추가하지 않는다.
+
+공통 필수 규칙은 저장소 루트 README.MD를 우선한다. 프로젝트 고유 구조가 템플릿과 다르면 실제 프로젝트 설정을 확인하고 임의로 표준 구조에 맞춰 강제 이전하지 않는다.
+
+## 새 모드 또는 기존 프로젝트 준비
+
+1. 저장소 루트와 실제 모드 폴더 구조를 조사한다.
+2. Build.bat이 지정하는 C# 프로젝트 파일과 Release 출력 경로를 확인한다.
+3. 프로젝트의 AssemblyName과 RootNamespace를 모드에 맞춘다.
+4. 코드 네임스페이스, 모드 클래스, Harmony ID, About의 packageId 등 식별자가 일관적인지 확인한다.
+5. 새 C# 파일이 SDK 스타일 프로젝트의 자동 포함 위치에 있는지 확인한다.
+6. 모든 C# 모드 저장소에 루트 Build.bat이 있는지 확인한다. 없으면 프로젝트 구조와 참조 경로에 맞게 추가한다.
+7. 기능에 영향을 주는 XML Def, XML Patch, 번역, 설정 및 관련 프로젝트 파일을 함께 조사한다.
+
+## 코드 분석과 수정
+
+- 먼저 기존 구현과 호출 관계를 조사하고, 현재 동작을 보존하면서 요청 범위만 변경한다.
+- RimWorld 1.7 참조 DLL 및 실제 API와 일치하는 타입·멤버만 사용한다. 존재 여부가 확인되지 않은 API를 추측해 만들지 않는다.
+- 코드만 보고 XML Def 또는 다른 모드의 동작을 단정하지 않는다. 연결된 XML, 설정과 패치 조건을 읽는다.
+- Harmony 패치에서는 대상 메서드의 실제 시그니처, 접근 수준, 실행 시점, 다른 패치와의 상호작용을 확인한다. 가능한 경우 원본 게임 소스와 실제 참조 DLL을 함께 대조한다.
+- 사용하지 않는 DLL, NuGet 패키지, 의존 모드, 기능을 임의로 추가하지 않는다.
+- 사용자 요청 없이 대규모 리팩터링, 파일 삭제, 폴더 재구성을 하지 않는다.
+- 프로젝트별로 반드시 지켜야 하는 동작은 프로젝트의 AI_WORK_GUIDE.md에서 확인한다.
+
+## GitHub 소스 링크를 정확히 읽기
+
+저장소 루트 URL과 개별 파일 blob URL은 다르다. 저장소 첫 화면을 보았다는 사실은 C# 소스를 읽었다는 뜻이 아니다.
+
+- 파일 링크에서 소유자, 저장소, 브랜치 또는 태그, 파일 경로를 확인한다.
+- GitHub blob 페이지나 GitHub 연결 도구/API로 실제 파일 내용을 가져온다.
+- blob 페이지에서 원문을 얻지 못하면 Raw URL 또는 GitHub Contents API를 사용한다.
+- Raw URL 변환은 github.com의 /blob/ 구간을 제거하고 raw.githubusercontent.com으로 바꾸는 방식이다. 브랜치와 경로는 그대로 유지한다.
+- Contents API 예시: https://api.github.com/repos/OWNER/REPO/contents/PATH?ref=BRANCH
+- 작업 대상 한 파일만 읽고 전체 동작을 단정하지 않는다. 호출하는 코드, 호출되는 코드, XML Def/Patch, 설정, 번역, csproj 등 연결된 파일도 각각 확인한다.
+- 실제 파일 내용에 접근하지 못하면 접근 실패와 확인하지 못한 파일을 보고한다. 확인하지 않은 내용을 읽었다고 주장하지 않는다.
+
+## RimWorldLib 소스 참조
+
+게임 내부 동작 및 패치 대상을 조사할 때 [RimWorldLib Assembly-CSharp 소스](https://github.com/RimWorldLilly/RimWorldLib/tree/main/Assembly-CSharp)를 참고할 수 있다.
+
+소스에서 확인한 타입·메서드·필드가 현재 RimWorld 1.7 참조 DLL에도 존재하는지 최종 확인한다. 소스 저장소만으로 실제 빌드 환경의 API를 보증하지 않는다.
+
+## 완료 확인
+
+- [ ] 대상 RimWorld 버전과 .NET SDK 기준을 확인했다.
+- [ ] 기존 프로젝트 파일, Build.bat, 참조 및 출력 경로를 확인했다.
+- [ ] 수정 대상과 연관된 C#, XML, Def, Patch, 설정 및 번역을 조사했다.
+- [ ] 존재가 검증된 API만 사용했다.
+- [ ] AssemblyName, RootNamespace, Harmony ID 및 packageId의 일관성을 확인했다.
+- [ ] 프로젝트 고유 주의사항과 사용자 확정 설계를 유지했다.
+- [ ] 빌드 검증이 필요하면 rimworld-build 스킬의 절차를 따랐다.
