@@ -26,12 +26,12 @@ description: Read when creating, modifying, or analyzing RimWorld 1.7 C# mods, p
 
 ## 신규 모드 기획 스킬과 역할 분담
 
-새 모드의 아이디어 분석부터 요구사항 정리, \`plan.md\` 작성, 구현 단계와 저장소 초기 구성을 수행할 때는 \`rimworld-new-mod\` 스킬을 기준 절차로 사용한다.
+새 모드의 아이디어 분석부터 요구사항 정리, `plan.md` 작성, 구현 단계와 저장소 초기 구성을 수행할 때는 `rimworld-new-mod` 스킬을 기준 절차로 사용한다.
 
-- 계획서 템플릿: [\`.agents/templates/plan.md\`](../../templates/plan.md)
-- 새 모드 저장소 루트 산출물: \`plan.md\`
-- 계획서 작성·조사·진행 상태 관리: \`rimworld-new-mod\`
-- C# 구현과 게임 API 검증: 이 \`rimworld-development\` 스킬
+- 계획서 템플릿: [`.agents/templates/plan.md`](../../templates/plan.md)
+- 새 모드 저장소 루트 산출물: `plan.md`
+- 계획서 작성·조사·진행 상태 관리: `rimworld-new-mod`
+- C# 구현과 게임 API 검증: 이 `rimworld-development` 스킬
 - 빌드, UI, 문서, 로깅, 릴리스: 각 작업별 스킬
 
 기존 모드를 수정하는 일반 작업에 새 모드 계획 절차를 강제로 적용하지 않는다. 기존 저장소에 plan.md가 없거나 현재 코드와 불일치해 계획 정리가 실제로 필요한 경우에만 생성·갱신한다.

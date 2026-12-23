@@ -66,25 +66,25 @@ AI 환경이 스킬을 자동 탐색·로드하지 못하면 .agents/skills/ 아
 
 ## 새 모드 기획 및 착수
 
-새 모드를 시작할 때는 세부 구현에 앞서 요구사항·기술 조사·UI·내부 구조·호환성·구현 순서·테스트 계획을 루트 \`plan.md\`에 정리한다.
+새 모드를 시작할 때는 세부 구현에 앞서 요구사항·기술 조사·UI·내부 구조·호환성·구현 순서·테스트 계획을 루트 `plan.md`에 정리한다.
 
-- 재사용 계획서 양식: [\`.agents/templates/plan.md\`](.agents/templates/plan.md)
-- 새 모드 시작부터 계획 수립·저장소 구성·구현 추적까지의 절차: [\`rimworld-new-mod\` 스킬](.agents/skills/rimworld-new-mod/SKILL.md)
-- 새 모드 저장소에는 템플릿을 복사해 루트 \`plan.md\`로 배치한다. RimWorldModBase에는 공통 템플릿만 보관한다.
+- 재사용 계획서 양식: [`.agents/templates/plan.md`](.agents/templates/plan.md)
+- 새 모드 시작부터 계획 수립·저장소 구성·구현 추적까지의 절차: [`rimworld-new-mod` 스킬](.agents/skills/rimworld-new-mod/SKILL.md)
+- 새 모드 저장소에는 템플릿을 복사해 루트 `plan.md`로 배치한다. RimWorldModBase에는 공통 템플릿만 보관한다.
 - 요구사항 ID, 작업 ID, 테스트 ID를 연결하고 실제 진행에 따라 상태를 갱신한다. 조사하지 않은 API와 미구현 기능을 완료된 사실처럼 기록하지 않는다.
 - 기존 저장소를 이어서 개발하는 경우에도 계획서가 없거나 오래되었다면 현재 코드와 사용자 확정 사항을 조사한 뒤 계획을 작성·갱신한다.
 
-신규 모드 기획은 \`rimworld-new-mod\`와 \`rimworld-development\`를 함께 읽는다. UI, 빌드, 문서, 로깅, 릴리스 작업은 각각 해당 스킬을 추가로 읽는다.
+신규 모드 기획은 `rimworld-new-mod`와 `rimworld-development`를 함께 읽는다. UI, 빌드, 문서, 로깅, 릴리스 작업은 각각 해당 스킬을 추가로 읽는다.
 
 ---
 
 ## 로깅 표준
 
-템플릿의 \`Source/MyLog.cs\`는 다른 모드에 복사해 사용하는 공통 로그 래퍼 예제다. 모드명·호출 위치·색상 제어, Debug 설정 연결, 예외 출력 및 RimLogging 호환성을 포함한다.
+템플릿의 `Source/MyLog.cs`는 다른 모드에 복사해 사용하는 공통 로그 래퍼 예제다. 모드명·호출 위치·색상 제어, Debug 설정 연결, 예외 출력 및 RimLogging 호환성을 포함한다.
 
-로깅 표준을 새로 적용하거나 기존 로거를 변경할 때는 [rimworld-logging 스킬](.agents/skills/rimworld-logging/SKILL.md)을 읽는다. 이 스킬에 메서드별 기본 표시, 호출별 \`LogDisplay\` 조합, 성능 주의사항, 호환성 및 적용 체크리스트를 관리한다.
+로깅 표준을 새로 적용하거나 기존 로거를 변경할 때는 [rimworld-logging 스킬](.agents/skills/rimworld-logging/SKILL.md)을 읽는다. 이 스킬에 메서드별 기본 표시, 호출별 `LogDisplay` 조합, 성능 주의사항, 호환성 및 적용 체크리스트를 관리한다.
 
-기본 구현은 \`Verse.Log\`를 사용하므로 RimLogging을 필수 의존성으로 추가하지 않는다. 지원 캡처 백엔드가 활성화된 RimLogging 환경에서는 자동 캡처 및 모드별 분류를 활용할 수 있다.
+기본 구현은 `Verse.Log`를 사용하므로 RimLogging을 필수 의존성으로 추가하지 않는다. 지원 캡처 백엔드가 활성화된 RimLogging 환경에서는 자동 캡처 및 모드별 분류를 활용할 수 있다.
 
 ~~~csharp
 MyLog.Debug("상세 진단 정보");
