@@ -45,12 +45,9 @@
 
 ### 템플릿 공통 구현: 로깅
 
-- Source/MyLog.cs는 새 모드에 복사해 사용할 수 있는 공통 로그 래퍼 예제다.
-- LogDisplay 플래그로 모드명, 실제 호출 클래스·메서드·줄 번호, 색상 표시를 조합하거나 개별 호출에서 재정의한다.
-- Debug 출력은 DebugEnabledProvider를 통해 현재 모드 설정에 연결한다.
-- Warning/Error는 기본적으로 호출 위치를 포함하고, 일반 Message/Success/Start/End는 간결한 형식을 사용한다.
-- 기존 SUCC/FAIL/ST/ED 별칭은 호환성을 위해 유지한다. 신규 코드는 명시적 메서드명을 사용한다.
-- 출력 백엔드는 Verse.Log를 유지하며 RimLogging을 필수 의존성으로 추가하지 않는다. 상세 사용법과 기본 표시 표는 공통 README.MD의 '공통 로깅 표준' 항목을 참고한다.
+- 공통 예제는 \`Source/MyLog.cs\`다. 새 모드에 적용할 때는 모드의 실제 어셈블리에 소스를 포함한다.
+- 로깅 코드를 추가·포팅·수정하거나 RimLogging 호환성을 다룰 때는 [.agents/skills/rimworld-logging/SKILL.md](.agents/skills/rimworld-logging/SKILL.md)를 읽는다.
+- 이 프로젝트 가이드에는 공통 API 설명을 복사하지 않는다. 최신 표시 정책, 성능 주의사항 및 적용 절차는 해당 스킬을 단일 기준으로 관리한다.
 
 ## 4. 기능 및 내부 동작 설명
 
