@@ -1,25 +1,18 @@
-﻿using HarmonyLib;
-using System;
-using System.Collections.Generic;
-using System.Linq;
-using System.Reflection;
-using System.Text;
-using System.Threading.Tasks;
 using Verse;
 
 namespace Lilly.MyMod
 {
-    // 주의 - ModUI 보다 나중에 실행됨
+    // Runs after ModUI has loaded the mod settings.
     [StaticConstructorOnStartup]
     public class Startup
     {
         static Startup()
         {
-            MyLog.Message($"ST");
+            MyLog.Start("Mod startup");
 
             Patch.OnPatch();
 
-            MyLog.Message($"ED");
+            MyLog.End("Mod startup");
         }
     }
 }

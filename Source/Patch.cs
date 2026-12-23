@@ -1,11 +1,5 @@
-﻿using HarmonyLib;
-using RimWorld;
+using HarmonyLib;
 using System;
-using System.Collections.Generic;
-using System.Linq;
-using System.Reflection;
-using System.Text;
-using System.Threading.Tasks;
 using Verse;
 
 namespace Lilly.MyMod
@@ -21,28 +15,32 @@ namespace Lilly.MyMod
             {
                 Unpatch();
             }
+
             if (harmony != null || !Settings.onPatch) return;
+
             harmony = new HarmonyX(harmonyId);
+            MyLog.Start("Harmony patching");
+
             try
             {
                 harmony.PatchAll();
-                MyLog.Message($"Patch <color=#00FF00FF>Succ</color>");
+                MyLog.Success("Harmony patches applied");
             }
-            catch (System.Exception e)
+            catch (Exception e)
             {
-                MyLog.Error($"Patch Fail");
-                MyLog.Error(e.ToString());
-                MyLog.Error($"Patch Fail");
+                MyLog.Failure("Harmony patching failed");
+                MyLog.Error(e);
             }
-            
         }
 
         public static void Unpatch()
         {
-            MyLog.Message($"UnPatch");
             if (harmony == null) return;
+
+            MyLog.Debug("Removing Harmony patches");
             harmony.UnpatchSelf();
             harmony = null;
+            MyLog.Success("Harmony patches removed");
         }
 
         //[HarmonyPatch(typeof(CompGravshipThruster), "IsBlocked")]

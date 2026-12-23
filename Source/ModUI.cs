@@ -1,32 +1,28 @@
-﻿using System;
-using System.Collections.Generic;
-using System.Linq;
-using System.Runtime;
-using System.Text;
-using System.Threading.Tasks;
-using UnityEngine;
 using Verse;
+using UnityEngine;
 
 namespace Lilly.MyMod
 {
-
     public class ModUI : Mod
     {
         public static ModUI self;
         public static Settings settings;
 
+        private Vector2 scrollPosition;
+        private string tmp;
+
         public ModUI(ModContentPack content) : base(content)
         {
             self = this;
-            MyLog.Message($"ST");
 
-            settings = GetSettings<Settings>();// StaticConstructorOnStartup 보다 먼저 실행됨         
+            // Connect Debug output to the current mod setting.
+            // The provider reads the value on every Debug call.
+            MyLog.DebugEnabledProvider = () => Settings.onDebug;
 
-            MyLog.Message($"ED");
+            MyLog.Start("Mod settings initialization");
+            settings = GetSettings<Settings>();
+            MyLog.End("Mod settings initialization");
         }
-
-        Vector2 scrollPosition;
-        string tmp;
 
         public override void DoSettingsWindowContents(Rect inRect)
         {
@@ -44,9 +40,9 @@ namespace Lilly.MyMod
 
             // ---------
 
-            listing.CheckboxLabeled($"Debug", ref Settings.onDebug);
-            listing.CheckboxLabeled($"on Patch", ref Settings.onPatch);
-            //TextFieldNumeric.<int>(listing, ref Settings.);
+            listing.CheckboxLabeled("Debug", ref Settings.onDebug);
+            listing.CheckboxLabeled("on Patch", ref Settings.onPatch);
+            //TextFieldNumeric<int>(listing, ref Settings.);
 
             // ---------
 
@@ -62,7 +58,11 @@ namespace Lilly.MyMod
             return "모드".Translate();
         }
 
-        public void TextFieldNumeric<T>(Listing_Standard listing, ref T num, string label = "", string tipSignal = "") where T : struct
+        public void TextFieldNumeric<T>(
+            Listing_Standard listing,
+            ref T num,
+            string label = "",
+            string tipSignal = "") where T : struct
         {
             listing.Label(label.Translate(), tipSignal: tipSignal.Translate());
             tmp = num.ToString();

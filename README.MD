@@ -64,6 +64,83 @@ AI 환경이 스킬을 자동 탐색·로드하지 못하면 .agents/skills/ 아
 - 요청하지 않은 기능, 의존성, 파일 삭제 및 대규모 구조 변경을 임의로 추가하지 않는다.
 - 코드 변경과 함께 영향을 받는 XML, 번역, About, 문서 및 빌드 설정을 확인한다.
 
+## 공통 로깅 표준 (Source/MyLog.cs)
+
+템플릿의 Source/MyLog.cs를 모드의 기본 로그 래퍼 예제로 사용한다. 새 모드에서도 이 파일을 복사해 모드 어셈블리에 포함하고, 모드별 Settings와 연결할 부분만 조정한다.
+
+### 기본 로그 메서드
+
+~~~csharp
+MyLog.Debug("상세 진단 정보");
+MyLog.Message("일반 진행 정보");
+MyLog.Warning("복구 가능한 문제");
+MyLog.Error("처리가 중단된 오류");
+MyLog.Error(exception); // 예외 메시지와 전체 스택 추적
+MyLog.Success("작업 완료");
+MyLog.Failure("작업 실패");
+MyLog.Start("초기화 시작");
+MyLog.End("초기화 종료");
+~~~
+
+기존 호출과의 호환성을 위해 SUCC(), FAIL(), ST(), ED()도 유지한다. 신규 코드는 의미가 명확한 Success, Failure, Start, End를 사용한다.
+
+### 표시 형식 제어
+
+LogDisplay의 항목은 독립적으로 조합할 수 있다.
+
+| 옵션 | 표시 내용 |
+|---|---|
+| None | 접두 정보와 색상 없이 메시지만 표시 |
+| ModName | 모드 어셈블리 이름 |
+| SourceLocation | 실제 호출 클래스, 메서드 및 줄 번호 |
+| Colors | 모드명·호출 위치·메시지에 색상 적용 |
+| All | 위 세 옵션 모두 |
+
+메서드별 기본값은 다음과 같다.
+
+| 로그 종류 | 모드명 | 호출 위치 | 색상 |
+|---|---:|---:|---:|
+| Debug | 예 | 예 | 예 |
+| Message | 예 | 아니요 | 예 |
+| Warning | 예 | 예 | 예 |
+| Error | 예 | 예 | 예 |
+| Success | 예 | 아니요 | 예 |
+| Failure | 예 | 예 | 예 |
+| Start / End | 예 | 아니요 | 예 |
+
+기본값은 MyLog.DebugDisplay, MessageDisplay, WarningDisplay, ErrorDisplay, SuccessDisplay, FailureDisplay, StartEndDisplay 속성으로 모드 전체에서 변경할 수 있다. 특정 호출만 변경하려면 display 인자를 사용한다.
+
+~~~csharp
+// 호출 위치와 모드명만 표시하고 색상은 사용하지 않음
+MyLog.Warning(
+    "Def를 찾을 수 없습니다.",
+    display: LogDisplay.ModName | LogDisplay.SourceLocation
+);
+
+// 메시지만 출력
+MyLog.Message("간단한 메시지", display: LogDisplay.None);
+
+// 모드명, 호출 위치, 색상을 모두 표시
+MyLog.Debug("캐시 갱신", display: LogDisplay.All);
+
+// 기존 color 인자로 메시지 색상 지정 (Colors 옵션이 켜진 경우)
+MyLog.Message("준비 완료", color: "1ABC9CFF");
+~~~
+
+print: false는 해당 호출만 출력하지 않는다. Debug는 기본적으로 활성화되며, DebugEnabledProvider를 연결하면 모드 설정을 실시간으로 읽을 수 있다.
+
+~~~csharp
+MyLog.DebugEnabledProvider = () => Settings.onDebug;
+~~~
+
+### RimLogging 호환성
+
+기본 출력은 항상 Verse.Log.Message/Warning/Error를 사용한다. 따라서 RimLogging을 필수 의존성으로 추가하지 않는다. RimLogging과 지원되는 캡처 백엔드가 활성화된 환경에서는 프레임워크가 호출 어셈블리를 기준으로 로그를 캡처하고 모드 채널로 분류한다. RimLogging이 없을 때도 바닐라 로그를 그대로 사용한다.
+
+RimLogging API를 별도로 호출해 같은 메시지를 중복 출력하지 않는다. 자세한 캡처 동작은 [RimLogging 문서](https://github.com/RimWorks/rimworld-logging-framework)를 참고한다.
+
+---
+
 ## 2. 작업별 스킬 목록
 
 현재 작업에 해당하는 SKILL.md 전체를 읽는다. AI 환경이 자동 로드하지 않으면 링크된 파일을 직접 연다.
