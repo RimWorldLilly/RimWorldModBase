@@ -1,3 +1,7 @@
+v1.2.86
+- [카탈로그] Lilly-Clothes의 Apparel Def 프리셋·원본 스냅샷 복원·Def 직접 적용·커스텀 ApparelLayer 등록 구현을 재사용 코드 항목으로 추가
+- [버전] master 누적 커밋 수 86에 맞춰 PATCH 갱신
+
 v1.2.85
 - [문서/Def 렌더링] Stuff 재료 요구와 결과물 색상 전달을 분리하도록 recipeMaker.useIngredientsForColor의 RimWorld 1.7 동작 및 설정 기준 추가
 - [문서/컴포넌트] CompColorable을 수동 색상 변경 기능으로 구분하고, 선택적 제거 시 다른 상속 컴포넌트를 보존하는 스냅샷·필터링 규칙 추가
