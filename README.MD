@@ -68,6 +68,39 @@ AI 환경이 스킬을 자동 탐색·로드하지 못하면 .agents/skills/ 아
 - 코드 변경과 함께 영향을 받는 XML, 번역, About, 문서 및 빌드 설정을 확인한다.
 
 
+### About 저작권 및 라이선스 표시 (필수)
+
+모든 모드의 About/About.xml 설명에는 모드의 적용 라이선스와 저작권 정보를 반드시 표시한다. 원작을 포크·수정·이식·계승한 모드는 **원작자의 라이선스와 저작권 고지를 About에 반드시 별도로 명시**한다. author 메타데이터나 README의 크레딧만으로 About 표기를 대체하지 않는다.
+
+- 현재 프로젝트에 적용되는 정확한 라이선스명을 표시한다(예: MIT License).
+- 기반이 된 원작이 있으면 원작자/저작권자의 이름과 원본 저작권 문구를 원문 그대로 표시한다. 원작자의 이름을 임의로 축약하거나 현재 유지보수자의 이름으로 대체하지 않는다.
+- 포크·수정·이식·유지보수를 수행한 경우 수정자 및 현재 유지보수자의 저작권 표기를 별도로 표시한다. 원작자와 수정자를 하나의 저작권자로 합치지 않는다.
+- 실제 LICENSE 또는 NOTICE 파일을 확인하고, About에 라이선스명·저작권자·수정/유지보수자·해당 파일의 GitHub blob 링크를 한국어와 영어로 각각 기재한다.
+- 코드, 텍스처, 번역, 문서 등 구성 요소마다 라이선스가 다르면 각 저작권자와 라이선스를 구분해 모두 표시하고 해당 고지 및 라이선스 전문을 보존한다.
+- 원작의 LICENSE, NOTICE, 저작권 헤더 및 필수 고지를 그대로 보존한다. 원작 고지를 제거·교체하거나 Lilly의 고지만 남기지 않는다.
+- 공개 저장소에 있다는 사실만으로 재사용·수정·재배포 권한이나 라이선스를 추정하지 않는다. 실제 라이선스 파일과 적용 범위를 확인한다.
+- 라이선스 파일이 없거나 문구가 불명확하거나 파생·재배포 권한을 확인할 수 없으면 MIT 등으로 임의 표기하지 않는다. 작업을 멈추고 미확인 사실과 필요한 권리 확인을 보고한다.
+- 원작이 없는 프로젝트도 자체 저작권자와 실제 선택·적용된 라이선스를 About에 표시한다. LICENSE 파일이 없는 경우에는 라이선스가 확인된 것처럼 표시하지 말고, 미지정 상태를 정확히 밝힌다.
+- 라이선스·저작권 표기는 About description의 UTF-8 8,000바이트 제한에 포함한다. 한국어와 영어 표기 모두 포함한다.
+
+권장 표기 예시(실제 저장소의 LICENSE 내용과 저작권 연도·이름을 확인한 뒤 사용):
+
+~~~text
+[저작권 및 라이선스]
+원작자: Original Author
+원작 라이선스: MIT License
+원작 저작권: Copyright (c) YYYY Original Author
+수정 및 유지보수: Copyright (c) YYYY Maintainer
+라이선스 전문: https://github.com/OWNER/REPO/blob/BRANCH/LICENSE
+
+[Copyright & License]
+Original author: Original Author
+Original license: MIT License
+Original copyright: Copyright (c) YYYY Original Author
+Modifications and maintenance: Copyright (c) YYYY Maintainer
+Full license text: https://github.com/OWNER/REPO/blob/BRANCH/LICENSE
+~~~
+
 ## Bills 제작 작업대와 WorkType 연결 (필수)
 
 `Building_WorkTable` 기반의 Bills 작업대를 추가할 때는 **작업대 UI, 레시피 허용 목록, 폰의 자동 작업 유형 연결을 서로 다른 연결 단계로 확인**한다. 하나만 설정하면 Bills 탭이나 레시피가 보여도 폰이 자동으로 작업하지 않을 수 있다.

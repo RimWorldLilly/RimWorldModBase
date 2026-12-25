@@ -35,6 +35,37 @@ English: https://github.com/OWNER/REPO/blob/BRANCH/README.en.md</description>
 
 수정 후 description 태그 내부 텍스트만 UTF-8 바이트로 계산해 8,000바이트 이하인지 검증한다. 초과하면 중복·군더더기를 줄이되 기술 설명을 About으로 옮기지 않는다.
 
+## About 원작자·저작권·라이선스 표시 규칙 (필수)
+
+모든 모드의 About description에는 현재 적용되는 라이선스와 저작권 정보를 반드시 포함한다. 원작 코드·리소스·번역·문서 등을 포크, 수정, 이식 또는 계승한 프로젝트는 원작자의 라이선스와 저작권 고지를 About에 반드시 명시한다. author 메타데이터, README 크레딧 또는 저장소의 LICENSE 파일만으로 About 표기를 대신하지 않는다.
+
+- 원작 저장소와 실제 계승 파일의 LICENSE, NOTICE, 저작권 헤더를 읽고 정확한 라이선스와 저작권자를 확인한다.
+- About에는 라이선스명, 원작자/원저작권자, 원본 저작권 문구, 수정·이식·유지보수자의 별도 저작권 문구, 해당 저장소의 실제 LICENSE/NOTICE 파일 링크를 넣는다.
+- 원작자의 저작권 문구를 보존하고 원문 그대로 표시한다. Lilly 또는 현재 유지보수자의 저작권 표기로 원작자의 표기를 덮어쓰지 않는다.
+- 구성 요소마다 라이선스가 다른 경우 각 구성 요소의 권리자와 라이선스를 구분해 기재하고, 원본 라이선스 전문과 필수 고지를 모두 보존한다.
+- 원작이 없는 프로젝트도 프로젝트의 실제 저작권자와 적용 라이선스를 About에 표시한다. LICENSE 파일이나 적용 라이선스가 확인되지 않으면 임의의 라이선스를 만들어 기재하지 말고, 미지정/미확인 상태임을 명확히 표시하며 필요한 권리 확인을 보고한다.
+- 공개 저장소, Workshop 업로드, 다른 모드의 사용 사례만으로 라이선스나 파생·재배포 권한을 추정하지 않는다. 사용 권한을 확인할 수 없는 경우 배포 가능한 것으로 간주하지 않는다.
+- 저작권 및 라이선스 정보는 한국어와 영어를 모두 제공한다. 실제 GitHub 파일 경로를 확인하고 blob/BRANCH/... 링크를 작성한다.
+- 라이선스 정보도 About description의 UTF-8 8,000바이트 제한에 포함해 계산한다. 설명 분량 때문에 법적 고지나 원작자 표기를 생략하지 않는다.
+
+권장 표기 형식(실제 LICENSE를 확인한 경우에만 정확한 정보로 채운다):
+
+~~~text
+[저작권 및 라이선스]
+원작자: Original Author
+원작 라이선스: MIT License
+원작 저작권: Copyright (c) YYYY Original Author
+수정 및 유지보수: Copyright (c) YYYY Maintainer
+라이선스 전문: https://github.com/OWNER/REPO/blob/BRANCH/LICENSE
+
+[Copyright & License]
+Original author: Original Author
+Original license: MIT License
+Original copyright: Copyright (c) YYYY Original Author
+Modifications and maintenance: Copyright (c) YYYY Maintainer
+Full license text: https://github.com/OWNER/REPO/blob/BRANCH/LICENSE
+~~~
+
 ## 메인 README와 다국어 상세 문서
 
 일반적인 저장소 구조:
@@ -95,6 +126,9 @@ README.ja.md                 # 선택적 추가 언어
 
 ## 완료 확인
 
+- [ ] About에 현재 적용되는 라이선스와 저작권 정보를 한국어·영어로 표시했다.
+- [ ] 포크·파생 모드는 원작자/원저작권자, 원본 라이선스, 원본 저작권 문구, 수정·유지보수자의 별도 저작권 및 LICENSE/NOTICE 링크를 About에 표시했다.
+- [ ] 원본 LICENSE/NOTICE 및 저작권 고지를 보존했고, 라이선스를 추측하지 않았다.
 - [ ] About description은 한국어·영어 개념 설명만 포함한다.
 - [ ] description 내부 텍스트가 UTF-8 8,000바이트 이하이다.
 - [ ] 기본 브랜치와 모든 README 파일 경로를 실제 확인했다.
