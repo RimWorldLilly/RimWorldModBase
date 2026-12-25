@@ -60,10 +60,13 @@ description: Read when designing or modifying RimWorld mod settings windows, in-
 
 - 비슷한 화면에서 검색, 선택, 저장, 적용, 취소 등의 위치와 동작을 일관되게 한다.
 - 같은 조작 패턴을 따르되 각 화면의 기능에 맞지 않는 억지 통일은 피한다.
-- RimWorld Options > Mod Settings 목록에 새 모드 옵션 항목을 추가할 때 모드 이름 앞에 표시하는 아이콘은 템플릿의 Textures/Lilly_64.png를 사용한다.
-- 아이콘 파일은 작업 대상 모드의 Textures/Lilly_64.png에 포함하고 모드 로컬 텍스처 경로로 참조한다. GitHub URL을 런타임에서 직접 읽거나 베이스 저장소에 런타임 의존성을 추가하지 않는다.
-- 동일 이미지가 이미 있으면 중복 복사하지 않는다. 임의의 다른 아이콘으로 대체하지 않는다.
-- 옵션 항목을 추가하거나 UI 코드를 수정한 후 모드 옵션 목록에서 아이콘이 정상 표시되는지 확인한다.
+- RimWorld Options > Mod Settings 목록에 새 모드 옵션 항목을 추가할 때 모드 이름 앞에 표시하는 아이콘은 템플릿의 `Textures/Lilly_64.png` 파일을 사용한다.
+- 아이콘 PNG는 작업 대상 모드의 실제 `Textures/Lilly_64.png`에 포함한다. 동일 이미지가 이미 있으면 중복 복사하지 않고, 임의의 다른 아이콘으로 대체하지 않는다.
+- **중요: About.xml의 `<modIconPath>`에는 실제 파일 경로가 아니라 텍스처 리소스 키를 입력한다.** 이 파일을 사용할 때 올바른 값은 `Lilly_64`다. `Textures/Lilly_64.png`, `Textures/Lilly_64`, `Lilly_64.png`는 잘못된 값이다.
+- 이유: RimWorld 1.7의 `ModContentHolder<Texture2D>`는 텍스처 등록 시 `Textures/` 접두사와 파일 확장자를 제거해 키를 만든다. `ModMetaData.Icon`은 해당 키를 `ContentFinder<Texture2D>.Get(ModIconPath)`로 조회하므로 파일 경로를 그대로 전달하면 일치하지 않는다.
+- 일반 원칙: 디스크상의 파일 경로, `ContentFinder<T>` 리소스 키, `Resources.Load` 경로를 서로 같은 문자열이라고 가정하지 않는다. 사용하는 API와 RimWorld 1.7의 실제 로더 구현을 확인한다.
+- GitHub URL을 런타임에서 직접 읽거나 베이스 저장소에 런타임 의존성을 추가하지 않는다.
+- 옵션 항목을 추가하거나 UI 코드를 수정한 후 모드 목록 및 Options > Mod Settings에서 아이콘이 정상 표시되는지 확인한다.
 
 ## 화면 검증
 
@@ -92,4 +95,6 @@ description: Read when designing or modifying RimWorld mod settings windows, in-
 - [ ] 탭·필터 변경 시 작업 상태가 합리적으로 유지된다.
 - [ ] 선택 효과가 글자나 컨트롤 크기를 변경해 레이아웃을 흔들지 않는다.
 - [ ] 대량 목록 갱신과 미리보기 성능을 고려했다.
+- [ ] About.xml의 `modIconPath`에 파일 경로·`Textures/` 접두사·`.png` 확장자가 아닌 리소스 키(예: `Lilly_64`)를 입력했다.
+- [ ] 실제 텍스처 파일이 유효한 모드 로드 폴더의 `Textures/` 아래에 있고, 모드 목록과 Mod Settings 화면에서 아이콘을 확인했다.
 - [ ] 모드 옵션 아이콘 및 작은 창·긴 목록 조건을 실제 화면에서 확인했다.

@@ -67,6 +67,30 @@ AI 환경이 스킬을 자동 탐색·로드하지 못하면 .agents/skills/ 아
 - 요청하지 않은 기능, 의존성, 파일 삭제 및 대규모 구조 변경을 임의로 추가하지 않는다.
 - 코드 변경과 함께 영향을 받는 XML, 번역, About, 문서 및 빌드 설정을 확인한다.
 
+## RimWorld 텍스처 리소스와 About 모드 아이콘 경로
+
+RimWorld 1.7에서 텍스처 파일의 실제 경로와 `About/About.xml`의 `modIconPath` 값은 서로 다른 형식이다. 두 값을 혼동하지 않는다.
+
+- 실제 아이콘 파일은 모드의 `Textures/Lilly_64.png`에 둔다.
+- `<modIconPath>`에는 파일 시스템 경로가 아니라 `ContentFinder<Texture2D>`가 조회하는 텍스처 리소스 키를 넣는다. 이 파일의 올바른 값은 `Lilly_64`이다.
+- 다음 값은 사용하지 않는다: `Textures/Lilly_64.png`, `Textures/Lilly_64`, `Lilly_64.png`.
+- RimWorld 1.7의 모드 텍스처 등록은 리소스 키에서 `Textures/` 접두사와 파일 확장자를 제거한다. `ModMetaData.Icon`은 `ContentFinder<Texture2D>.Get(modIconPath)`를 호출하므로 경로와 확장자를 붙이면 등록된 키와 일치하지 않아 아이콘 로딩 오류가 발생할 수 있다.
+- 실제 PNG가 게임에서 로드하는 모드 폴더 또는 유효한 버전별 로드 폴더 안에 포함되어 있는지도 확인한다. 파일이 저장소에 존재한다는 사실만으로 설치본 포함까지 보장되지는 않는다.
+
+정상 예시:
+
+```text
+Textures/Lilly_64.png
+```
+
+```xml
+<modIconPath>Lilly_64</modIconPath>
+```
+
+작업 완료 전 실제 1.7 텍스처 로딩 키와 `About.xml` 값을 대조하고, 게임의 모드 목록 및 Options > Mod Settings에서 아이콘이 표시되는지 확인한다.
+
+---
+
 ## 새 모드 기획 및 착수
 
 새 모드를 시작할 때는 세부 구현에 앞서 요구사항·기술 조사·UI·내부 구조·호환성·구현 순서·테스트 계획을 루트 `plan.md`에 정리한다.
