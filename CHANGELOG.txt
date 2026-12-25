@@ -1,3 +1,7 @@
+v1.2.88
+- [카탈로그] Lilly-Clothes의 전체 레시피 등록 후 로드된 지도에 존재하는 재봉 작업대마다 누락 Bill을 추가하고, 새 Bill에 TargetCount / RepeatCount / Forever 정책을 적용하는 구현을 재사용 코드 항목에 반영
+- [버전] master 누적 커밋 수 88에 맞춰 PATCH 갱신
+
 v1.2.87
 - [라이선스] Base 자체 저작물의 기본 라이선스를 GNU GPL v3.0 only (GPL-3.0-only)로 지정하고 정식 LICENSE 전문 추가
 - [문서/라이선스] 다른 모드에서 가져온 코드·콘텐츠와 RimWorld/타사 자료를 자동 재라이선스하지 않도록 예외 및 출처 확인 규칙 명문화
