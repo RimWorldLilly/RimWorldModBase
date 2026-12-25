@@ -57,16 +57,17 @@ description: Read when creating, modifying, or analyzing RimWorld 1.7 C# mods, p
 - 프로젝트별로 반드시 지켜야 하는 동작은 프로젝트의 AI_WORK_GUIDE.md에서 확인한다.
 
 
-## 의류 텍스처 색상 및 셰이더 설정
+## Stuff 재료 색상 및 의류 텍스처 색상
 
-완성된 색상이 포함된 의상·헤드웨어 텍스처에서 원치 않는 Stuff/아이템 색조가 나타나면 개별 PNG만 수정하지 말고 공통 ThingDef의 색상 생성·그래픽 설정을 먼저 확인한다.
+완성형 의상·헤드웨어 텍스처에서 Stuff 색상이 원치 않게 적용되면 먼저 제작 레시피의 색상 전달 설정과 ThingDef의 색상 컴포넌트를 구분해 확인한다.
 
-- CompColorable이 사용되는지와 공통 부모의 comps 상속을 확인한다. 필요한 경우 공통 부모에 추가하되, Inherit="False"로 기존 품질·금지·스타일 컴포넌트를 제거하지 않도록 한다.
-- 재료 색상에 의한 자동 착색이 의도되지 않는 모드라면 ColorGenerator_Options의 단일 옵션을 RGBA(1,1,1,1)로 설정해 중립 색상을 사용한다.
-- graphicData에 텍스처 방향 구조와 일치하는 graphicClass 및 실제 알파 경계에 맞는 shaderType을 명시하고, 완성형 텍스처는 color=(1,1,1,1)으로 유지한다.
-- 여러 의류 Def가 같은 정책을 사용하면 공통 부모에서 관리하고, 개별 아이템의 재정의는 의도된 색상 효과에 한정한다.
-- 바닥 드로잉과 착용 그래픽, 서로 다른 Stuff 재료, 다른 조명에서 검증한다. Beauty는 바닥 환경 미관 값이지 그래픽 색상 설정이 아니다.
-- RimWorld 1.7에서 존재하지 않는 ThingDef.followStuffColor 같은 필드를 추측해 추가하지 않는다. 원본 Def와 실제 1.7 필드를 확인한다.
+- RimWorld 1.7의 `RecipeMakerProperties.useIngredientsForColor`는 기본값이 `true`이고 `RecipeDefGenerator`가 이 값을 자동 생성 `RecipeDef.useIngredientsForColor`에 복사한다. Stuff 재료는 필요하지만 재료 색상이 완성형 텍스처에 덮이지 않아야 하면 공통 ThingDef의 `recipeMaker.useIngredientsForColor=false`를 지정한다.
+- 이 플래그는 재료 색상 전달만 제어한다. Stuff 요구량, `stuffCategories`, 재료 선택 필터, Stuff 고유의 스탯 및 게임 효과를 제거하지 않는다. RecipeDef를 런타임에 재생성·갱신하는 경우 `RecipeDef.useIngredientsForColor`도 Maker 값과 동기화한다.
+- `CompColorable`은 Stuff 색상 전달을 제어하는 기능이 아니라 아이템의 수동 색상 변경을 지원하는 컴포넌트다. 수동 색상 변경이 필요하지 않은 완성형 텍스처 의류라면 Def에서 제거할 수 있고, 색상 변경이 필요한 경우 유지한다.
+- 컴포넌트 제거 시 `comps Inherit="False"`로 전체 상속 목록을 비우지 않는다. 원본 `ThingDef.comps` 목록을 보존하고 `CompColorable`만 선택적으로 제거한다. 런타임 옵션으로 적용한다면 원본 목록을 스냅샷으로 보관하고 재적용 시 복원한 다음 필터링해 다른 컴포넌트 손실을 방지한다.
+- `ColorGenerator_Options`를 사용하는 아이템에서 완성형 텍스처의 추가 틴트를 막으려면 단일 색상을 RGBA(1,1,1,1)로 설정한다. `graphicData.color`도 흰색으로 지정하고, 텍스처 구조에 맞는 `graphicClass` 및 `shaderType`을 확인한다. 중립 색상 생성기만으로 Stuff 색상 전달이 차단된다고 가정하지 않는다.
+- 바닥 드로잉과 착용 그래픽, 여러 Stuff 재료, 다른 조명에서 검증한다. `Beauty`는 바닥 환경 미관이며 렌더링 색상 설정과 별개다.
+- `followStuffColor` 등 RimWorld 1.7에 존재가 확인되지 않은 필드를 추측해 추가하지 않는다. Core의 `RecipeMakerProperties`, `RecipeDefGenerator`, 참조 DLL을 확인한다.
 
 ## Bills 작업대 및 작업 유형 연결
 

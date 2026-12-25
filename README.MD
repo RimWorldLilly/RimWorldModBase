@@ -160,33 +160,49 @@ Textures/Lilly_64.png
 
 ---
 
-## 의류 Def의 색상 생성과 그래픽 셰이더 (필수 확인)
+## Stuff 재료 색상 전달과 의류 그래픽 색상 (필수 확인)
 
-텍스처 PNG에 의상 고유 색상과 명암이 이미 그려져 있고 Stuff 재료 색상이 그래픽에 반영되면 안 되는 외형용 의류·헤드웨어는 공통 Def에서 색상과 셰이더를 명시한다. 이 항목은 모든 의류에 무조건 적용하는 규칙이 아니라, 재료 색조를 의도하지 않은 완성형 텍스처에 적용하는 기준이다.
+완성형 PNG에 의상 고유 색상과 명암이 이미 그려져 있고 Stuff 색상이 결과 그래픽에 반영되면 안 되는 의류·헤드웨어는 **제작 재료 요구와 결과물 색상 전달을 분리**한다. RimWorld 1.7에는 이를 제어하는 레시피 필드와 수동 색상 변경 컴포넌트가 별도로 존재한다.
 
-- **CompColorable 및 컴포넌트 상속:** CompColorable이 필요한 의류는 공통 부모 Def에 추가한다. comps Inherit="False"로 상속 목록 전체를 지우지 말고 필요한 컴포넌트를 보존한다. 상속을 끊어야 한다면 CompQuality, CompForbiddable, CompStyleable 등 부모와 해당 모드에서 필요한 항목을 실제 Def 구조를 확인해 다시 지정한다.
-- **중립 색상 생성:** colorGenerator를 ColorGenerator_Options로 지정하고 단일 선택지를 RGBA(1,1,1,1)로 설정해 아이템 색상 생성값을 흰색으로 고정한다. 예시:
+### 1. Stuff 색상 전달 차단: recipeMaker.useIngredientsForColor
+
+- RimWorld 1.7의 `Verse.RecipeMakerProperties.useIngredientsForColor`는 기본값이 `true`다.
+- `RimWorld.RecipeDefGenerator`는 자동 생성 `RecipeDef`의 `useIngredientsForColor`에 `recipeMaker.useIngredientsForColor` 값을 복사한다.
+- 완성된 색상 텍스처를 유지하려면 공통 ThingDef의 `recipeMaker`에 다음을 지정한다.
 
 ~~~xml
-<colorGenerator Class="ColorGenerator_Options">
-  <options>
-    <li>
-      <weight>10</weight>
-      <only>RGBA(1,1,1,1)</only>
-    </li>
-  </options>
-</colorGenerator>
+<recipeMaker>
+  <useIngredientsForColor>false</useIngredientsForColor>
+  <!-- recipeUsers, workAmount 등 실제 제작 설정 -->
+</recipeMaker>
 ~~~
 
-- **그래픽 색상 및 셰이더:** graphicData에 실제 텍스처 구조에 맞는 graphicClass와 shaderType을 지정하고, 텍스처 자체의 색을 유지할 경우 <color>(1,1,1,1)</color>를 명시한다. 방향별 의상 텍스처는 Graphic_Multi를 사용한다. 불투명/완전 투명 경계의 일반 의상 PNG는 Cutout을 기본 후보로 삼고, 반투명 픽셀이나 복합 알파가 필요한 경우에만 CutoutComplex 등 실제 텍스처에 맞는 셰이더를 검증한다.
-- **공통 부모에서 관리:** 여러 의상 Def가 같은 렌더링 정책을 쓴다면 위 설정을 공통 부모에 한 번 정의한다. 개별 Def에서는 텍스처 경로와 아이템별로 다른 값만 지정하고, 의도적인 염색·Stuff 색상 사용이 있을 때만 색상 생성을 명시적으로 재정의한다.
-- **검증:** 같은 의상을 바닥에 놓았을 때와 폰이 착용했을 때를 모두 확인한다. 서로 다른 Stuff 재료, 지도 조명 및 그래픽 오버레이에서도 원본 색상이 유지되는지 확인한다. 바닥의 환경 미관은 statBases.Beauty로 별도 계산되므로 Beauty 값을 바꿔도 렌더링 색상 문제는 해결되지 않는다.
-- **잘못된 우회 금지:** RimWorld 1.7의 ThingDef에 존재가 확인되지 않은 followStuffColor 같은 필드를 임의로 추가하지 않는다. 실제 XML 필드와 부모 Def의 컴포넌트·그래픽 상속을 먼저 확인한다.
+- 이 설정은 제작에 사용한 Stuff/재료의 색상을 결과 아이템에 전달하지 않도록 한다. **Stuff 요구사항 자체를 끄지 않는다.** `stuffCategories`, `costStuffCount`, 허용 재료 필터 및 Stuff 고유의 내구도·스탯 등 게임 효과는 별도 설정이 유지되는 한 그대로 적용된다.
+- 런타임에서 자동 생성 RecipeDef를 다시 구성하거나 `RecipeDefGenerator.SetIngredients`를 호출하는 모드는 `RecipeDef.useIngredientsForColor`도 Maker 값과 동기화한다. 레시피 재료를 갱신했다고 색상 전달 플래그가 자동으로 다시 동기화된다고 가정하지 않는다.
+- 색상 전달을 의도하는 제작물에는 기본값 `true`를 유지할 수 있다. 모드 전체에 무조건 false를 적용하지 말고 해당 제작물의 텍스처 설계와 의도에 따라 결정한다.
 
-기존 조직 모드의 확인된 참고 구현:
-- [LillyDress 공통 Apparel_Base.xml](https://github.com/RimWorldLilly/LillyDress/blob/main/Defs/Apparel/Apparel_Base.xml): CompColorable 및 흰색 ColorGenerator_Options.
-- [LillyDress 의류 ThingDef 예시](https://github.com/RimWorldLilly/LillyDress/blob/main/Defs/Apparel/Maid/Apparel_Maid_Dresses.xml): Graphic_Multi, Cutout, 흰색 graphicData.color.
-- [RimWorldLilly 재사용 코드 카탈로그](docs/REUSABLE-CODE-CATALOG.md): 원본 파일과 이식 시 주의사항.
+### 2. CompColorable은 별도의 수동 색상 변경 기능
+
+- `CompColorable`은 Stuff 재료 색상 전달을 차단하는 필드가 아니다. 아이템에 수동 색상 변경 기능을 제공하는 컴포넌트다.
+- 의상 텍스처의 원래 색상을 보존해야 하고 수동 염색/색상 변경도 필요하지 않으면 해당 컴포넌트를 Def의 `comps`에서 제거할 수 있다.
+- 수동 색상 변경이 필요한 아이템에서는 `CompColorable`을 유지한다. 프로젝트 옵션으로 제어한다면 옵션 기본값, 저장 키, 기존 세이브 호환 및 기존 아이템에 대한 적용 시점을 명확히 기록한다.
+- 컴포넌트를 제거할 때 `comps Inherit="False"`로 상속된 전체 컴포넌트 목록을 무조건 비우지 않는다. Def의 기존 목록을 보존하고 `CompColorable`만 선택적으로 제거한다. 다른 컴포넌트(품질, 금지, 스타일, 모드 고유 기능 등)가 함께 삭제되지 않도록 한다.
+- 런타임 설정 변경으로 Def의 컴포넌트 목록을 수정하는 경우 원본 목록을 스냅샷으로 보관하고, 설정 재적용 시 원본을 복구한 뒤 해당 컴포넌트만 다시 필터링한다. 설정 적용 시점과 이미 생성된 Thing의 컴포넌트가 즉시 바뀌는지 여부를 구분한다. 저장된 Thing은 세이브 로드 시 현재 Def의 컴포넌트 구성으로 초기화되는 동작을 확인한다.
+
+### 3. 중립 그래픽 틴트와 셰이더
+
+- `ColorGenerator_Options`를 사용할 경우 원본 텍스처에 추가 색조를 곱하지 않도록 단일 선택지를 RGBA(1,1,1,1)로 고정한다. 이는 recipeMaker의 Stuff 색상 전달 제어와 별개다.
+- `graphicData`의 `color`도 원본 텍스처를 유지해야 하는 완성형 그래픽에서는 흰색 `(1,1,1,1)`으로 지정한다.
+- 텍스처 구조에 맞는 `graphicClass`를 사용한다. 네 방향 의상은 일반적으로 `Graphic_Multi`를 사용한다. 불투명/완전 투명 경계의 일반 PNG는 `Cutout`을 후보로 삼고, 반투명 픽셀이나 복합 알파가 필요할 때만 실제 이미지에 맞는 셰이더를 검증한다.
+- 위 공통 정책을 여러 의류 Def가 사용하면 공통 부모에서 관리한다. 개별 Def에서 색상·그래픽·컴포넌트를 중복 정의하거나 의도하지 않게 재정의하지 않는다.
+- 바닥 아이템과 폰 착용 상태, 서로 다른 Stuff 재료, 다른 조명 및 그래픽 오버레이에서 확인한다. `Beauty`는 바닥 환경 미관 값이지 렌더링 색상 제어가 아니다.
+- RimWorld 1.7에 존재가 확인되지 않은 `followStuffColor` 같은 필드를 임의로 추가하지 않는다. 실제 Core Def, `RecipeMakerProperties`, `RecipeDefGenerator` 및 참조 DLL을 확인한다.
+
+### 4. RimWorld 1.7 참조 소스
+
+- [RecipeMakerProperties.cs](https://github.com/RimWorldLilly/RimWorldLib/blob/main/Assembly-CSharp/Verse/RecipeMakerProperties.cs): `useIngredientsForColor` 기본값 확인
+- [RecipeDefGenerator.cs](https://github.com/RimWorldLilly/RimWorldLib/blob/main/Assembly-CSharp/RimWorld/RecipeDefGenerator.cs): Maker 플래그가 자동 생성 RecipeDef로 복사되는 코드 확인
+- [RecipeDef.cs](https://github.com/RimWorldLilly/RimWorldLib/blob/main/Assembly-CSharp/Verse/RecipeDef.cs): 결과 RecipeDef의 플래그 확인
 
 ## 새 모드 기획 및 착수
 
