@@ -1,4 +1,8 @@
 v1.2.89
+- [카탈로그] Lilly-Framework의 대상별 장비 프리셋, 공유 템플릿·백업, Modify/Clone, 레시피 작업대 유틸리티와 선택형 ApparelAppearance API를 중앙 재사용 카탈로그에 추가
+- [버전] master 누적 커밋 수 92개(버전 PATCH 89)에 맞춰 PATCH 갱신
+
+v1.2.89
 - [카탈로그] Lilly-Clothes의 CWT 기반 신규 Bill 추적과 BillStack.AddBill 이후 TargetCount / RepeatCount / Forever 기본 정책 적용 패턴을 재사용 항목에 반영. 기존·복사 Bill은 제외하고, 일괄 레시피 등록 시 Bill을 대량 생성하지 않음
 - [버전] master 누적 커밋 수 89에 맞춰 PATCH 갱신
 
