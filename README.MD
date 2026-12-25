@@ -67,6 +67,42 @@ AI 환경이 스킬을 자동 탐색·로드하지 못하면 .agents/skills/ 아
 - 요청하지 않은 기능, 의존성, 파일 삭제 및 대규모 구조 변경을 임의로 추가하지 않는다.
 - 코드 변경과 함께 영향을 받는 XML, 번역, About, 문서 및 빌드 설정을 확인한다.
 
+
+## Bills 제작 작업대와 WorkType 연결 (필수)
+
+`Building_WorkTable` 기반의 Bills 작업대를 추가할 때는 **작업대 UI, 레시피 허용 목록, 폰의 자동 작업 유형 연결을 서로 다른 연결 단계로 확인**한다. 하나만 설정하면 Bills 탭이나 레시피가 보여도 폰이 자동으로 작업하지 않을 수 있다.
+
+1. **작업대와 Bills UI**: `ThingDef`의 실제 상속 구조를 확인한다. 일반적인 Bills 작업대는 `Building_WorkTable` 기반 클래스, `ITab_Bills` 탭, 상호작용 셀, 재료·건설 설정 등을 갖춘다. 부모 Def가 이미 제공하는 필드는 불필요하게 중복 정의하지 않는다.
+2. **레시피에서 사용할 작업대**:
+   - `ThingDef.recipeMaker.recipeUsers`는 ThingDef에서 자동 생성되는 `Make_<defName>` 레시피의 작업대 허용 목록이다.
+   - 별도 XML `RecipeDef`를 작성한다면 해당 `RecipeDef.recipeUsers`를 확인한다.
+   - 이 연결은 작업대의 Bills 목록에 레시피가 표시될 수 있는지를 제어하지만, 폰의 작업 유형까지 자동으로 등록하지는 않는다.
+3. **폰의 작업 유형 및 작업대 탐색**:
+   - 실제 RimWorld 1.7 Core에서 같은 종류의 바닐라 작업을 처리하는 `WorkGiverDef`를 찾는다.
+   - 그 `WorkGiverDef.workType`이 작업 우선순위 화면의 `WorkTypeDef`(예: `Tailoring`)에 해당한다. 작업대 ThingDef에 `workType`을 임의로 넣는 구조가 아니다.
+   - 해당 `WorkGiverDef.fixedBillGiverDefs`에 새 작업대 ThingDef를 추가해야 폰의 Bill 작업자가 그 작업대를 대상으로 삼는다. 실제 WorkGiver 구현이 다른 탐색 필드를 사용한다면 해당 구현을 읽고 같은 목적의 목록·조건을 갱신한다.
+   - `recipeUsers`만 추가하고 끝내지 않는다. 이미 존재하는 바닐라 WorkGiver와 WorkTypeDef를 재사용하고, 정말 별도 작업 동작이 필요할 때만 새 WorkGiver/WorkType을 설계한다.
+
+일반적인 고정 작업대 연결 XML Patch 예시는 다음과 같다. 실제 DefName과 작업자 DefName을 확인해 바꿔 사용하며, 중복 등록을 피하도록 XPath 조건을 둔다.
+
+```xml
+<?xml version="1.0" encoding="utf-8"?>
+<Patch>
+  <Operation Class="PatchOperationAdd">
+    <xpath>/Defs/WorkGiverDef[defName="DoBillsMakeApparel"]/fixedBillGiverDefs[not(li="MyTailoringBench")]</xpath>
+    <value>
+      <li>MyTailoringBench</li>
+    </value>
+  </Operation>
+</Patch>
+```
+
+구현 전후 필수 확인:
+- RimWorld 1.7 Core에서 대상 `WorkGiverDef`의 `workType`, `fixedBillGiverDefs` 및 관련 WorkGiver 실제 코드를 확인한다.
+- XML Patch의 XPath 대상이 존재하는지, 패치가 성공하는지, 같은 ThingDef가 중복 추가되지 않는지 확인한다.
+- Bills 탭이 열리는지, 대상 레시피가 표시되는지, 해당 WorkType이 활성화된 폰이 작업을 시작하는지 각각 확인한다.
+- 폰이 작업대 상호작용 셀에 접근할 수 있는지와 재료 선택·작업 완료까지 확인한다. 빌드 성공이나 Bills UI 표시만으로 자동 작업 검증을 대신하지 않는다.
+
 ## RimWorld 텍스처 리소스와 About 모드 아이콘 경로
 
 RimWorld 1.7에서 텍스처 파일의 실제 경로와 `About/About.xml`의 `modIconPath` 값은 서로 다른 형식이다. 두 값을 혼동하지 않는다.

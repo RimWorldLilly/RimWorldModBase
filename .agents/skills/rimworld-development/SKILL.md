@@ -56,6 +56,25 @@ description: Read when creating, modifying, or analyzing RimWorld 1.7 C# mods, p
 - 사용자 요청 없이 대규모 리팩터링, 파일 삭제, 폴더 재구성을 하지 않는다.
 - 프로젝트별로 반드시 지켜야 하는 동작은 프로젝트의 AI_WORK_GUIDE.md에서 확인한다.
 
+
+## Bills 작업대 및 작업 유형 연결
+
+`Building_WorkTable` 기반 작업대를 구현하거나 다른 작업대 Def를 추가할 때는 레시피 등록과 폰의 자동 작업 스케줄 연결을 별도로 구현한다.
+
+- `ThingDef.recipeMaker.recipeUsers` (자동 생성 레시피) 또는 `RecipeDef.recipeUsers` (명시적 레시피)는 작업대에서 해당 레시피를 사용할 수 있는지 결정한다.
+- `WorkGiverDef.workType`이 폰의 작업 우선순위에 표시되는 `WorkTypeDef`를 결정하고, `WorkGiverDef.fixedBillGiverDefs`는 해당 Bill 작업자가 처리할 수 있는 고정 작업대 Def를 제한한다.
+- `recipeUsers`에 작업대를 넣는 것만으로 `fixedBillGiverDefs`가 자동 갱신되지 않는다. 같은 기능의 RimWorld 1.7 바닐라 WorkGiverDef를 찾아 작업대 Def를 추가한다.
+- 바닐라 작업 유형으로 충분하면 기존 WorkGiver/WorkType을 재사용한다. 새 WorkTypeDef를 추가하거나 ThingDef에 `workType` 필드를 임의로 작성하지 않는다.
+- 실제 WorkGiver 코드가 `fixedBillGiverDefs` 외의 탐색 조건을 사용한다면 C# 구현과 Def 필드를 모두 확인해 해당 조건까지 충족한다.
+- 패치 XPath는 대상 Def와 목록이 실제로 존재하는지 검증한다. 이미 등록된 작업대를 중복 추가하지 않도록 조건을 둔다.
+
+확인 순서:
+1. RimWorld 1.7 Core의 동일 유형 작업대와 WorkGiverDef를 찾는다.
+2. WorkGiverDef의 `workType`과 작업대 탐색 목록을 확인한다.
+3. 레시피 사용자 목록과 Bill UI가 따로 올바르게 연결되었는지 확인한다.
+4. XML Patch 적용 및 중복 방지를 확인한다.
+5. 게임에서 Bills 탭, 레시피 목록, 활성화된 WorkType을 가진 폰의 자동 작업 시작, 상호작용 셀 접근 및 작업 완료를 각각 테스트한다.
+
 ## GitHub 소스 링크를 정확히 읽기
 
 저장소 루트 URL과 개별 파일 blob URL은 다르다. 저장소 첫 화면을 보았다는 사실은 C# 소스를 읽었다는 뜻이 아니다.
