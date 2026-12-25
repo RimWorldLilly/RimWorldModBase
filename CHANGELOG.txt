@@ -1,3 +1,7 @@
+v1.2.89
+- [카탈로그] Lilly-Clothes의 CWT 기반 신규 Bill 추적과 BillStack.AddBill 이후 TargetCount / RepeatCount / Forever 기본 정책 적용 패턴을 재사용 항목에 반영. 기존·복사 Bill은 제외하고, 일괄 레시피 등록 시 Bill을 대량 생성하지 않음
+- [버전] master 누적 커밋 수 89에 맞춰 PATCH 갱신
+
 v1.2.88
 - [카탈로그] Lilly-Clothes의 전체 레시피 등록 후 로드된 지도에 존재하는 재봉 작업대마다 누락 Bill을 추가하고, 새 Bill에 TargetCount / RepeatCount / Forever 정책을 적용하는 구현을 재사용 코드 항목에 반영
 - [버전] master 누적 커밋 수 88에 맞춰 PATCH 갱신
