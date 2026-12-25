@@ -160,6 +160,34 @@ Textures/Lilly_64.png
 
 ---
 
+## 의류 Def의 색상 생성과 그래픽 셰이더 (필수 확인)
+
+텍스처 PNG에 의상 고유 색상과 명암이 이미 그려져 있고 Stuff 재료 색상이 그래픽에 반영되면 안 되는 외형용 의류·헤드웨어는 공통 Def에서 색상과 셰이더를 명시한다. 이 항목은 모든 의류에 무조건 적용하는 규칙이 아니라, 재료 색조를 의도하지 않은 완성형 텍스처에 적용하는 기준이다.
+
+- **CompColorable 및 컴포넌트 상속:** CompColorable이 필요한 의류는 공통 부모 Def에 추가한다. comps Inherit="False"로 상속 목록 전체를 지우지 말고 필요한 컴포넌트를 보존한다. 상속을 끊어야 한다면 CompQuality, CompForbiddable, CompStyleable 등 부모와 해당 모드에서 필요한 항목을 실제 Def 구조를 확인해 다시 지정한다.
+- **중립 색상 생성:** colorGenerator를 ColorGenerator_Options로 지정하고 단일 선택지를 RGBA(1,1,1,1)로 설정해 아이템 색상 생성값을 흰색으로 고정한다. 예시:
+
+~~~xml
+<colorGenerator Class="ColorGenerator_Options">
+  <options>
+    <li>
+      <weight>10</weight>
+      <only>RGBA(1,1,1,1)</only>
+    </li>
+  </options>
+</colorGenerator>
+~~~
+
+- **그래픽 색상 및 셰이더:** graphicData에 실제 텍스처 구조에 맞는 graphicClass와 shaderType을 지정하고, 텍스처 자체의 색을 유지할 경우 <color>(1,1,1,1)</color>를 명시한다. 방향별 의상 텍스처는 Graphic_Multi를 사용한다. 불투명/완전 투명 경계의 일반 의상 PNG는 Cutout을 기본 후보로 삼고, 반투명 픽셀이나 복합 알파가 필요한 경우에만 CutoutComplex 등 실제 텍스처에 맞는 셰이더를 검증한다.
+- **공통 부모에서 관리:** 여러 의상 Def가 같은 렌더링 정책을 쓴다면 위 설정을 공통 부모에 한 번 정의한다. 개별 Def에서는 텍스처 경로와 아이템별로 다른 값만 지정하고, 의도적인 염색·Stuff 색상 사용이 있을 때만 색상 생성을 명시적으로 재정의한다.
+- **검증:** 같은 의상을 바닥에 놓았을 때와 폰이 착용했을 때를 모두 확인한다. 서로 다른 Stuff 재료, 지도 조명 및 그래픽 오버레이에서도 원본 색상이 유지되는지 확인한다. 바닥의 환경 미관은 statBases.Beauty로 별도 계산되므로 Beauty 값을 바꿔도 렌더링 색상 문제는 해결되지 않는다.
+- **잘못된 우회 금지:** RimWorld 1.7의 ThingDef에 존재가 확인되지 않은 followStuffColor 같은 필드를 임의로 추가하지 않는다. 실제 XML 필드와 부모 Def의 컴포넌트·그래픽 상속을 먼저 확인한다.
+
+기존 조직 모드의 확인된 참고 구현:
+- [LillyDress 공통 Apparel_Base.xml](https://github.com/RimWorldLilly/LillyDress/blob/main/Defs/Apparel/Apparel_Base.xml): CompColorable 및 흰색 ColorGenerator_Options.
+- [LillyDress 의류 ThingDef 예시](https://github.com/RimWorldLilly/LillyDress/blob/main/Defs/Apparel/Maid/Apparel_Maid_Dresses.xml): Graphic_Multi, Cutout, 흰색 graphicData.color.
+- [RimWorldLilly 재사용 코드 카탈로그](docs/REUSABLE-CODE-CATALOG.md): 원본 파일과 이식 시 주의사항.
+
 ## 새 모드 기획 및 착수
 
 새 모드를 시작할 때는 세부 구현에 앞서 요구사항·기술 조사·UI·내부 구조·호환성·구현 순서·테스트 계획을 루트 `plan.md`에 정리한다.

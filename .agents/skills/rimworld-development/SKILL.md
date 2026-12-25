@@ -57,6 +57,17 @@ description: Read when creating, modifying, or analyzing RimWorld 1.7 C# mods, p
 - 프로젝트별로 반드시 지켜야 하는 동작은 프로젝트의 AI_WORK_GUIDE.md에서 확인한다.
 
 
+## 의류 텍스처 색상 및 셰이더 설정
+
+완성된 색상이 포함된 의상·헤드웨어 텍스처에서 원치 않는 Stuff/아이템 색조가 나타나면 개별 PNG만 수정하지 말고 공통 ThingDef의 색상 생성·그래픽 설정을 먼저 확인한다.
+
+- CompColorable이 사용되는지와 공통 부모의 comps 상속을 확인한다. 필요한 경우 공통 부모에 추가하되, Inherit="False"로 기존 품질·금지·스타일 컴포넌트를 제거하지 않도록 한다.
+- 재료 색상에 의한 자동 착색이 의도되지 않는 모드라면 ColorGenerator_Options의 단일 옵션을 RGBA(1,1,1,1)로 설정해 중립 색상을 사용한다.
+- graphicData에 텍스처 방향 구조와 일치하는 graphicClass 및 실제 알파 경계에 맞는 shaderType을 명시하고, 완성형 텍스처는 color=(1,1,1,1)으로 유지한다.
+- 여러 의류 Def가 같은 정책을 사용하면 공통 부모에서 관리하고, 개별 아이템의 재정의는 의도된 색상 효과에 한정한다.
+- 바닥 드로잉과 착용 그래픽, 서로 다른 Stuff 재료, 다른 조명에서 검증한다. Beauty는 바닥 환경 미관 값이지 그래픽 색상 설정이 아니다.
+- RimWorld 1.7에서 존재하지 않는 ThingDef.followStuffColor 같은 필드를 추측해 추가하지 않는다. 원본 Def와 실제 1.7 필드를 확인한다.
+
 ## Bills 작업대 및 작업 유형 연결
 
 `Building_WorkTable` 기반 작업대를 구현하거나 다른 작업대 Def를 추가할 때는 레시피 등록과 폰의 자동 작업 스케줄 연결을 별도로 구현한다.

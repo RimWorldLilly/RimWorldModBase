@@ -1,3 +1,8 @@
+v1.2.84
+- [문서/Def 렌더링] 완성형 의상 텍스처의 원치 않는 Stuff 색조를 방지하기 위해 CompColorable, 흰색 ColorGenerator_Options, graphicData 색상 및 셰이더를 공통 부모 Def에서 확인·설정하는 지침과 검증 절차 추가
+- [카탈로그] LillyDress에서 확인한 공통 의상 색상 생성 및 Cutout 그래픽 Def 패턴을 재사용 코드 카탈로그에 추가
+- [버전] master 누적 커밋 수 84개에 맞춰 PATCH 버전 갱신
+
 v1.2.83
 - [문서/라이선스] 모든 모드 About 설명에 적용 라이선스와 저작권 정보를 한국어·영어로 명시하도록 필수 규칙 추가.
 - [문서/원작자 고지] 포크·파생 모드의 원작자, 원본 저작권·라이선스, 수정·유지보수자 및 실제 LICENSE/NOTICE 링크를 About에 표기하도록 README와 문서 스킬 보강.
