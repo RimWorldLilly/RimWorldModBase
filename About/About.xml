@@ -30,13 +30,15 @@ RimWorld 1.7 모드 제작을 위한 공통 템플릿과 개발 지침입니다.
 A shared template and development guide for RimWorld 1.7 mods, providing common project structure, build setup, documentation, and maintenance guidelines.
 
 [저작권 및 라이선스]
-저작권자: Lilly
-라이선스: 이 저장소에는 LICENSE 파일이 없으며, 별도의 오픈소스 라이선스가 명시되어 있지 않습니다.
+저작권자: Copyright (C) 2026 Lilly
+라이선스: GNU General Public License v3.0 only (GPL-3.0-only)
+라이선스 전문: https://github.com/RimWorldLilly/RimWorldModBase/blob/master/LICENSE
 
 [Copyright &amp; License]
-Copyright holder: Lilly
-License: This repository does not include a LICENSE file or declare an open-source license.
+Copyright holder: Copyright (C) 2026 Lilly
+License: GNU General Public License v3.0 only (GPL-3.0-only)
+Full license text: https://github.com/RimWorldLilly/RimWorldModBase/blob/master/LICENSE
 
 More details &amp; source code: https://github.com/RimWorldLilly/RimWorldModBase#readme</description>
-  <modVersion IgnoreIfNoMatchingField="True">1.2.86</modVersion>
+  <modVersion IgnoreIfNoMatchingField="True">1.2.87</modVersion>
 </ModMetaData>
