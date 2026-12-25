@@ -1,3 +1,6 @@
+v1.2.82
+- [추가/카탈로그] DoTheRitualsYourselves의 RitualGroupLister/RitualGroup 자동 확장 구조, 개별 초기화 예외 격리 및 null 안전 Def 검사 패턴을 중앙 재사용 코드 카탈로그에 추가.
+
 v1.2.81
 - [문서/개발] Bills 작업대의 레시피 허용 목록과 WorkGiverDef 작업 유형·고정 작업대 목록을 별도 연결하도록 공통 개발 규칙 및 검증 절차 추가
 
