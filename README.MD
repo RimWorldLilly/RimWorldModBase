@@ -4,6 +4,10 @@
 
 **조직 내 코드 재사용:** [재사용 코드 카탈로그](docs/REUSABLE-CODE-CATALOG.md)와 [rimworld-reuse-catalog 스킬](.agents/skills/rimworld-reuse-catalog/SKILL.md)을 기준으로 기존 모드의 구현을 조사하고, 다른 모드에서도 활용할 수 있는 기능 변경은 중앙 카탈로그에 함께 반영한다.
 
+## 라이선스 감사 현황
+
+저장소별 적용 결과와 원작 라이선스 예외는 [LICENSE-AUDIT.md](docs/LICENSE-AUDIT.md)를 확인한다. 감사표는 2026-12-25 기준이며, 새 저장소·포크·이식 작업마다 갱신한다.
+
 ## AI 작업 시작 순서
 
 1. 대상 모드 저장소 루트의 메인 README.MD 또는 기존 README.md 전체를 읽는다. 저장소 첫 화면을 열었다는 것만으로 README를 읽었다고 간주하지 않는다.
