@@ -2,14 +2,17 @@
 
 이 문서는 모든 RimWorld 1.7 모드 저장소에 적용되는 공통 필수 규칙과 작업 진입점이다. 상세 절차는 작업 종류별 SKILL.md로 분리한다.
 
+**조직 내 코드 재사용:** [재사용 코드 카탈로그](docs/REUSABLE-CODE-CATALOG.md)와 [rimworld-reuse-catalog 스킬](.agents/skills/rimworld-reuse-catalog/SKILL.md)을 기준으로 기존 모드의 구현을 조사하고, 다른 모드에서도 활용할 수 있는 기능 변경은 중앙 카탈로그에 함께 반영한다.
+
 ## AI 작업 시작 순서
 
 1. 대상 모드 저장소 루트의 메인 README.MD 또는 기존 README.md 전체를 읽는다. 저장소 첫 화면을 열었다는 것만으로 README를 읽었다고 간주하지 않는다.
 2. 메인 README 최상단에서 프로젝트별 AI_WORK_GUIDE.md와 이 공통 지침의 공식 링크를 확인하고 실제 파일을 연다.
 3. 프로젝트별 AI_WORK_GUIDE.md 전체를 읽어 프로젝트 구조, 실제 구현, 사용자 확정 설계 및 주의사항을 파악한다. 파일이 없으면 실제 파일과 코드를 조사해 작성한 뒤 메인 README에 링크한다.
 4. 이 문서의 공통 필수 규칙을 확인한다.
-5. 현재 작업에 해당하는 SKILL.md를 읽는다. 여러 분야의 작업이면 관련 스킬을 모두 읽는다. 모든 스킬을 매번 읽을 필요는 없다.
-6. 대상 코드·XML·설정·번역·프로젝트 파일을 실제로 읽고 호출 관계와 관련 파일을 확인한 다음 작업한다.
+5. C# 기능을 새로 구현하거나 기존 코드를 재사용·포팅하려면 [rimworld-reuse-catalog 스킬](.agents/skills/rimworld-reuse-catalog/SKILL.md)과 [재사용 코드 카탈로그](docs/REUSABLE-CODE-CATALOG.md)를 읽고 유사한 기존 구현을 먼저 조사한다.
+6. 현재 작업에 해당하는 SKILL.md를 읽는다. 여러 분야의 작업이면 관련 스킬을 모두 읽는다. 모든 스킬을 매번 읽을 필요는 없다.
+7. 대상 코드·XML·설정·번역·프로젝트 파일을 실제로 읽고 호출 관계와 관련 파일을 확인한 다음 작업한다.
 
 AI 환경이 스킬을 자동 탐색·로드하지 못하면 .agents/skills/ 아래에서 해당 SKILL.md를 직접 열어 읽는다. 스킬 파일이 존재한다는 이유만으로 자동 로드되었다고 가정하지 않는다. 문서를 읽지 못했다면 읽은 척하거나 내용을 추측하지 말고 접근 실패를 보고한다.
 
@@ -103,6 +106,7 @@ MyLog.Success("작업 완료");
 | 스킬 | 적용할 작업 |
 |---|---|
 | [rimworld-development](.agents/skills/rimworld-development/SKILL.md) | RimWorld 1.7 C# 개발, 프로젝트 구조, 게임 API, Harmony 패치, GitHub 소스 탐색 |
+| [rimworld-reuse-catalog](.agents/skills/rimworld-reuse-catalog/SKILL.md) | RimWorldLilly 모드 코드 재사용 조사, 이식 방식 판단, 중앙 재사용 카탈로그 갱신 |
 | [rimworld-new-mod](.agents/skills/rimworld-new-mod/SKILL.md) | 신규 모드 계획서 작성, 요구사항·기술 조사, 아키텍처 설계, 저장소 초기 구성 및 진행 추적 |
 | [rimworld-logging](.agents/skills/rimworld-logging/SKILL.md) | MyLog 표준 적용, 로그 표시·호출 위치·색상, Debug 설정, 예외 기록, RimLogging 호환성 |
 | [rimworld-build](.agents/skills/rimworld-build/SKILL.md) | Build.bat, DLL 참조, 로컬 빌드, 저장소 참조 DLL, GitHub Actions |
@@ -114,6 +118,7 @@ MyLog.Success("작업 완료");
 작업 예시:
 - 새 모드 기획 및 초기 구축: new-mod와 development. UI·빌드·문서·로깅 작업에 해당하는 스킬도 함께 읽는다.
 - C# 기능 구현 또는 Harmony 패치: development. 빌드까지 하면 build도 읽는다.
+- 다른 모드의 기존 구현을 재사용하거나 공통 패턴을 추가·변경: reuse-catalog를 읽고 중앙 카탈로그를 확인·갱신한다.
 - 로깅 표준 추가·수정 또는 RimLogging 호환성 검토: logging. C# 코드를 변경하면 development, 빌드하면 build도 읽는다.
 - 목록 UI 변경: ui-design. About·번역 영향이 있으면 documentation도 읽는다.
 - About 및 README 작성: documentation과 release-management를 읽는다.
@@ -125,6 +130,7 @@ MyLog.Success("작업 완료");
 - 모든 모드 저장소에는 루트 AI_WORK_GUIDE.md를 둔다. 프로젝트 개요, PackageId, 실제 폴더와 핵심 파일, 주요 기능 구현 위치, 프로젝트별 주의사항, 알려진 문제 및 작업 상태를 기록한다.
 - 공통 규칙을 프로젝트 AI_WORK_GUIDE.md에 복사해 중복 관리하지 않는다. 공통 원본은 이 README와 작업별 스킬이다.
 - 기능·구조·의존성·알려진 문제·사용자가 확정한 설계·지원 언어가 바뀌면 AI_WORK_GUIDE.md도 갱신한다.
+- RimWorldLilly의 어느 모드에서든 다른 모드가 활용할 수 있는 알고리즘·UI·데이터 처리·캐시·Def 생성·호환성 패턴을 추가·수정·삭제하면 [재사용 코드 카탈로그](docs/REUSABLE-CODE-CATALOG.md)를 같은 작업에서 갱신한다. 해당 작업을 맡은 AI는 [rimworld-reuse-catalog 스킬](.agents/skills/rimworld-reuse-catalog/SKILL.md)을 따른다.
 - 모드 내용을 변경하면 About/About.xml의 modVersion을 갱신한다. 기능 추가·제거에 따른 MINOR 및 기본 브랜치 누적 커밋 수와 일치하는 PATCH 규칙은 release-management 스킬을 따른다.
 - 저장소에 변경 사항을 커밋할 때마다 루트 CHANGELOG.txt를 같은 커밋에 반드시 포함한다. 기존 기록은 보존한다.
 - About의 설명, README 다국어 지원 및 링크 규칙은 documentation 스킬을 따른다.

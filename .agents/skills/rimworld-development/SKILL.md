@@ -68,6 +68,17 @@ description: Read when creating, modifying, or analyzing RimWorld 1.7 C# mods, p
 - 작업 대상 한 파일만 읽고 전체 동작을 단정하지 않는다. 호출하는 코드, 호출되는 코드, XML Def/Patch, 설정, 번역, csproj 등 연결된 파일도 각각 확인한다.
 - 실제 파일 내용에 접근하지 못하면 접근 실패와 확인하지 못한 파일을 보고한다. 확인하지 않은 내용을 읽었다고 주장하지 않는다.
 
+## RimWorldLilly 재사용 코드 조사
+
+새 C# 기능을 작성하거나 기존 시스템을 다른 모드로 포팅하기 전에 [rimworld-reuse-catalog 스킬](../rimworld-reuse-catalog/SKILL.md)과 [중앙 재사용 코드 카탈로그](../../../docs/REUSABLE-CODE-CATALOG.md)를 읽는다.
+
+- 같은 기능이나 인접한 기능을 가진 RimWorldLilly 저장소가 있는지 먼저 검색한다.
+- 카탈로그의 실제 브랜치와 파일 경로로 이동해 핵심 구현, 호출 관계, 관련 XML/Def, 프로젝트 참조와 의존성을 읽는다.
+- 카탈로그에 경로 확인으로 표시된 항목은 C# 본문을 확인하기 전까지 재사용 가능성이 검증된 것으로 취급하지 않는다.
+- 직접 복사, 기능 단위 포팅, 아키텍처 참고, 참조 전용 중 적용 방식을 구분한다. 다른 모드의 Assembly 참조나 필수 의존성을 임의로 추가하지 않는다.
+- 다른 모드에서도 활용할 수 있는 코드·UI·데이터 처리·캐시·Def 생성·호환성 기능을 추가·수정·삭제했다면 같은 작업에서 중앙 카탈로그를 갱신한다. 범용 재사용 가치가 없다면 무조건 등재하지 말고 그 이유를 작업 보고에 남긴다.
+- 빌드 또는 게임 실행을 수행하지 않았다면 소스 조사와 테스트 완료를 구분해 기록한다.
+
 ## RimWorldLib 소스 참조
 
 게임 내부 동작 및 패치 대상을 조사할 때 [RimWorldLib Assembly-CSharp 소스](https://github.com/RimWorldLilly/RimWorldLib/tree/main/Assembly-CSharp)를 참고할 수 있다.
@@ -82,4 +93,5 @@ description: Read when creating, modifying, or analyzing RimWorld 1.7 C# mods, p
 - [ ] 존재가 검증된 API만 사용했다.
 - [ ] AssemblyName, RootNamespace, Harmony ID 및 packageId의 일관성을 확인했다.
 - [ ] 프로젝트 고유 주의사항과 사용자 확정 설계를 유지했다.
+- [ ] 재사용 가능한 기능 변경이면 중앙 코드 카탈로그를 확인하고 같은 작업에서 갱신했다.
 - [ ] 빌드 검증이 필요하면 rimworld-build 스킬의 절차를 따랐다.
