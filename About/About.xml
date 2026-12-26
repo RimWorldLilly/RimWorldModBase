@@ -24,21 +24,26 @@
     <li>brrainz.harmony</li>
   </loadAfter>
   <description>[한국어]
-RimWorld 1.7 모드 제작을 위한 공통 템플릿과 개발 지침입니다. 모드 프로젝트 구조, 빌드 환경, 문서 작성 및 유지보수에 필요한 공통 규칙을 제공합니다.
+RimWorld 1.7 모드 개발을 위한 Lilly 공통 템플릿 및 AI 개발 지침 저장소입니다. 실제 게임 콘텐츠를 추가하는 일반 모드가 아니라, 여러 모드 저장소에서 공통으로 사용할 프로젝트 구조·빌드 환경·문서 규칙·재사용 코드 관리 기준을 제공합니다.
+
+[포함 내용]
+• C# 모드 표준 구조와 Source 기반 프로젝트 구성, Build.bat 및 Windows/.NET 10 GitHub Actions 빌드 규칙.
+• RimWorld 1.7 게임 루트의 Assembly-CSharp.dll, UnityStubs.dll 및 Harmony 3.0 참조 기준.
+• About.xml, README, CHANGELOG, 버전 및 라이선스 고지 작성 규칙.
+• AI_WORK_GUIDE와 작업 유형별 SKILL 문서를 통한 코드 조사·수정·검증 절차.
+• 공통으로 재사용할 수 있는 구현을 기록하는 재사용 코드 카탈로그.
+• 저장소별 라이선스 출처 조사, 자체 제작물과 제3자 저작물 구분 및 라이선스 감사 기준.
+
+[사용 방법]
+새 모드 저장소를 만들거나 기존 RimWorld 1.7 모드를 유지보수할 때 README.MD의 작업 시작 순서를 따르고, 해당 작업에 맞는 공통 규칙과 SKILL 문서를 확인합니다. 실제 프로젝트 파일명과 구조는 대상 저장소에서 확인하며, 템플릿의 예시를 무조건 덮어쓰지 않습니다.
 
 [English]
-A shared template and development guide for RimWorld 1.7 mods, providing common project structure, build setup, documentation, and maintenance guidelines.
+The shared Lilly template and AI development-guidance repository for RimWorld 1.7 mods. It is not a gameplay content mod; it defines reusable project structure, Source-based C# setup, Build.bat and Windows/.NET 10 CI build conventions, RimWorld 1.7 reference assemblies, About/README/CHANGELOG/version/license rules, task-specific AI skills, a reusable-code catalog, and repository-level license auditing. Start with README.MD and follow the task-specific guide and skill before changing a mod.
 
-[저작권 및 라이선스]
-저작권자: Copyright (C) 2026 Lilly
-라이선스: GNU General Public License v3.0 only (GPL-3.0-only)
-라이선스 전문: https://github.com/RimWorldLilly/RimWorldModBase/blob/master/LICENSE
+More details:
+https://github.com/RimWorldLilly/RimWorldModBase#readme
 
-[Copyright &amp; License]
-Copyright holder: Copyright (C) 2026 Lilly
-License: GNU General Public License v3.0 only (GPL-3.0-only)
-Full license text: https://github.com/RimWorldLilly/RimWorldModBase/blob/master/LICENSE
-
-More details &amp; source code: https://github.com/RimWorldLilly/RimWorldModBase#readme</description>
-  <modVersion IgnoreIfNoMatchingField="True">1.2.92</modVersion>
+Source code:
+https://github.com/RimWorldLilly/RimWorldModBase</description>
+  <modVersion IgnoreIfNoMatchingField="True">1.2.93</modVersion>
 </ModMetaData>
