@@ -1,0 +1,77 @@
+Mods: G:\SteamLibrary\steamapps\common\RimWorld\Mods
+About 있는 모드 69개 / PublishedFileId 56개
+
+[버전 다름] 46개
+- Auto-Seller-Plus-By-Lilly                로컬 1.2.178 != 창작마당 1.2.177  id=3837709762 [steamcmd 다운로드]  차이 +0.+0.+1
+- AutoBuildPlus                            로컬 1.1.43 != 창작마당 1.0.35  id=3842842355 [steamcmd 다운로드]  차이 +0.+1.+8
+- AutoCenterPlan                           로컬 1.0.19 != 창작마당 1.0.18  id=3847409088 [steamcmd 다운로드]  차이 +0.+0.+1
+- BulkRecipeGenerator                      로컬 1.11.110 != 창작마당 1.9.88  id=3850058458 [steamcmd 다운로드]  차이 +0.+2.+22
+- CaptureThemLillyPatch                    로컬 1.6.13 != 창작마당 1.6.12  id=3862907504 [steamcmd 다운로드]  차이 +0.+0.+1
+- Cheat-Genes-By-Lilly                     로컬 1.0.22 != 창작마당 1.0.19  id=3825345607 [steamcmd 다운로드]  차이 +0.+0.+3
+- Cheat-Work                               로컬 1.5.90 != 창작마당 1.5.85  id=3835986143 [steamcmd 다운로드]  차이 +0.+0.+5
+- ClaimableAndDeconstructible              로컬 1.1.20 != 창작마당 1.1.15  id=3835251238 [steamcmd 다운로드]  차이 +0.+0.+5
+- Gravship-Null-Thing-Fix                  로컬 1.0.6 != 창작마당 1.0.0  id=3838431905 [steamcmd 다운로드]  차이 +0.+0.+6
+- GravshipThrusterNoBlockedPatch           로컬 1.6.10 != 창작마당 1.6.9  id=3825043223 [steamcmd 다운로드]  차이 +0.+0.+1
+- Instant-Work-Supply-By-Lilly             로컬 1.2.31 != 창작마당 1.2.27  id=3837934127 [steamcmd 다운로드]  차이 +0.+0.+4
+- Kivotos-Student-God2                     로컬 1.0.9 != 창작마당 1.0.6  id=3850054269 [steamcmd 다운로드]  차이 +0.+0.+3
+- Lilly-Apparel-Stat-Cloner                로컬 1.19.51 != 창작마당 1.19.50  id=3857064759 [steamcmd 다운로드]  차이 +0.+0.+1
+- Lilly-Bill-Presets                       로컬 1.5.31 != 창작마당 1.5.28  id=3862912313 [steamcmd 다운로드]  차이 +0.+0.+3
+- Lilly-Bulk-Pack-Hack                     로컬 1.34.91 != 창작마당 1.34.90  id=3850990263 [steamcmd 다운로드]  차이 +0.+0.+1
+- Lilly-Cheat-Edit                         로컬 1.3.18 != 창작마당 1.3.16  id=3851916751 [steamcmd 다운로드]  차이 +0.+0.+2
+- Lilly-Clothes                            로컬 0.241.227 != 창작마당 0.241.226  id=3862651968 [steamcmd 다운로드]  차이 +0.+0.+1
+- Lilly-Custom-Storyteller                 로컬 0.3.20 != 창작마당 0.3.16  id=3862328404 [steamcmd 다운로드]  차이 +0.+0.+4
+- Lilly-Developer-Tools-Position           로컬 1.1.7 != 창작마당 1.1.6  id=3853804525 [steamcmd 다운로드]  차이 +0.+0.+1
+- Lilly-Equipment-Def-Preset-Creator       로컬 1.18.140 != 창작마당 1.18.135  id=3862907330 [steamcmd 다운로드]  차이 +0.+0.+5
+- Lilly-FixedPawnGenerate-DeveloperTools-P 로컬 1.4.14 != 창작마당 1.4.13  id=3853871236 [steamcmd 다운로드]  차이 +0.+0.+1
+- Lilly-Framework                          로컬 1.1.80 != 창작마당 1.1.52  id=3863028579 [steamcmd 다운로드]  차이 +0.+0.+28
+- Lilly-Fully-Automatic-Defaults           로컬 1.1.5 != 창작마당 1.1.4  id=3857141812 [steamcmd 다운로드]  차이 +0.+0.+1
+- Lilly-Mod-Manager                        로컬 5.10.603 != 창작마당 5.10.599  id=3840050626 [steamcmd 다운로드]  차이 +0.+0.+4
+- Lilly-Multi-Storyteller                  로컬 1.2.24 != 창작마당 1.1.8  id=3862343356 [steamcmd 다운로드]  차이 +0.+1.+16
+- Lilly-Passenger-Shuttle-Packing          로컬 1.1.10 != 창작마당 1.1.9  id=3856124728 [steamcmd 다운로드]  차이 +0.+0.+1
+- Lilly-Pawn-Release-Orders                로컬 1.0.4 != 창작마당 1.0.3  id=3859492022 [steamcmd 다운로드]  차이 +0.+0.+1
+- Lilly-Quantum-Bed                        로컬 1.1.34 != 창작마당 1.1.31  id=3862908617 [steamcmd 다운로드]  차이 +0.+0.+3
+- Lilly-Settlement-Liquidation             로컬 0.3.24 != 창작마당 0.3.23  id=3858882170 [steamcmd 다운로드]  차이 +0.+0.+1
+- Lilly-Transport-Speed                    로컬 1.0.17 != 창작마당 1.0.16  id=3851597222 [steamcmd 다운로드]  차이 +0.+0.+1
+- Lilly-Universal-Transport-Packing        로컬 1.2.25 != 창작마당 1.1.3  id=3860312172 [steamcmd 다운로드]  차이 +0.+1.+22
+- Lilly.StandableBuildings                 로컬 1.0.15 != 창작마당 1.0.14  id=3850054749 [steamcmd 다운로드]  차이 +0.+0.+1
+- MeteoriteMineablesPatch                  로컬 1.0.11 != 창작마당 1.0.0  id=3825052411 [steamcmd 다운로드]  차이 +0.+0.+11
+- pawn-editor-forked                       로컬 3.4.1 != 창작마당 3.2.9  id=3667931113 [로컬 창작마당 폴더]  차이 +0.+2.-8
+- ResourcePodGenerate                      로컬 1.0.18 != 창작마당 1.0.13  id=3825055083 [steamcmd 다운로드]  차이 +0.+0.+5
+- RimWorldDebugTools                       로컬 0.3.172 != 창작마당 0.3.171  id=3848605305 [steamcmd 다운로드]  차이 +0.+0.+1
+- RimWorldModBase                          로컬 1.2.93 != 창작마당 1.1.46  id=3848995955 [steamcmd 다운로드]  차이 +0.+1.+47
+- Roofed-Scanning                          로컬 1.1.12 != 창작마당 1.1.11  id=3853820860 [steamcmd 다운로드]  차이 +0.+0.+1
+- ScenarioPartClipboard                    로컬 1.0.21 != 창작마당 1.0.18  id=3826927831 [steamcmd 다운로드]  차이 +0.+0.+3
+- Shuttle-and-Pod-Settings                 로컬 1.4.12 != 창작마당 1.4.10  id=3860311960 [steamcmd 다운로드]  차이 +0.+0.+2
+- Small-Footprint                          로컬 1.4.10 != 창작마당 1.4.9  id=3855434667 [steamcmd 다운로드]  차이 +0.+0.+1
+- StopEnvironmentalDeterioration           로컬 1.0.19 != 창작마당 1.0.18  id=3845721621 [steamcmd 다운로드]  차이 +0.+0.+1
+- StopRotting                              로컬 1.1.21 != 창작마당 1.1.16  id=3825466919 [steamcmd 다운로드]  차이 +0.+0.+5
+- WaterBodyFishMod                         로컬 1.0.20 != 창작마당 1.0.17  id=3825362280 [steamcmd 다운로드]  차이 +0.+0.+3
+- Wide-Deep-Drill-Plus                     로컬 1.1.16 != 창작마당 1.0.0  id=3835252258 [steamcmd 다운로드]  차이 +0.+1.+16
+- Zero-Path-Cost-By-Lilly                  로컬 1.1.7 != 창작마당 1.1.5  id=3837766485 [steamcmd 다운로드]  차이 +0.+0.+2
+
+[버전 같음] 6개
+- DefaultsMod                              1.10.243  id=3863006337 [steamcmd 다운로드]  차이 0
+- DoTheRitualsYourselves                   1.1.18  id=3863009300 [steamcmd 다운로드]  차이 0
+- Force-Raid-Direction                     1.3.41  id=3859377945 [steamcmd 다운로드]  차이 0
+- Lilly-Custom-Gene                        1.12.148  id=3857699950 [steamcmd 다운로드]  차이 0
+- Lilly_Cheat_Mortar_GPT                   1.0.29  id=3850048477 [steamcmd 다운로드]  차이 0
+- OreYields                                1.7.62  id=3851915928 [steamcmd 다운로드]  차이 0
+
+[확인 불가] 17개
+- -1001-MorePreciousMineralsContinued      로컬 modVersion 없음  id=-  PublishedFileId.txt 없음  차이 확인불가
+- Auto-Prisoner-Manager                    로컬 1.1.20  id=3859513180  창작마당 항목 없음/비공개  차이 확인불가
+- CheatAutoMortar_GG                       로컬 1.0.5  id=-  PublishedFileId.txt 없음  차이 확인불가
+- Lilly-Adaptive-Storage-Auto-Select-Patch 로컬 1.0.3  id=-  PublishedFileId.txt 없음  차이 확인불가
+- Lilly.AdversaryTileFix                   로컬 1.0.21  id=-  PublishedFileId.txt 없음  차이 확인불가
+- Lilly.BattleLogSafety                    로컬 0.1.25  id=-  PublishedFileId.txt 없음  차이 확인불가
+- Lilly.NoBloodRainRage                    로컬 1.0.16  id=-  PublishedFileId.txt 없음  차이 확인불가
+- Lilly.PawnLoadRecovery                   로컬 0.2.24  id=-  PublishedFileId.txt 없음  차이 확인불가
+- LillyDress                               로컬 1.2.36  id=3856161650  창작마당 항목 없음/비공개  차이 확인불가
+- MaxFishPopulation                        로컬 1.0.7  id=-  PublishedFileId.txt 없음  차이 확인불가
+- Null-Fix                                 로컬 1.0.12  id=-  PublishedFileId.txt 없음  차이 확인불가
+- RimMoreMinerals                          로컬 1.1.20  id=-  PublishedFileId.txt 없음  차이 확인불가
+- RimWorld-LWM.DeepStorage                 로컬 1.5.528  id=1617282896  file_url 없음(SteamPipe) - steamcmd 설치 후 재실행하거나 구독해 로컬 창작마당 폴더로 확인 필요  차이 확인불가
+- SaveMapImport                            로컬 1.2.59  id=-  PublishedFileId.txt 없음  차이 확인불가
+- SaveMaps                                 로컬 1.7.40  id=3851598993  창작마당 항목 없음/비공개  차이 확인불가
+- TryStartCarryNoErr                       로컬 1.0.10  id=-  PublishedFileId.txt 없음  차이 확인불가
+- WealthDisplayNoLogPatch                  로컬 1.0.7  id=-  PublishedFileId.txt 없음  차이 확인불가
