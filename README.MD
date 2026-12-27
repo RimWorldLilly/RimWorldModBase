@@ -83,6 +83,32 @@ AI 환경이 스킬을 자동 탐색·로드하지 못하면 .agents/skills/ 아
 - 상위·하위 카테고리가 모두 필요한지 확인하고, 부모 카테고리를 항목 Def에 중복으로 직접 등록하지 않는다. 프레임워크가 상위 경로를 계산하는 방식과 게임의 저장고 필터 동작은 별도로 검증한다.
 - 분류 변경 후 적용 대상 탭, 선택/해제 상태, 검색, 저장고 필터 및 기존 저장 데이터에서의 호환성을 확인한다. 게임 내에서 확인하지 않았다면 XML 구조 확인만으로 런타임 정상 동작을 단정하지 않는다.
 
+### 바닐라 계층형 카테고리 필터 UI 재사용 (필수 UI/API 규칙)
+
+- 실제 설정 데이터가 `ThingFilter`인 경우에는 자체 카테고리 버튼이나 목록을 만들지 말고, RimWorld가 제공하는 `Verse.ThingFilterUI.DoThingFilterConfigWindow`를 우선 사용한다. 이 메서드는 바닐라 검색, 카테고리 트리의 접힘/펼침, 부모 카테고리의 다중 상태 체크박스 및 항목 체크 UI를 함께 그린다.
+- 기본 호출 형태는 다음과 같다. `ThingFilter`와 `ThingFilterUI.UIState`를 창의 필드로 보관하고 매 프레임 새로 생성하지 않는다.
+
+~~~csharp
+using Verse;
+
+private readonly ThingFilterUI.UIState filterUiState = new ThingFilterUI.UIState();
+private readonly ThingFilter thingFilter = new ThingFilter();
+
+private void DrawThingFilter(Rect rect)
+{
+    ThingFilterUI.DoThingFilterConfigWindow(
+        rect, filterUiState, thingFilter);
+}
+~~~
+
+- `ThingFilterUI.UIState`는 검색어와 스크롤 위치를 보관한다. 서로 다른 필터 패널은 각각 별도 UIState를 사용한다. 필터 모델 자체도 해당 설정의 소유자가 저장·복원하며, UI 그리기마다 새 `ThingFilter`를 만들지 않는다.
+- 상위 필터, 숨길 Def, 숨길 SpecialThingFilterDef, 품질/내구도 범위 등 바닐라 인자를 사용할 때는 실제 요구사항에 필요한 값만 전달한다. API 시그니처와 사용 조건은 현재 대상 RimWorld 버전의 `Assembly-CSharp.dll`에서 확인한다.
+- `ThingFilterUI`는 `ThingFilter`를 편집하는 UI이지 모든 종류의 계층 목록을 표시하는 범용 트리 위젯이 아니다. `ThingFilter.SetAllow(ThingCategoryDef, ...)`는 하위 ThingDef와 SpecialThingFilterDef에 대한 허용 상태를 실제 필터 데이터에 반영한다. 단지 탐색 UI를 만들기 위해 가짜 ThingFilter를 만들거나 이 메서드를 호출하지 않는다.
+- 카테고리 이름으로 탐색하고 별도 Def/Recipe/Stat 선택 집합을 편집하는 경우에는 실제 `ThingFilter`로 모델을 바꾸지 않는다. Lilly-Framework의 `ModCategoryTreeDrawer`를 우선 사용한다. `ThingCategoryDef` 외의 `StatCategoryDef`, 레시피 분류 또는 자체 분류도 `ModCategoryTreeNode`의 부모 키로 연결할 수 있다.
+- `ThingFilterUI`를 사용할 수 없는 독립 모드는 기존 바닐라 `Listing_Tree` / `Listing_TreeThingFilter`의 계층 행 구조를 조사해 같은 조작 흐름을 구현한다. 들여쓰기된 버튼 목록으로 대체하지 않는다. 펼침/접힘 표시에는 바닐라의 작은 Reveal/Collapse disclosure 컨트롤을 사용하고, 카테고리 행은 일반 트리 행으로 유지한다.
+- 검색으로 하위 항목이 일치하면 바닐라 UI처럼 필요한 조상 경로를 노출한다. 트리의 펼침 상태는 창별로 보관하고 검색어 변경이나 모드/카테고리 필터 변경으로 초기화하지 않는다.
+- `ThingCategoryDef` 트리와 UI 전용 그룹은 별개다. 실제 아이템 분류가 아니라면 편의만을 위해 ThingCategoryDef를 추가하지 말고 프레임워크의 UI 전용 노드 모델을 사용한다.
+
 ### 목록 항목의 버튼 스타일 금지 및 선택 목록 패턴 (필수 UI 규칙)
 
 - **항목을 나열하는 목록의 각 행이나 아이템을 버튼 모양으로 렌더링하지 않는다.** `Widgets.ButtonText`, `Widgets.ButtonImage`, 버튼 스타일 스킨 또는 `FloatMenuOption`을 목록 항목마다 반복해 사용하지 않는다. 버튼 다량 생성으로 인한 UI 지연과 불필요한 프레임별 작업을 피한다.
