@@ -2,7 +2,7 @@
 """Rename image files to their perceptual (similarity) hash.
 
 Default target folder:
-    C:\\Users\\lilly\\Downloads\\dress
+    D:\\dress
 
 Usage:
     python rename_images_to_hash.py [folder] [--dry-run] [--yes]
@@ -35,7 +35,7 @@ import sys
 import uuid
 from pathlib import Path
 
-DEFAULT_FOLDER = Path(r"C:\Users\lilly\Downloads\dress")
+DEFAULT_FOLDER = Path(r"D:\dress")
 IMAGE_EXTENSIONS = {
     ".jpg", ".jpeg", ".png", ".gif", ".webp", ".bmp",
     ".tif", ".tiff", ".avif", ".heic", ".heif",

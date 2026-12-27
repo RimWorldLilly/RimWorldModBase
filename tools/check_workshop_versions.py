@@ -14,8 +14,12 @@ Mods 폴더의 About.xml <modVersion>과 Steam 창작마당에 올라간 버전 
 
 사용법:
   python check_workshop_versions.py [Mods폴더] [--steamcmd 경로] [--no-steamcmd]
+                                    [--width 칸수]
   Mods폴더를 생략하면 스크립트 위치 / 그 상위 폴더 / 기본 G: 경로 순으로 찾는다.
   결과는 화면 출력 + 스크립트 옆 workshop_version_report.txt 에 저장.
+  화면 표시는 콘솔 창 가로 칸수에 맞춘다(못 읽으면 80칸, --width로 강제 가능).
+  이름은 최대 30칸이고, 좁으면 출처 표기를 빼거나 이름 폭을 조금 줄여
+  한 줄이 창 너비를 넘지 않게 한다. 전체 이름/id/출처는 CSV에 그대로 남는다.
 표준 라이브러리만 사용. 수정/업로드는 하지 않는다.
 """
 import csv
@@ -39,14 +43,44 @@ APP_ID = "294100"  # RimWorld
 API_URL = "https://api.steampowered.com/ISteamRemoteStorage/GetPublishedFileDetails/v1/"
 DEFAULT_MODS = Path(r"G:\SteamLibrary\steamapps\common\RimWorld\Mods")
 DEFAULT_STEAMCMD = Path(r"G:\steamcmd\steamcmd.exe")
+NAME_WIDTH = 30        # 이름 표시 최대 칸수
+DEFAULT_WIDTH = 80     # 콘솔 너비를 못 읽을 때 기준 칸수
+
+
+def terminal_width(argv):
+    """--width 값, 없으면 콘솔 창 가로 칸수(못 읽으면 80)."""
+    for i, a in enumerate(argv):
+        value = None
+        if a == "--width" and i + 1 < len(argv):
+            value = argv[i + 1]
+        elif a.startswith("--width="):
+            value = a.split("=", 1)[1]
+        if value is not None:
+            try:
+                return max(50, min(200, int(value)))
+            except ValueError:
+                break
+    try:
+        return max(50, min(200, shutil.get_terminal_size(
+            fallback=(DEFAULT_WIDTH, 24)).columns))
+    except OSError:
+        return DEFAULT_WIDTH
 
 
 def find_mods_root(argv):
-    positional = [a for a in argv[1:] if not a.startswith("--")]
+    positional = []
+    skip_next = False
+    for a in argv[1:]:
+        if skip_next:
+            skip_next = False
+        elif a in ("--steamcmd", "--width"):
+            skip_next = True
+        elif not a.startswith("--"):
+            positional.append(a)
     if positional:
         return Path(positional[0])
     here = Path(__file__).resolve().parent
-    for cand in (here, here.parent, DEFAULT_MODS):
+    for cand in (here, here.parent, here.parent.parent, DEFAULT_MODS):
         # 하위 폴더 중 About/About.xml 이 있으면 Mods 루트로 본다
         try:
             if any((p / "About" / "About.xml").is_file()
@@ -251,18 +285,80 @@ def _display_width(text):
                for ch in text)
 
 
-def fixed_name(name, width=40):
-    """이름을 표시 폭 width칸 고정폭으로 자르거나 공백으로 채운다."""
-    text = str(name or "")
-    out = ""
-    used = 0
+def _char_width(ch):
+    return 2 if unicodedata.east_asian_width(ch) in ("W", "F") else 1
+
+
+def truncate_display(text, width):
+    """표시 폭 width칸을 넘으면 …를 붙여 자른다."""
+    text = str(text or "")
+    if _display_width(text) <= width:
+        return text
+    out, used = "", 0
     for ch in text:
-        ch_width = 2 if unicodedata.east_asian_width(ch) in ("W", "F") else 1
-        if used + ch_width > width:
+        if used + _char_width(ch) > width - 1:
             break
         out += ch
-        used += ch_width
-    return out + " " * (width - used)
+        used += _char_width(ch)
+    return out + "…"
+
+
+def fixed_name(name, width=NAME_WIDTH):
+    """이름을 표시 폭 width칸(기본 30) 고정폭으로 자르거나 공백으로 채운다."""
+    text = truncate_display(name, width)
+    return text + " " * (width - _display_width(text))
+
+
+def wrap_display(text, width, indent="  "):
+    """표시 폭 기준으로 width칸 안에 들어가게 접는다(긴 토큰은 중간에서 자름)."""
+    if _display_width(text) <= width:
+        return [text]
+    lines, cur = [], ""
+    for word in str(text).split(" "):
+        while _display_width(word) > width - _display_width(indent):
+            room = width - _display_width(cur) - (1 if cur else 0)
+            if room <= 0:
+                lines.append(cur)
+                cur = indent
+                continue
+            piece = truncate_display(word, room + 1)[:-1]  # … 없이 room칸만
+            cur = f"{cur} {piece}" if cur.strip() else f"{cur}{piece}"
+            lines.append(cur)
+            word = word[len(piece):]
+            cur = indent
+        cand = f"{cur} {word}" if cur and not cur.endswith(" ") else f"{cur}{word}"
+        if _display_width(cand) <= width:
+            cur = cand
+        else:
+            lines.append(cur.rstrip())
+            cur = indent + word
+    if cur.strip():
+        lines.append(cur.rstrip())
+    return lines
+
+
+_SHORT_SOURCE = {
+    "로컬 창작마당 폴더": "로컬",
+    "Steam API zip": "API",
+    "steamcmd 다운로드": "steamcmd",
+}
+
+
+def _short_source(source):
+    return _SHORT_SOURCE.get(source or "", source or "")
+
+
+def _short_note(note):
+    note = str(note or "")
+    for prefix, short in (
+            ("PublishedFileId.txt 없음", "id 없음"),
+            ("창작마당 항목 없음/비공개", "항목 없음/비공개"),
+            ("zip 안에 About.xml/modVersion 없음", "zip에 modVersion 없음"),
+            ("file_url 없음", "SteamPipe"),
+            ("다운로드 실패", "다운로드 실패")):
+        if note.startswith(prefix):
+            return short
+    return note
 
 
 def version_diff(local, workshop):
@@ -287,6 +383,77 @@ def version_diff(local, workshop):
     if not any(diffs):
         return "0"
     return ".".join(f"{d:+d}" for d in diffs)
+
+
+def format_report(mods_root, mods, pids, diff, same, unknown, width):
+    """창 가로 width칸에 맞춘 보고서 줄 목록.
+
+    이름은 최대 30칸. 넓으면 id와 출처까지, 좁으면 출처를 빼고
+    그래도 넘치면 이름 폭을 조금(최소 24칸까지) 줄여 한 줄로 맞춘다.
+    버전 차이값은 각 줄 맨뒤에 둔다.
+    """
+    def suffix(m, kind, with_source):
+        if kind == "diff":
+            parts = [f"{m['local']} != {m['workshop']}"]
+        else:
+            parts = [str(m["local"])]
+        parts.append(f"id={m['pid']}")
+        if with_source and m["source"]:
+            parts.append(f"[{_short_source(m['source'])}]")
+        parts.append(version_diff(m["local"], m["workshop"]))
+        return " ".join(parts)
+
+    main_mods = [(m, "diff") for m in diff] + [(m, "same") for m in same]
+    name_width, with_source = NAME_WIDTH, True
+    for source_flag in (True, False):
+        if not main_mods:
+            break
+        longest = max(_display_width(suffix(m, kind, source_flag))
+                      for m, kind in main_mods)
+        # "- " + 이름 + " " + 나머지 <= width
+        fit_name = width - 3 - longest
+        if fit_name >= NAME_WIDTH:
+            name_width, with_source = NAME_WIDTH, source_flag
+            break
+        if not source_flag:
+            with_source = False
+            name_width = max(20, min(NAME_WIDTH, fit_name))
+
+    lines = []
+    lines += wrap_display(f"Mods: {mods_root}", width)
+    lines += wrap_display(
+        f"About 있는 모드 {len(mods)}개 / PublishedFileId {len(pids)}개"
+        " / 맨뒤는 버전 차이(로컬-창작마당)", width)
+    lines.append("")
+    lines.append(f"[버전 다름] {len(diff)}개")
+    for m in diff:
+        lines += wrap_display(
+            f"- {fixed_name(m['folder'], name_width)} "
+            f"{suffix(m, 'diff', with_source)}", width)
+    lines.append("")
+    lines.append(f"[버전 같음] {len(same)}개")
+    for m in same:
+        lines += wrap_display(
+            f"- {fixed_name(m['folder'], name_width)} "
+            f"{suffix(m, 'same', with_source)}", width)
+    lines.append("")
+    lines.append(f"[확인 불가] {len(unknown)}개")
+    for m in unknown:
+        head = (f"- {fixed_name(m['folder'], name_width)} "
+                f"로컬 {m['local'] or '-'} id={m['pid'] or '-'}")
+        tail = version_diff(m["local"], m["workshop"])
+        note = _short_note(m["note"])
+        # 비고가 길면 차이값이 맨뒤에 남도록 비고만 줄여 한 줄로 맞춘다.
+        room = width - _display_width(head) - _display_width(tail) - 2
+        if note and room >= 4:
+            note = truncate_display(note, room)
+            line = f"{head} {note} {tail}"
+        elif note:
+            line = f"{head} {note} {tail}"
+        else:
+            line = f"{head} {tail}"
+        lines += wrap_display(line, width)
+    return lines
 
 
 def main():
@@ -328,27 +495,8 @@ def main():
         else:
             unknown.append(m)
 
-    lines = []
-    lines.append(f"Mods: {mods_root}")
-    lines.append(f"About 있는 모드 {len(mods)}개 / PublishedFileId {len(pids)}개")
-    lines.append("")
-    # 이름은 고정폭 40칸, 버전 차이값(로컬-창작마당)은 각 줄 맨뒤에 표시
-    lines.append(f"[버전 다름] {len(diff)}개")
-    for m in diff:
-        lines.append(f"- {fixed_name(m['folder'])} 로컬 {m['local']} != 창작마당 {m['workshop']}"
-                     f"  id={m['pid']} [{m['source']}]"
-                     f"  차이 {version_diff(m['local'], m['workshop'])}")
-    lines.append("")
-    lines.append(f"[버전 같음] {len(same)}개")
-    for m in same:
-        lines.append(f"- {fixed_name(m['folder'])} {m['local']}  id={m['pid']} [{m['source']}]"
-                     f"  차이 {version_diff(m['local'], m['workshop'])}")
-    lines.append("")
-    lines.append(f"[확인 불가] {len(unknown)}개")
-    for m in unknown:
-        lines.append(f"- {fixed_name(m['folder'])} 로컬 {m['local'] or 'modVersion 없음'}"
-                     f"  id={m['pid'] or '-'}  {m['note']}"
-                     f"  차이 {version_diff(m['local'], m['workshop'])}")
+    width = terminal_width(sys.argv)
+    lines = format_report(mods_root, mods, pids, diff, same, unknown, width)
     report = "\n".join(lines)
     print(report)
     out = Path(__file__).resolve().parent / "workshop_version_report.txt"
@@ -363,7 +511,9 @@ def main():
                 w.writerow([m["folder"], m["name"], m["local"], m["workshop"],
                             m["pid"], m["source"], m["note"],
                             version_diff(m["local"], m["workshop"])])
-        print(f"\n저장: {out} / {csv_out}")
+        print()
+        for line in wrap_display(f"저장: {out} / {csv_out}", width):
+            print(line)
     except OSError as e:
         print(f"\n보고서 저장 실패: {e}")
     return 0
