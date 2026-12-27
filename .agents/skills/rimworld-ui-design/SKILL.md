@@ -25,6 +25,34 @@ description: Read when designing or modifying RimWorld mod settings windows, in-
 - 좌측 그룹 목록과 우측 상세 목록처럼 독립적으로 움직여야 하는 패널만 각각 스크롤을 갖는다. 의미 없는 중첩 스크롤을 만들지 않는다.
 - 긴 목록을 스크롤하는 동안에도 제목, 탭, 검색 및 주요 작업 버튼은 가능하면 접근 가능하게 둔다.
 
+## 바닐라 계층형 카테고리 필터 UI
+
+실제 `ThingFilter` 설정을 편집하는 UI라면 먼저 바닐라 `Verse.ThingFilterUI.DoThingFilterConfigWindow`를 확인한다.
+
+~~~csharp
+private readonly ThingFilterUI.UIState filterUiState = new ThingFilterUI.UIState();
+private readonly ThingFilter thingFilter = new ThingFilter();
+
+private void DrawThingFilter(Rect rect)
+{
+    ThingFilterUI.DoThingFilterConfigWindow(rect, filterUiState, thingFilter);
+}
+~~~
+
+- `ThingFilterUI.UIState`는 검색과 스크롤 상태를 보관하므로 Window별 필드로 유지한다. 같은 Window에 독립된 필터 패널이 여러 개면 UIState도 따로 둔다.
+- 이 바닐라 UI는 계층 펼침/접힘, 검색 결과에 따른 조상 경로 표시, 부모 카테고리의 Off/Partial/On 체크박스 상태 및 ThingDef 체크를 함께 처리한다. 단순히 카테고리 이름을 들여쓰기한 버튼으로 다시 만들지 않는다.
+- `ThingFilterUI`는 ThingFilter 모델을 수정한다. `ThingFilter.SetAllow(ThingCategoryDef, ...)` 역시 모든 하위 ThingDef 및 해당 SpecialThingFilterDef의 허용 상태를 변경한다. 데이터 편집이 목적이 아닌 일반 탐색·선택 화면에 가짜 ThingFilter를 사용하지 않는다.
+- 일반 Def·Recipe·Stat 선택처럼 ThingFilter 의미가 없는 UI는 Lilly-Framework `ModCategoryTreeDrawer`로 구현한다. 이 API는 `ThingCategoryDef`뿐 아니라 `ModCategoryTreeNode`로 구성한 사용자 정의 계층도 표시하며, 모드 열이 필요 없으면 `showModColumn: false`를 사용한다.
+- 독립 구현이 불가피한 경우에는 현재 버전의 `Listing_Tree` / `Listing_TreeThingFilter` 구현을 기준으로 작은 Reveal/Collapse 표시, 깊이 기반 들여쓰기, 창별 접힘 상태 및 검색 조상 경로를 재현한다. 목록 전체를 버튼으로 만들지 않는다.
+
+### ThingFilter와 일반 카테고리 선택 UI의 선택 기준
+
+| 목적 | 사용할 UI | 주의사항 |
+|---|---|---|
+| 저장고·운반·제작 등 실제 ThingFilter 허용 항목 편집 | `ThingFilterUI.DoThingFilterConfigWindow` | 기존 ThingFilter와 창별 UIState를 유지 |
+| Def/Recipe/Stat 항목을 카테고리로 탐색하고 별도 선택 집합 편집 | `ModCategoryTreeDrawer` | 선택 데이터와 저장은 호출 모드가 소유 |
+| ThingFilter 없이 독립 구현해야 하는 계층 트리 | 바닐라 `Listing_Tree` 동작을 참고한 공통 트리 UI | 들여쓰기 버튼을 나열하지 말고 펼침/접힘 및 검색 경로를 구현 |
+
 ## 검색과 필터
 
 - 목록이 길거나 항목이 많으면 검색 입력 필드의 바로 왼쪽에 반드시 검색 : 라벨을 표시한다. placeholder만으로 대체하지 않는다.
