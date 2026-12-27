@@ -12,7 +12,7 @@
 2. 메인 README 첫 링크 영역에서 프로젝트별 AI_WORK_GUIDE.md와 RimWorldModBase README.MD 링크를 확인하고 두 문서를 실제로 연다.
 3. 공통 README에서 환경, 필수 Build.bat, 빌드, 버전 및 CHANGELOG에 관한 필수 규칙을 확인한다.
 4. C# 기능 구현·수정 또는 코드 재사용·포팅 작업이면 [rimworld-reuse-catalog 스킬](.agents/skills/rimworld-reuse-catalog/SKILL.md)과 [중앙 재사용 코드 카탈로그](docs/REUSABLE-CODE-CATALOG.md)를 읽고 유사 구현을 먼저 조사한다.
-5. 작업 성격에 맞는 스킬을 선택해 전체 내용을 읽는다. AI가 스킬을 자동 로드하지 않는 환경에서는 파일을 직접 연다.
+5. 작업 성격에 맞는 스킬을 선택해 전체 내용을 읽는다. 카테고리 필터·계층형 목록 UI 작업이면 [.agents/skills/rimworld-ui-design/SKILL.md](.agents/skills/rimworld-ui-design/SKILL.md)를 반드시 읽고, 실제 ThingFilter 편집과 일반 Def 선택 UI를 구분한다. AI가 스킬을 자동 로드하지 않는 환경에서는 파일을 직접 연다.
 6. 실제 프로젝트 파일과 호출 관계를 확인한 후 수정한다. 문서를 읽지 못했거나 소스에 접근하지 못했다면 내용을 추측하지 않는다.
 7. 프로젝트 README에 필수 링크가 없으면 링크를 복구한다. AI_WORK_GUIDE.md가 없으면 실제 파일과 코드를 조사해 이 양식에 맞게 작성한 후 작업한다.
 
