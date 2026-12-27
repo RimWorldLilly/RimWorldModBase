@@ -179,6 +179,16 @@ Full license text: https://github.com/OWNER/REPO/blob/BRANCH/LICENSE
 - `description` 전체의 UTF-8 인코딩 바이트 수는 8,000 이하로 유지한다. 한국어 문자는 글자 수와 바이트 수가 다르므로 글자 수만으로 제한을 확인하지 않는다.
 - 수정 후 XML 파서로 `About.xml` 전체를 파싱하고, 앰퍼샌드 문자 검색 결과가 0건인지 확인한다. 바이트 제한과 필수 링크도 별도로 검증한다. 단순 문자열 검사만으로 XML 파싱 검증을 대신하지 않는다.
 
+### RimWorld 1.7 ModMetaData 지원 필드 검증 (필수)
+
+- `<ModMetaData>`의 직접 자식 요소는 **RimWorld 1.7의 `Verse.ModMetaDataInternal`에 실제로 선언된 필드만** 사용한다. XML 문법상 정상이라는 이유만으로 태그를 추가하지 않는다.
+- **`<modClass>`는 RimWorld 1.7 `ModMetaDataInternal`에 존재하지 않는 필드이므로 `About.xml`에 절대 추가하지 않는다.** 이 태그를 넣으면 `doesn't correspond to any field in type ModMetaDataInternal` XML 오류가 발생해 모드 메타데이터 로딩을 방해한다.
+- `Verse.Mod`을 상속한 C# 클래스가 존재한다는 이유로 클래스 이름을 `About.xml`에 등록하는 태그를 만들지 않는다. 게임 1.7에서 실제로 지원되는 메타데이터 필드와 C# 클래스 로딩 방식은 서로 별개로 확인한다.
+- 그 밖의 메타데이터 요소를 새로 사용하거나 수정할 때는 RimWorld 1.7의 실제 `Assembly-CSharp.dll`에 있는 `Verse.ModMetaDataInternal` 선언을 확인한다. 다른 게임 버전, 다른 모드의 XML 또는 기억에 의존해 필드 이름을 추측하지 않는다.
+- 검증은 두 단계로 한다. (1) XML 파서로 문법을 검사하고, (2) `ModMetaDataInternal`에서 지원하지 않는 요소가 없는지 확인한다. XML 파싱 성공만으로 게임이 필드를 인식한다고 판단하지 않는다.
+- 완료 전 `About.xml`의 `<ModMetaData>` 직계 자식 요소를 실제 1.7 메타데이터 필드와 대조하고, `<modClass>` 검색 결과가 0건인지 확인한다.
+
+
 ## Bills 제작 작업대와 WorkType 연결 (필수)
 
 `Building_WorkTable` 기반의 Bills 작업대를 추가할 때는 **작업대 UI, 레시피 허용 목록, 폰의 자동 작업 유형 연결을 서로 다른 연결 단계로 확인**한다. 하나만 설정하면 Bills 탭이나 레시피가 보여도 폰이 자동으로 작업하지 않을 수 있다.

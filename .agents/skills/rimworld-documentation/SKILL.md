@@ -66,6 +66,14 @@ Modifications and maintenance: Copyright (c) YYYY Maintainer
 Full license text: https://github.com/OWNER/REPO/blob/BRANCH/LICENSE
 ~~~
 
+## About.xml 메타데이터 필드 유효성 (RimWorld 1.7)
+
+- `<ModMetaData>`의 직접 자식 요소는 RimWorld 1.7 `Verse.ModMetaDataInternal`이 실제로 지원하는 필드만 사용한다. XML 파서가 문법 오류를 보고하지 않는다는 것과 게임 메타데이터 타입이 필드를 인식한다는 것은 별개의 검증이다.
+- `<modClass>`는 RimWorld 1.7 `ModMetaDataInternal`의 필드가 아니다. About에 추가하지 않는다. 해당 태그는 `doesn't correspond to any field in type ModMetaDataInternal` 오류를 발생시킨다.
+- `Verse.Mod` 상속 클래스의 존재나 설정 창 구현을 근거로 About에 클래스 이름 필드를 임의로 추가하지 않는다.
+- 새 메타데이터 필드는 실제 RimWorld 1.7 `Assembly-CSharp.dll`의 `Verse.ModMetaDataInternal` 선언을 확인한 뒤에만 사용한다. 다른 버전 또는 다른 모드의 예시에서 필드 유효성을 추정하지 않는다.
+- 완료 검증에서 XML 문법과 지원 필드 여부를 각각 확인하고 `<modClass>`가 없는지 검색한다.
+
 ## 메인 README와 다국어 상세 문서
 
 일반적인 저장소 구조:
