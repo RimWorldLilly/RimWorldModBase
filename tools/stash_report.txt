@@ -1,0 +1,39 @@
+Unrestored stash / staged scan
+Mods root: G:\SteamLibrary\steamapps\common\RimWorld\Mods
+Date: 2026-12-28 12:03:42.80
+
+============================================================
+[BulkRecipeGenerator]
+Path: G:\SteamLibrary\steamapps\common\RimWorld\Mods\BulkRecipeGenerator
+Branch: main
+
+-- Currently staged files (index, not committed) --
+A	Assets.zip
+A	Assets.zip.fingerprint
+A	Assets.zip.roles
+A	Assets.zip.stamps
+
+============================================================
+[ResourcePodGenerate]
+Path: G:\SteamLibrary\steamapps\common\RimWorld\Mods\ResourcePodGenerate
+Branch: master
+
+-- Currently staged files (index, not committed) --
+A	Assets.zip
+A	Assets.zip.fingerprint
+A	Assets.zip.roles
+A	Assets.zip.stamps
+
+============================================================
+[StopRotting]
+Path: G:\SteamLibrary\steamapps\common\RimWorld\Mods\StopRotting
+Branch: main
+
+-- Currently staged files (index, not committed) --
+A	Assets.zip
+A	Assets.zip.fingerprint
+A	Assets.zip.roles
+A	Assets.zip.stamps
+
+
+Repos with stash or staged files: 3
