@@ -5,11 +5,12 @@ rem Mods\RimWorldModBase\tools. Either way, the Mods folder is used as
 rem the root: repos are its subfolders and log files are written there.
 for %%I in ("%~dp0.") do set "SCRIPT_LEAF=%%~nxI"
 if /I "%SCRIPT_LEAF%"=="tools" (cd /d "%~dp0..\..") else if /I "%SCRIPT_LEAF%"=="RimWorldModBase" (cd /d "%~dp0..") else (cd /d "%~dp0")
+echo Mods root: %CD%
 powershell -NoProfile -ExecutionPolicy Bypass -Command ^
   "$ErrorActionPreference='Continue';" ^
   "$root=(Get-Location).Path;" ^
   "$log=Join-Path $root 'pull_log.txt';" ^
-  "$repos=Get-ChildItem -Directory | Where-Object { Test-Path (Join-Path $_.FullName '.git') };" ^
+  "$repos=@(Get-ChildItem -Directory | Where-Object { Test-Path (Join-Path $_.FullName '.git') });" ^
   "Write-Host ('Repos: '+$repos.Count+' (parallel, max 8 at a time)');" ^
   "$jobs=@(); $results=@();" ^
   "foreach($r in $repos){" ^

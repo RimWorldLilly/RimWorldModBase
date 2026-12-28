@@ -1,10 +1,16 @@
 @echo off
 chcp 65001 >nul
-rem This script may live in the Mods folder or in Mods\RimWorldModBase.
-rem Either way, the Mods folder is used as the root: repos are its subfolders
-rem and log files are written there, not inside RimWorldModBase.
+rem This script may live in the Mods folder, Mods\RimWorldModBase, or
+rem Mods\RimWorldModBase\tools. Either way, the Mods folder is used as
+rem the root: repos are its subfolders and log files are written there.
+rem (The tools case was missing here, so running it from tools found
+rem  0 repos: no subfolder of tools contains a .git folder.)
+rem Relative paths only, based on this script's own folder (%~dp0).
 for %%I in ("%~dp0.") do set "SCRIPT_LEAF=%%~nxI"
-if /I "%SCRIPT_LEAF%"=="RimWorldModBase" (cd /d "%~dp0..") else (cd /d "%~dp0")
+if /I "%SCRIPT_LEAF%"=="tools" (cd /d "%~dp0..\..") else if /I "%SCRIPT_LEAF%"=="RimWorldModBase" (cd /d "%~dp0..") else (cd /d "%~dp0")
+echo Script: %~f0
+echo Mods root: %CD%
+echo.
 
 echo WARNING: FORCE PULL
 echo Every git repo in the Mods folder will be fetched and reset --hard to its upstream branch.

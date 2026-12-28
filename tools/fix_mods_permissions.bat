@@ -2,15 +2,25 @@
 chcp 65001 >nul
 rem Fix write access for a drive/folder brought from another PC:
 rem take ownership, grant the current user full control, clear read-only.
-rem Default target is the whole G: drive. System folders on the drive
+rem Default target is the whole drive this script is on (%~d0\).
+rem A relative target argument is resolved from this script's folder.
+rem System folders on the drive
 rem (System Volume Information, $RECYCLE.BIN, Recovery, Config.msi,
 rem MSOCache) are skipped so restore points and the recycle bin keep
 rem their own permissions; everything else is processed.
 rem Usage: fix_mods_permissions.bat [target-folder-or-drive]
 rem It asks for administrator rights and for a YES confirmation.
 
-set "TARGET=G:\"
-if not "%~1"=="" set "TARGET=%~1"
+set "TARGET=%~d0\"
+if "%~1"=="" goto :target_done
+set "ARG=%~1"
+if "%ARG:~1,1%"==":" goto :target_arg
+if "%ARG:~0,1%"=="\" goto :target_arg
+set "TARGET=%~dp0%ARG%"
+goto :target_done
+:target_arg
+set "TARGET=%ARG%"
+:target_done
 for %%I in ("%TARGET%") do set "TARGET=%%~fI"
 
 net session >nul 2>&1
@@ -37,7 +47,7 @@ if /I not "%CONFIRM%"=="YES" (
   exit /b 1
 )
 
-rem Is the target a drive root like G:\ ?
+rem Is the target a drive root?
 set "ISROOT="
 for %%I in ("%TARGET%") do if /I "%%~fI"=="%%~dI\" set "ISROOT=1"
 

@@ -3,9 +3,12 @@ setlocal
 chcp 65001 >nul
 title RimWorld 1.7 Mod Project Checker
 
-rem This checker is stored in a mod folder under RimWorld\Mods.
-rem The Mods directory is the parent of this repository folder.
-set "MODS_ROOT=%~dp0.."
+rem Relative paths only, based on this script's own folder (%~dp0):
+rem   Mods\CheckModsBuild.bat        -> Mods root is .
+rem   Mods\RimWorldModBase\CheckModsBuild.bat -> Mods root is ..
+rem   Mods\RimWorldModBase\tools\CheckModsBuild.bat -> Mods root is ..\..
+for %%I in ("%~dp0.") do set "SCRIPT_LEAF=%%~nxI"
+if /I "%SCRIPT_LEAF%"=="tools" (set "MODS_ROOT=%~dp0..\..") else if /I "%SCRIPT_LEAF%"=="RimWorldModBase" (set "MODS_ROOT=%~dp0..") else (set "MODS_ROOT=%~dp0.")
 set "CHECKER=%~dp0CheckModsBuild.ps1"
 
 if not exist "%CHECKER%" (

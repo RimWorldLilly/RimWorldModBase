@@ -1,10 +1,12 @@
 @echo off
 chcp 65001 >nul
-rem This script may live in the Mods folder or in Mods\RimWorldModBase.
+rem This script may live in the Mods folder, Mods\RimWorldModBase, or
+rem Mods\RimWorldModBase\tools. Relative paths only (%~dp0 based).
 rem Either way, the Mods folder is used as the root: repos are its subfolders
 rem and log files are written there, not inside RimWorldModBase.
 for %%I in ("%~dp0.") do set "SCRIPT_LEAF=%%~nxI"
-if /I "%SCRIPT_LEAF%"=="RimWorldModBase" (cd /d "%~dp0..") else (cd /d "%~dp0")
+if /I "%SCRIPT_LEAF%"=="tools" (cd /d "%~dp0..\..") else if /I "%SCRIPT_LEAF%"=="RimWorldModBase" (cd /d "%~dp0..") else (cd /d "%~dp0")
+echo Mods root: %CD%
 
 rem Bulk push for every git repo in the Mods folder that is ahead of its upstream
 rem (parallel, max 8). Usage: push_all_mods.bat [/y]

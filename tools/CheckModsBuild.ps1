@@ -1,10 +1,13 @@
 ﻿# Encoding: UTF-8 with BOM is required for Windows PowerShell 5.1 Korean text.
 param(
-    [Parameter(Mandatory = $true)]
-    [string]$ModsRoot
+    # Relative to this script by default: tools -> RimWorldModBase -> Mods.
+    [string]$ModsRoot = "..\.."
 )
 
 $ErrorActionPreference = "Stop"
+if (-not [System.IO.Path]::IsPathRooted($ModsRoot)) {
+    $ModsRoot = Join-Path $PSScriptRoot $ModsRoot
+}
 $ModsRoot = [System.IO.Path]::GetFullPath($ModsRoot)
 
 # Workshop/GitHub timing tolerance is user-configurable in the adjacent JSON file.

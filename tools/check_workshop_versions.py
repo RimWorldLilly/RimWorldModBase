@@ -15,7 +15,7 @@ Mods 폴더의 About.xml <modVersion>과 Steam 창작마당에 올라간 버전 
 사용법:
   python check_workshop_versions.py [Mods폴더] [--steamcmd 경로] [--no-steamcmd]
                                     [--width 칸수]
-  Mods폴더를 생략하면 스크립트 위치 / 그 상위 폴더 / 기본 G: 경로 순으로 찾는다.
+  Mods폴더를 생략하면 스크립트 위치 기준 상대경로(. / .. / ../..) 순으로 찾는다.
   결과는 화면 출력 + 스크립트 옆 workshop_version_report.txt 에 저장.
   화면 표시는 콘솔 창 가로 칸수에 맞춘다(못 읽으면 80칸, --width로 강제 가능).
   이름은 최대 30칸이고, 좁으면 출처 표기를 빼거나 이름 폭을 조금 줄여
@@ -41,8 +41,9 @@ import xml.etree.ElementTree as ET
 
 APP_ID = "294100"  # RimWorld
 API_URL = "https://api.steampowered.com/ISteamRemoteStorage/GetPublishedFileDetails/v1/"
-DEFAULT_MODS = Path(r"G:\SteamLibrary\steamapps\common\RimWorld\Mods")
-DEFAULT_STEAMCMD = Path(r"G:\steamcmd\steamcmd.exe")
+SCRIPT_DIR = Path(__file__).resolve().parent
+# tools\check_workshop_versions.py -> ..\.. is the Mods folder.
+DEFAULT_MODS = (SCRIPT_DIR / ".." / "..").resolve()
 NAME_WIDTH = 30        # 이름 표시 최대 칸수
 DEFAULT_WIDTH = 80     # 콘솔 너비를 못 읽을 때 기준 칸수
 
@@ -79,8 +80,8 @@ def find_mods_root(argv):
             positional.append(a)
     if positional:
         return Path(positional[0])
-    here = Path(__file__).resolve().parent
-    for cand in (here, here.parent, here.parent.parent, DEFAULT_MODS):
+    here = SCRIPT_DIR
+    for cand in (here, here.parent, here.parent.parent):
         # 하위 폴더 중 About/About.xml 이 있으면 Mods 루트로 본다
         try:
             if any((p / "About" / "About.xml").is_file()
@@ -195,16 +196,17 @@ def find_steamcmd(argv):
     env = os.environ.get("STEAMCMD")
     if env:
         return env
-    if DEFAULT_STEAMCMD.is_file():
-        return str(DEFAULT_STEAMCMD)
     found = shutil.which("steamcmd") or shutil.which("steamcmd.exe")
     if found:
         return found
-    here = Path(__file__).resolve().parent
-    for cand in (here / "steamcmd.exe", here.parent / "steamcmd.exe",
-                 Path(r"C:\steamcmd\steamcmd.exe")):
-        if cand.is_file():
-            return str(cand)
+    # Relative to this script: check every ancestor folder for
+    # steamcmd.exe or steamcmd\steamcmd.exe (this finds e.g.
+    # <drive>\steamcmd\steamcmd.exe without hardcoding a drive).
+    for ancestor in (SCRIPT_DIR, *SCRIPT_DIR.parents):
+        for cand in (ancestor / "steamcmd.exe",
+                     ancestor / "steamcmd" / "steamcmd.exe"):
+            if cand.is_file():
+                return str(cand)
     return None
 
 
@@ -425,12 +427,6 @@ def format_report(mods_root, mods, pids, diff, same, unknown, width):
         f"About 있는 모드 {len(mods)}개 / PublishedFileId {len(pids)}개"
         " / 맨뒤는 버전 차이(로컬-창작마당)", width)
     lines.append("")
-    lines.append(f"[버전 다름] {len(diff)}개")
-    for m in diff:
-        lines += wrap_display(
-            f"- {fixed_name(m['folder'], name_width)} "
-            f"{suffix(m, 'diff', with_source)}", width)
-    lines.append("")
     lines.append(f"[버전 같음] {len(same)}개")
     for m in same:
         lines += wrap_display(
@@ -453,6 +449,12 @@ def format_report(mods_root, mods, pids, diff, same, unknown, width):
         else:
             line = f"{head} {tail}"
         lines += wrap_display(line, width)
+    lines.append("")
+    lines.append(f"[버전 다름] {len(diff)}개")
+    for m in diff:
+        lines += wrap_display(
+            f"- {fixed_name(m['folder'], name_width)} "
+            f"{suffix(m, 'diff', with_source)}", width)
     return lines
 
 
@@ -507,7 +509,7 @@ def main():
             w = csv.writer(f)
             w.writerow(["folder", "name", "local_version", "workshop_version",
                         "published_file_id", "source", "note", "version_diff"])
-            for m in mods:
+            for m in same + unknown + diff:
                 w.writerow([m["folder"], m["name"], m["local"], m["workshop"],
                             m["pid"], m["source"], m["note"],
                             version_diff(m["local"], m["workshop"])])
