@@ -1,3 +1,6 @@
+v1.2.123
+- Update
+
 v1.2.122
 - [문서/About] 외부 모드·프레임워크의 실제 런타임 참조를 조사하고 필수 의존성을 About.xml의 modDependencies에 빠짐없이 선언하도록 규칙 강화
 - [문서/About] 필수 의존성, 선택 연동, loadAfter 로드 순서 및 Steam Workshop Required Items를 구분하고 양방향 대조 체크리스트 추가

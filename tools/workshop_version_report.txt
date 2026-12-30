@@ -1,81 +1,82 @@
 Mods: G:\SteamLibrary\steamapps\common\RimWorld\Mods
-About 있는 모드 73개 / PublishedFileId 61개 / 맨뒤는 버전 차이(로컬-창작마당)
+About 있는 모드 74개 / PublishedFileId 62개 / 맨뒤는 버전 차이(로컬-창작마당)
 
-[버전 같음] 21개
+[버전 같음] 20개
 - !Lilly-Clothes_workshop        0.241.238 id=3862651968 [steamcmd] 0
-- AutoBuildPlus                  1.1.44 id=3842842355 [steamcmd] 0
-- BulkRecipeGenerator            1.12.124 id=3850058458 [steamcmd] 0
+- Auto-Seller-Plus-By-Lilly      1.2.181 id=3837709762 [steamcmd] 0
+- AutoBuildPlus                  1.1.48 id=3842842355 [steamcmd] 0
 - CaptureThemLillyPatch          1.6.13 id=3862907504 [steamcmd] 0
-- Cheat-Work                     1.5.90 id=3835986143 [steamcmd] 0
-- ClaimableAndDeconstructible    1.1.20 id=3835251238 [steamcmd] 0
-- DefaultsMod                    1.10.243 id=3863006337 [steamcmd] 0
-- Force-Raid-Direction           1.3.41 id=3859377945 [steamcmd] 0
-- Instant-Work-Supply-By-Lilly   1.2.31 id=3837934127 [steamcmd] 0
+- Cheat-Genes-By-Lilly           1.0.28 id=3825345607 [steamcmd] 0
+- DefaultsMod                    1.10.245 id=3863006337 [steamcmd] 0
+- DoTheRitualsYourselves         1.1.23 id=3863009300 [steamcmd] 0
+- Kivotos-Student-God2           1.0.12 id=3850054269 [steamcmd] 0
+- Lilly-Bill-Presets             1.5.34 id=3862912313 [steamcmd] 0
+- Lilly-Body-Texture-Selector    0.1.47 id=3863534437 [steamcmd] 0
 - Lilly-Clothes                  0.241.238 id=3862651968 [steamcmd] 0
-- Lilly-Custom-Gene              1.12.148 id=3857699950 [steamcmd] 0
-- Lilly-Custom-Storyteller       0.3.20 id=3862328404 [steamcmd] 0
-- Lilly-Equipment-Def-Preset-Cr… 1.18.142 id=3862907330 [steamcmd] 0
-- Lilly-Multi-Storyteller        1.2.24 id=3862343356 [steamcmd] 0
-- Lilly-Universal-Transport-Pac… 1.2.25 id=3860312172 [steamcmd] 0
-- Lilly_Cheat_Mortar_GPT         1.0.29 id=3850048477 [steamcmd] 0
-- MaxFishPopulation              1.0.7 id=3863426566 [steamcmd] 0
-- MeteoriteMineablesPatch        1.0.11 id=3825052411 [steamcmd] 0
-- OreYields                      1.7.62 id=3851915928 [steamcmd] 0
-- ResourcePodGenerate            1.0.18 id=3825055083 [steamcmd] 0
-- Small-Footprint                1.4.10 id=3855434667 [steamcmd] 0
+- Lilly-Custom-Storyteller       0.3.25 id=3862328404 [steamcmd] 0
+- Lilly-Infinite-Storage         1.0.12 id=3863703766 [steamcmd] 0
+- Lilly-Mod-Manager              5.10.659 id=3840050626 [steamcmd] 0
+- Lilly-Multi-Storyteller        1.2.30 id=3862343356 [steamcmd] 0
+- Lilly-Universal-Transport-Pac… 1.2.29 id=3860312172 [steamcmd] 0
+- ResourcePodGenerate            1.0.22 id=3825055083 [steamcmd] 0
+- ScenarioPartClipboard          1.0.26 id=3826927831 [steamcmd] 0
+- StopRotting                    1.1.25 id=3825466919 [steamcmd] 0
+- Zero-Path-Cost-By-Lilly        1.1.12 id=3837766485 [steamcmd] 0
 
 [확인 불가] 16개
 - -1001-MorePreciousMineralsCon… 로컬 - id=- id 없음 확인불가
 - Auto-Prisoner-Manager          로컬 1.1.23 id=3859513180 항목 없음/비공개 확인불가
 - CheatAutoMortar_GG             로컬 1.0.5 id=- id 없음 확인불가
-- Lilly-Adaptive-Storage-Auto-S… 로컬 1.0.5 id=- id 없음 확인불가
-- Lilly.AdversaryTileFix         로컬 1.0.21 id=- id 없음 확인불가
+- Lilly-Adaptive-Storage-Auto-S… 로컬 1.0.38 id=- id 없음 확인불가
+- Lilly.AdversaryTileFix         로컬 1.0.22 id=- id 없음 확인불가
 - Lilly.BattleLogSafety          로컬 0.1.25 id=- id 없음 확인불가
-- Lilly.NoBloodRainRage          로컬 1.0.16 id=- id 없음 확인불가
+- Lilly.NoBloodRainRage          로컬 1.0.17 id=- id 없음 확인불가
 - Lilly.PawnLoadRecovery         로컬 0.2.24 id=- id 없음 확인불가
-- LillyDress                     로컬 1.2.36 id=3856161650 항목 없음/비공개 확인불가
+- LillyDress                     로컬 1.2.37 id=3856161650 항목 없음/비공개 확인불가
 - Null-Fix                       로컬 1.0.13 id=- id 없음 확인불가
 - RimMoreMinerals                로컬 1.1.20 id=- id 없음 확인불가
 - RimWorld-LWM.DeepStorage       로컬 1.5.529 id=1617282896 SteamPipe 확인불가
 - SaveMapImport                  로컬 1.2.59 id=- id 없음 확인불가
 - SaveMaps                       로컬 1.7.40 id=3851598993 항목 없음/비공개 확인불가
-- TryStartCarryNoErr             로컬 1.0.10 id=- id 없음 확인불가
-- WealthDisplayNoLogPatch        로컬 1.0.7 id=- id 없음 확인불가
+- TryStartCarryNoErr             로컬 1.0.12 id=- id 없음 확인불가
+- WealthDisplayNoLogPatch        로컬 1.0.8 id=- id 없음 확인불가
 
-[버전 다름] 36개
-- Auto-Seller-Plus-By-Lilly      1.2.181 != 1.2.177 id=3837709762 [steamcmd] +0.+0.+4
+[버전 다름] 38개
 - AutoCenterPlan                 1.0.20 != 1.0.18 id=3847409088 [steamcmd] +0.+0.+2
-- Cheat-Genes-By-Lilly           1.0.23 != 1.0.22 id=3825345607 [steamcmd] +0.+0.+1
+- BulkRecipeGenerator            1.12.131 != 1.12.128 id=3850058458 [steamcmd] +0.+0.+3
+- Cheat-Work                     1.5.91 != 1.5.90 id=3835986143 [steamcmd] +0.+0.+1
+- ClaimableAndDeconstructible    1.1.22 != 1.1.20 id=3835251238 [steamcmd] +0.+0.+2
 - colony-manager-redux           0.29.0 != 0.30.0 id=3310027356 [로컬] +0.-1.+0
-- DoTheRitualsYourselves         1.1.23 != 1.1.18 id=3863009300 [steamcmd] +0.+0.+5
-- Gravship-Null-Thing-Fix        1.0.6 != 1.0.0 id=3838431905 [steamcmd] +0.+0.+6
-- GravshipThrusterNoBlockedPatch 1.6.10 != 1.6.9 id=3825043223 [steamcmd] +0.+0.+1
-- Kivotos-Student-God2           1.0.10 != 1.0.6 id=3850054269 [steamcmd] +0.+0.+4
-- Lilly-Apparel-Stat-Cloner      1.19.51 != 1.19.50 id=3857064759 [steamcmd] +0.+0.+1
-- Lilly-Bill-Presets             1.5.31 != 1.5.28 id=3862912313 [steamcmd] +0.+0.+3
-- Lilly-Body-Texture-Selector    0.1.45 != 0.1.42 id=3863534437 [steamcmd] +0.+0.+3
+- Force-Raid-Direction           1.3.43 != 1.3.41 id=3859377945 [steamcmd] +0.+0.+2
+- Gravship-Null-Thing-Fix        1.0.7 != 1.0.0 id=3838431905 [steamcmd] +0.+0.+7
+- GravshipThrusterNoBlockedPatch 1.6.11 != 1.6.9 id=3825043223 [steamcmd] +0.+0.+2
+- Instant-Work-Supply-By-Lilly   1.2.33 != 1.2.31 id=3837934127 [steamcmd] +0.+0.+2
+- Lilly-Apparel-Stat-Cloner      1.19.52 != 1.19.50 id=3857064759 [steamcmd] +0.+0.+2
 - Lilly-Bulk-Pack-Hack           1.34.91 != 1.34.90 id=3850990263 [steamcmd] +0.+0.+1
 - Lilly-Cheat-Edit               1.3.18 != 1.3.16 id=3851916751 [steamcmd] +0.+0.+2
+- Lilly-Custom-Gene              1.12.150 != 1.12.148 id=3857699950 [steamcmd] +0.+0.+2
 - Lilly-Developer-Tools-Position 1.1.7 != 1.1.6 id=3853804525 [steamcmd] +0.+0.+1
+- Lilly-Equipment-Def-Preset-Cr… 1.18.144 != 1.18.142 id=3862907330 [steamcmd] +0.+0.+2
 - Lilly-FixedPawnGenerate-Devel… 1.4.14 != 1.4.13 id=3853871236 [steamcmd] +0.+0.+1
-- Lilly-Framework                1.1.182 != 1.1.151 id=3863028579 [steamcmd] +0.+0.+31
+- Lilly-Framework                1.1.316 != 1.1.307 id=3863028579 [steamcmd] +0.+0.+9
 - Lilly-Fully-Automatic-Defaults 1.1.5 != 1.1.4 id=3857141812 [steamcmd] +0.+0.+1
-- Lilly-Infinite-Storage         1.0.11 != 1.0.10 id=3863703766 [steamcmd] +0.+0.+1
-- Lilly-Mod-Manager              5.10.610 != 5.10.603 id=3840050626 [steamcmd] +0.+0.+7
-- Lilly-Pawn-Release-Orders      1.0.4 != 1.0.3 id=3859492022 [steamcmd] +0.+0.+1
-- Lilly-Quantum-Bed              1.1.36 != 1.1.34 id=3862908617 [steamcmd] +0.+0.+2
-- Lilly-Random-Apparel           0.4.68 != 0.3.53 id=3864266028 [steamcmd] +0.+1.+15
+- Lilly-Mod-Options-Organizer    0.2.50 != 0.2.31 id=3866239763 [steamcmd] +0.+0.+19
+- Lilly-Pawn-Release-Orders      1.0.5 != 1.0.3 id=3859492022 [steamcmd] +0.+0.+2
+- Lilly-Quantum-Bed              1.1.49 != 1.1.40 id=3862908617 [steamcmd] +0.+0.+9
+- Lilly-Random-Apparel           0.4.73 != 0.4.70 id=3864266028 [steamcmd] +0.+0.+3
 - Lilly-Settlement-Liquidation   0.3.24 != 0.3.23 id=3858882170 [steamcmd] +0.+0.+1
 - Lilly-Transport-Speed          1.0.17 != 1.0.16 id=3851597222 [steamcmd] +0.+0.+1
-- Lilly.StandableBuildings       1.0.15 != 1.0.14 id=3850054749 [steamcmd] +0.+0.+1
-- pawn-editor-forked             3.5.3 != 3.5.0 id=3863804852 [steamcmd] +0.+0.+3
+- Lilly.StandableBuildings       1.0.16 != 1.0.14 id=3850054749 [steamcmd] +0.+0.+2
+- Lilly_Cheat_Mortar_GPT         1.0.30 != 1.0.29 id=3850048477 [steamcmd] +0.+0.+1
+- MaxFishPopulation              1.0.13 != 1.0.7 id=3863426566 [steamcmd] +0.+0.+6
+- MeteoriteMineablesPatch        1.0.13 != 1.0.11 id=3825052411 [steamcmd] +0.+0.+2
+- OreYields                      1.7.63 != 1.7.62 id=3851915928 [steamcmd] +0.+0.+1
+- pawn-editor-forked             3.5.158 != 3.5.157 id=3863804852 [steamcmd] +0.+0.+1
 - RimWorldDebugTools             0.3.172 != 0.3.171 id=3848605305 [steamcmd] +0.+0.+1
-- RimWorldModBase                1.2.118 != 1.1.46 id=3848995955 [steamcmd] +0.+1.+72
+- RimWorldModBase                1.2.122 != 1.1.46 id=3848995955 [steamcmd] +0.+1.+76
 - Roofed-Scanning                1.1.12 != 1.1.11 id=3853820860 [steamcmd] +0.+0.+1
-- ScenarioPartClipboard          1.0.24 != 1.0.18 id=3826927831 [steamcmd] +0.+0.+6
 - Shuttle-and-Pod-Settings       1.4.12 != 1.4.10 id=3860311960 [steamcmd] +0.+0.+2
-- StopEnvironmentalDeterioration 1.0.19 != 1.0.18 id=3845721621 [steamcmd] +0.+0.+1
-- StopRotting                    1.1.21 != 1.1.16 id=3825466919 [steamcmd] +0.+0.+5
-- WaterBodyFishMod               1.0.20 != 1.0.17 id=3825362280 [steamcmd] +0.+0.+3
-- Wide-Deep-Drill-Plus           1.1.18 != 1.1.16 id=3835252258 [steamcmd] +0.+0.+2
-- Zero-Path-Cost-By-Lilly        1.1.11 != 1.1.5 id=3837766485 [steamcmd] +0.+0.+6
+- Small-Footprint                1.4.11 != 1.4.10 id=3855434667 [steamcmd] +0.+0.+1
+- StopEnvironmentalDeterioration 1.0.20 != 1.0.18 id=3845721621 [steamcmd] +0.+0.+2
+- WaterBodyFishMod               1.0.22 != 1.0.17 id=3825362280 [steamcmd] +0.+0.+5
+- Wide-Deep-Drill-Plus           1.1.19 != 1.1.16 id=3835252258 [steamcmd] +0.+0.+3

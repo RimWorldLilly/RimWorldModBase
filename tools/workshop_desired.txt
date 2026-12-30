@@ -1,0 +1,70 @@
+1617282896 2009463077  # RimWorld-LWM.DeepStorage -> Harmony
+3825043223 2009463077  # GravshipThrusterNoBlockedPatch -> Harmony
+3825052411 2009463077  # MeteoriteMineablesPatch -> Harmony
+3825055083 2009463077  # ResourcePodGenerate -> Harmony
+3825362280 2009463077  # WaterBodyFishMod -> Harmony
+3825466919 2009463077  # StopRotting -> Harmony
+3826927831 2009463077  # ScenarioPartClipboard -> Harmony
+3835251238 2009463077  # ClaimableAndDeconstructible -> Harmony
+3835252258 2009463077  # Wide-Deep-Drill-Plus -> Harmony
+3835252258 3628875027  # Wide-Deep-Drill-Plus -> Wide Deep Drill
+3835986143 2009463077  # Cheat-Work -> Harmony
+3837709762 1440321094  # Auto-Seller-Plus-By-Lilly -> Auto Seller
+3837709762 2009463077  # Auto-Seller-Plus-By-Lilly -> Harmony
+3837766485 2009463077  # Zero-Path-Cost-By-Lilly -> Harmony
+3837934127 2009463077  # Instant-Work-Supply-By-Lilly -> Harmony
+3838431905 2009463077  # Gravship-Null-Thing-Fix -> Harmony
+3840050626 2009463077  # Lilly-Mod-Manager -> Harmony
+3840050626 3863028579  # Lilly-Mod-Manager -> Lilly Framework
+3842842355 2009463077  # AutoBuildPlus -> Harmony
+3842842355 3841214579  # AutoBuildPlus -> AutoBuild
+3845721621 2009463077  # StopEnvironmentalDeterioration -> Harmony
+3847409088 2009463077  # AutoCenterPlan -> Harmony
+3850054269 3270351598  # Kivotos-Student-God2 -> Fixed Pawn Generate
+3850054269 3284538085  # Kivotos-Student-God2 -> Characters - Blue Archive
+3850054749 2009463077  # Lilly.StandableBuildings -> Harmony
+3850058458 2009463077  # BulkRecipeGenerator -> Harmony
+3850990263 2009463077  # Lilly-Bulk-Pack-Hack -> Harmony
+3851597222 2009463077  # Lilly-Transport-Speed -> Harmony
+3851598993 2009463077  # SaveMaps -> Harmony
+3851915928 2009463077  # OreYields -> Harmony
+3851916751 2009463077  # Lilly-Cheat-Edit -> Harmony
+3853804525 2009463077  # Lilly-Developer-Tools-Position -> Harmony
+3853820860 2009463077  # Roofed-Scanning -> Harmony
+3853871236 2009463077  # Lilly-FixedPawnGenerate-DeveloperTools-Patch -> Harmony
+3853871236 3270351598  # Lilly-FixedPawnGenerate-DeveloperTools-Patch -> Fixed Pawn Generate
+3857064759 2009463077  # Lilly-Apparel-Stat-Cloner -> Harmony
+3857141812 2009463077  # Lilly-Fully-Automatic-Defaults -> Harmony
+3857141812 3709212752  # Lilly-Fully-Automatic-Defaults -> FullyAutomaticHydroponics
+3857141812 3710833749  # Lilly-Fully-Automatic-Defaults -> FullyAutomaticGrowingZone
+3857699950 2009463077  # Lilly-Custom-Gene -> Harmony
+3858882170 2009463077  # Lilly-Settlement-Liquidation -> Harmony
+3859377945 2009463077  # Force-Raid-Direction -> Harmony
+3859492022 2009463077  # Lilly-Pawn-Release-Orders -> Harmony
+3859513180 1440321094  # Auto-Prisoner-Manager -> Auto Seller
+3859513180 2009463077  # Auto-Prisoner-Manager -> Harmony
+3859513180 3837709762  # Auto-Prisoner-Manager -> Auto Seller Plus By Lilly
+3860311960 2009463077  # Shuttle-and-Pod-Settings -> Harmony
+3860312172 2009463077  # Lilly-Universal-Transport-Packing -> Harmony
+3862328404 2009463077  # Lilly-Custom-Storyteller -> Harmony
+3862343356 2009463077  # Lilly-Multi-Storyteller -> Harmony
+3862651968 2009463077  # Lilly-Clothes -> Harmony
+3862651968 3863028579  # Lilly-Clothes -> Lilly Framework
+3862907330 2009463077  # Lilly-Equipment-Def-Preset-Creator -> Harmony
+3862907504 2009463077  # CaptureThemLillyPatch -> Harmony
+3862907504 3255137581  # CaptureThemLillyPatch -> Capture Them
+3862908617 2009463077  # Lilly-Quantum-Bed -> Harmony
+3862912313 2009463077  # Lilly-Bill-Presets -> Harmony
+3863006337 2009463077  # DefaultsMod -> Harmony
+3863009300 2009463077  # DoTheRitualsYourselves -> Harmony
+3863028579 2009463077  # Lilly-Framework -> Harmony
+3863426566 2009463077  # MaxFishPopulation -> Harmony
+3863534437 2009463077  # Lilly-Body-Texture-Selector -> Harmony
+3863703766 2009463077  # Lilly-Infinite-Storage -> Harmony
+3863703766 3033901359  # Lilly-Infinite-Storage -> Adaptive Storage Framework
+3863804852 2009463077  # pawn-editor-forked -> Harmony
+3863804852 3863028579  # pawn-editor-forked -> Lilly Framework
+3864266028 2009463077  # Lilly-Random-Apparel -> Harmony
+3864266028 3863028579  # Lilly-Random-Apparel -> Lilly Framework
+3866239763 2009463077  # Lilly-Mod-Options-Organizer -> Harmony
+3866239763 3863028579  # Lilly-Mod-Options-Organizer -> Lilly Framework

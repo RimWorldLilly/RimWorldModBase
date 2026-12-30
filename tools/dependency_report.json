@@ -1,0 +1,3049 @@
+[
+  {
+    "folder": "-1001-MorePreciousMineralsContinued",
+    "name": "[1001]More Precious Minerals (Continued)",
+    "packageId": "papercrane1001.MorePreciousMinerals",
+    "author": "papercrane1001",
+    "published_id": "",
+    "deps": [
+      {
+        "packageId": "brrainz.harmony",
+        "displayName": "Harmony",
+        "level": "declared",
+        "evidence": [
+          "About 선언됨",
+          "Source/Mod.csproj Reference 0Harmony",
+          "About loadAfter에만 있음"
+        ],
+        "declared": true,
+        "in_load_after": true,
+        "workshop_id": "2009463077",
+        "download_url": "https://github.com/pardeike/HarmonyRimWorld/releases/latest",
+        "missing_steam_url": false,
+        "known": true
+      }
+    ],
+    "workshop_current": null,
+    "workshop_error": "",
+    "workshop_missing": null
+  },
+  {
+    "folder": "Auto-Prisoner-Manager",
+    "name": "Auto Prisoner Manager",
+    "packageId": "lilly.autoprisonermanager",
+    "author": "Lilly",
+    "published_id": "3859513180",
+    "deps": [
+      {
+        "packageId": "Supes.AutoSeller.Core",
+        "displayName": "Auto Seller",
+        "level": "declared",
+        "evidence": [
+          "About 선언됨",
+          "README.md 문서에 의존 언급",
+          "About loadAfter에만 있음"
+        ],
+        "declared": true,
+        "in_load_after": true,
+        "workshop_id": "1440321094",
+        "download_url": "",
+        "missing_steam_url": false,
+        "known": true
+      },
+      {
+        "packageId": "brrainz.harmony",
+        "displayName": "Harmony",
+        "level": "declared",
+        "evidence": [
+          "About 선언됨",
+          "Assemblies/AutoPrisonerManager.dll DLL이 0Harmony 어셈블리 참조",
+          "Source/AutoPrisonerManager.cs using HarmonyLib"
+        ],
+        "declared": true,
+        "in_load_after": true,
+        "workshop_id": "2009463077",
+        "download_url": "https://github.com/pardeike/HarmonyRimWorld/releases/latest",
+        "missing_steam_url": false,
+        "known": true
+      },
+      {
+        "packageId": "lilly.autosellerplus",
+        "displayName": "Auto Seller Plus By Lilly",
+        "level": "declared",
+        "evidence": [
+          "About 선언됨",
+          "README.md 문서에 의존 언급",
+          "About loadAfter에만 있음"
+        ],
+        "declared": true,
+        "in_load_after": true,
+        "workshop_id": "3837709762",
+        "download_url": "",
+        "missing_steam_url": false,
+        "known": true
+      }
+    ],
+    "workshop_current": [
+      "1440321094",
+      "2009463077",
+      "3837709762"
+    ],
+    "workshop_error": "",
+    "workshop_missing": []
+  },
+  {
+    "folder": "Auto-Seller-Plus-By-Lilly",
+    "name": "Auto Seller Plus By Lilly",
+    "packageId": "lilly.autosellerplus",
+    "author": "Lilly",
+    "published_id": "3837709762",
+    "deps": [
+      {
+        "packageId": "Supes.AutoSeller.Core",
+        "displayName": "Auto Seller",
+        "level": "declared",
+        "evidence": [
+          "About 선언됨",
+          "Source/AutoSellerPlus.csproj Reference RWAutoSell",
+          "AI_WORK_GUIDE.md 문서에 의존 언급"
+        ],
+        "declared": true,
+        "in_load_after": true,
+        "workshop_id": "1440321094",
+        "download_url": "",
+        "missing_steam_url": false,
+        "known": true
+      },
+      {
+        "packageId": "brrainz.harmony",
+        "displayName": "Harmony",
+        "level": "declared",
+        "evidence": [
+          "About 선언됨",
+          "Source/AutoSellerPlus.cs using HarmonyLib",
+          "AI_WORK_GUIDE.md 문서에 의존 언급"
+        ],
+        "declared": true,
+        "in_load_after": true,
+        "workshop_id": "2009463077",
+        "download_url": "https://github.com/pardeike/HarmonyRimWorld/releases/latest",
+        "missing_steam_url": false,
+        "known": true
+      }
+    ],
+    "workshop_current": [
+      "1440321094",
+      "2009463077"
+    ],
+    "workshop_error": "",
+    "workshop_missing": []
+  },
+  {
+    "folder": "AutoBuildPlus",
+    "name": "AutoBuild Plus - Instant Construction",
+    "packageId": "lilly.autobuildplus.instantconstruction",
+    "author": "Lilly",
+    "published_id": "3842842355",
+    "deps": [
+      {
+        "packageId": "brrainz.harmony",
+        "displayName": "Harmony",
+        "level": "declared",
+        "evidence": [
+          "About 선언됨",
+          "Assemblies/AutoBuildInstantConstruction.dll DLL이 0Harmony 어셈블리 참조",
+          "Source/AutoBuildInstantConstruction.csproj Reference 0Harmony"
+        ],
+        "declared": true,
+        "in_load_after": true,
+        "workshop_id": "2009463077",
+        "download_url": "https://github.com/pardeike/HarmonyRimWorld/releases/latest",
+        "missing_steam_url": false,
+        "known": true
+      },
+      {
+        "packageId": "local.autobuild.rimworld",
+        "displayName": "AutoBuild",
+        "level": "declared",
+        "evidence": [
+          "About 선언됨",
+          "AI_WORK_GUIDE.md 문서에 의존 언급",
+          "ori/AutoBuild/BuildPatches.cs 코드에 packageId 언급"
+        ],
+        "declared": true,
+        "in_load_after": true,
+        "workshop_id": "3841214579",
+        "download_url": "",
+        "missing_steam_url": false,
+        "known": true
+      }
+    ],
+    "workshop_current": [
+      "2009463077",
+      "3841214579"
+    ],
+    "workshop_error": "",
+    "workshop_missing": []
+  },
+  {
+    "folder": "AutoCenterPlan",
+    "name": "지도 중앙 표시 / Auto Center Plan",
+    "packageId": "local.autocenterplan",
+    "author": "Lilly",
+    "published_id": "3847409088",
+    "deps": [
+      {
+        "packageId": "brrainz.harmony",
+        "displayName": "Harmony",
+        "level": "declared",
+        "evidence": [
+          "About 선언됨",
+          "Assemblies/AutoCenterPlan.dll DLL이 0Harmony 어셈블리 참조",
+          "AutoCenterPlan/AutoCenterPlan.csproj Reference 0Harmony"
+        ],
+        "declared": true,
+        "in_load_after": true,
+        "workshop_id": "2009463077",
+        "download_url": "https://github.com/pardeike/HarmonyRimWorld/releases/latest",
+        "missing_steam_url": false,
+        "known": true
+      }
+    ],
+    "workshop_current": [
+      "2009463077"
+    ],
+    "workshop_error": "",
+    "workshop_missing": []
+  },
+  {
+    "folder": "BulkRecipeGenerator",
+    "name": "Bulk Recipe Generator (Lilly Edition)",
+    "packageId": "lilly.bulkrecipegenerator",
+    "author": "Lilly",
+    "published_id": "3850058458",
+    "deps": [
+      {
+        "packageId": "MalteSchulze.RIMMSqol",
+        "displayName": "RIMMSqol",
+        "level": "candidate",
+        "evidence": [
+          "About loadAfter에만 있음"
+        ],
+        "declared": false,
+        "in_load_after": true,
+        "workshop_id": "1084452457",
+        "download_url": "",
+        "missing_steam_url": false,
+        "known": true
+      },
+      {
+        "packageId": "brrainz.harmony",
+        "displayName": "Harmony",
+        "level": "declared",
+        "evidence": [
+          "About 선언됨",
+          "Source/Ad2mod/Ad2.cs using HarmonyLib",
+          "Source/Ad2mod/Ad2mod.csproj Reference 0Harmony"
+        ],
+        "declared": true,
+        "in_load_after": true,
+        "workshop_id": "2009463077",
+        "download_url": "https://github.com/pardeike/HarmonyRimWorld/releases/latest",
+        "missing_steam_url": false,
+        "known": true
+      }
+    ],
+    "workshop_current": [
+      "2009463077"
+    ],
+    "workshop_error": "",
+    "workshop_missing": []
+  },
+  {
+    "folder": "CaptureThemLillyPatch",
+    "name": "Capture Them Patch",
+    "packageId": "Lilly.CaptureThem",
+    "author": "Lilly",
+    "published_id": "3862907504",
+    "deps": [
+      {
+        "packageId": "Mlie.CaptureThem",
+        "displayName": "Capture Them",
+        "level": "declared",
+        "evidence": [
+          "About 선언됨",
+          "CaptureThemPatch/CaptureThem_Patch.csproj Reference CaptureThem",
+          "README.md 문서에 의존 언급"
+        ],
+        "declared": true,
+        "in_load_after": true,
+        "workshop_id": "3255137581",
+        "download_url": "",
+        "missing_steam_url": false,
+        "known": true
+      },
+      {
+        "packageId": "brrainz.harmony",
+        "displayName": "Harmony",
+        "level": "declared",
+        "evidence": [
+          "About 선언됨",
+          "Assemblies/CaptureThemLillyPatch.dll DLL이 0Harmony 어셈블리 참조",
+          "CaptureThemPatch/CaptureThem_Patch.csproj Reference 0Harmony"
+        ],
+        "declared": true,
+        "in_load_after": true,
+        "workshop_id": "2009463077",
+        "download_url": "https://github.com/pardeike/HarmonyRimWorld/releases/latest",
+        "missing_steam_url": false,
+        "known": true
+      }
+    ],
+    "workshop_current": [
+      "2009463077",
+      "3255137581"
+    ],
+    "workshop_error": "",
+    "workshop_missing": []
+  },
+  {
+    "folder": "Cheat-Genes-By-Lilly",
+    "name": "Cheat Genes By Lilly",
+    "packageId": "Lilly.cheatgenes",
+    "author": "Lilly",
+    "published_id": "3825345607",
+    "deps": [
+      {
+        "packageId": "Neronix17.TweaksGalore",
+        "displayName": "Tweaks Galore",
+        "level": "optional",
+        "evidence": [
+          "Defs/GeneDefs/GeneDefs_Cheats_Lilly.xml MayRequire",
+          "Defs/GeneDefs/GeneDefs_StatOffsets.xml MayRequire"
+        ],
+        "declared": false,
+        "in_load_after": false,
+        "workshop_id": "2695164414",
+        "download_url": "",
+        "missing_steam_url": false,
+        "known": true
+      },
+      {
+        "packageId": "OskarPotocki.VanillaFactionsExpanded.Core",
+        "displayName": "Vanilla Expanded Framework",
+        "level": "optional",
+        "evidence": [
+          "Defs/GeneDefs/GeneDefs_StatOffsets.xml MayRequire"
+        ],
+        "declared": false,
+        "in_load_after": false,
+        "workshop_id": "2023507013",
+        "download_url": "https://github.com/Vanilla-Expanded/VanillaExpandedFramework",
+        "missing_steam_url": false,
+        "known": true
+      },
+      {
+        "packageId": "blackmarket420.kraltechindustries",
+        "displayName": "blackmarket420.kraltechindustries",
+        "level": "optional",
+        "evidence": [
+          "Defs/GeneDefs/GeneDefs_Cheats.xml MayRequire",
+          "Defs/GeneDefs/GeneDefs_Cheats_Lilly.xml MayRequire",
+          "Defs/GeneDefs/GeneDefs_StatOffsets.xml MayRequire"
+        ],
+        "declared": false,
+        "in_load_after": false,
+        "workshop_id": "",
+        "download_url": "",
+        "missing_steam_url": false,
+        "known": false
+      },
+      {
+        "packageId": "ludeon.rimworld.biotech",
+        "displayName": "Biotech",
+        "level": "declared",
+        "evidence": [
+          "About 선언됨"
+        ],
+        "declared": true,
+        "in_load_after": false,
+        "workshop_id": "",
+        "download_url": "",
+        "missing_steam_url": true,
+        "known": false
+      },
+      {
+        "packageId": "vanillaexpanded.vbookse",
+        "displayName": "vanillaexpanded.vbookse",
+        "level": "optional",
+        "evidence": [
+          "Defs/GeneDefs/GeneDefs_Cheats_Lilly.xml MayRequire",
+          "Defs/GeneDefs/GeneDefs_StatOffsets.xml MayRequire"
+        ],
+        "declared": false,
+        "in_load_after": false,
+        "workshop_id": "",
+        "download_url": "",
+        "missing_steam_url": false,
+        "known": false
+      },
+      {
+        "packageId": "vanillaexpanded.vcef",
+        "displayName": "vanillaexpanded.vcef",
+        "level": "optional",
+        "evidence": [
+          "Defs/GeneDefs/GeneDefs_Cheats_Lilly.xml MayRequire",
+          "Defs/GeneDefs/GeneDefs_StatOffsets.xml MayRequire"
+        ],
+        "declared": false,
+        "in_load_after": false,
+        "workshop_id": "",
+        "download_url": "",
+        "missing_steam_url": false,
+        "known": false
+      },
+      {
+        "packageId": "vanillaexpanded.vcooke",
+        "displayName": "vanillaexpanded.vcooke",
+        "level": "optional",
+        "evidence": [
+          "Defs/GeneDefs/GeneDefs_Cheats_Lilly.xml MayRequire",
+          "Defs/GeneDefs/GeneDefs_StatOffsets.xml MayRequire"
+        ],
+        "declared": false,
+        "in_load_after": false,
+        "workshop_id": "",
+        "download_url": "",
+        "missing_steam_url": false,
+        "known": false
+      },
+      {
+        "packageId": "vanillaexpanded.vpsycastse",
+        "displayName": "vanillaexpanded.vpsycastse",
+        "level": "optional",
+        "evidence": [
+          "Defs/GeneDefs/GeneDefs_Cheats.xml MayRequire",
+          "Defs/GeneDefs/GeneDefs_Cheats_Lilly.xml MayRequire",
+          "Defs/GeneDefs/GeneDefs_StatOffsets.xml MayRequire"
+        ],
+        "declared": false,
+        "in_load_after": false,
+        "workshop_id": "",
+        "download_url": "",
+        "missing_steam_url": false,
+        "known": false
+      }
+    ],
+    "workshop_current": null,
+    "workshop_error": "",
+    "workshop_missing": null
+  },
+  {
+    "folder": "Cheat-Work",
+    "name": "Cheat Work",
+    "packageId": "lilly.cheatwork",
+    "author": "Lilly",
+    "published_id": "3835986143",
+    "deps": [
+      {
+        "packageId": "brrainz.harmony",
+        "displayName": "Harmony",
+        "level": "declared",
+        "evidence": [
+          "About 선언됨",
+          "Assemblies/CheatWork.dll DLL이 0Harmony 어셈블리 참조",
+          "Source/CheatWork.csproj Reference 0Harmony"
+        ],
+        "declared": true,
+        "in_load_after": true,
+        "workshop_id": "2009463077",
+        "download_url": "https://github.com/pardeike/HarmonyRimWorld/releases/latest",
+        "missing_steam_url": false,
+        "known": true
+      }
+    ],
+    "workshop_current": [
+      "2009463077"
+    ],
+    "workshop_error": "",
+    "workshop_missing": []
+  },
+  {
+    "folder": "CheatAutoMortar_GG",
+    "name": "Cheat Auto Mortar",
+    "packageId": "custom.cheatautomortar",
+    "author": "Custom",
+    "published_id": "",
+    "deps": [],
+    "workshop_current": null,
+    "workshop_error": "",
+    "workshop_missing": null
+  },
+  {
+    "folder": "ClaimableAndDeconstructible",
+    "name": "Claimable And Deconstructible",
+    "packageId": "Lilly.ClaimableAndDeconstructible",
+    "author": "Lilly",
+    "published_id": "3835251238",
+    "deps": [
+      {
+        "packageId": "brrainz.harmony",
+        "displayName": "Harmony",
+        "level": "declared",
+        "evidence": [
+          "About 선언됨",
+          "Assemblies/ClaimableAndDeconstructible.dll DLL이 0Harmony 어셈블리 참조",
+          "Source/ClaimableAndDeconstructible.csproj Reference 0Harmony"
+        ],
+        "declared": true,
+        "in_load_after": true,
+        "workshop_id": "2009463077",
+        "download_url": "https://github.com/pardeike/HarmonyRimWorld/releases/latest",
+        "missing_steam_url": false,
+        "known": true
+      }
+    ],
+    "workshop_current": [
+      "2009463077"
+    ],
+    "workshop_error": "",
+    "workshop_missing": []
+  },
+  {
+    "folder": "colony-manager-redux",
+    "name": "Colony Manager Redux",
+    "packageId": "Lilly.ColonyManagerRedux",
+    "author": "ilyvion, Fluffy",
+    "published_id": "",
+    "deps": [
+      {
+        "packageId": "Andromeda.NiceBillTab",
+        "displayName": "Andromeda.NiceBillTab",
+        "level": "optional",
+        "evidence": [
+          "LoadFolders.xml IfModActive"
+        ],
+        "declared": false,
+        "in_load_after": false,
+        "workshop_id": "",
+        "download_url": "",
+        "missing_steam_url": false,
+        "known": false
+      },
+      {
+        "packageId": "Lilly.Framework",
+        "displayName": "Lilly Framework",
+        "level": "declared",
+        "evidence": [
+          "About 선언됨",
+          "Source/ColonyManagerRedux.Managers/ColonyManagerRedux.Managers.csproj Reference Lilly.Framework",
+          "Source/ColonyManagerRedux.Managers/ColonyManagerRedux.Managers.csproj 코드에 packageId 언급"
+        ],
+        "declared": true,
+        "in_load_after": true,
+        "workshop_id": "3863028579",
+        "download_url": "https://github.com/RimWorldLilly/Lilly-Framework",
+        "missing_steam_url": false,
+        "known": true
+      },
+      {
+        "packageId": "MemeGoddess.TDPack",
+        "displayName": "TD Enhancement Pack - Continued",
+        "level": "candidate",
+        "evidence": [
+          "Source/ColonyManagerRedux.TDEnhancementPack.Tests/ColonyManagerRedux.TDEnhancementPack.Tests.csproj 코드에 packageId 언급",
+          "LoadFolders.xml IfModActive",
+          "Source/ColonyManagerRedux/Core/ModIntegrations.cs 코드에 packageId 언급"
+        ],
+        "declared": false,
+        "in_load_after": false,
+        "workshop_id": "3525414162",
+        "download_url": "",
+        "missing_steam_url": false,
+        "known": true
+      },
+      {
+        "packageId": "Mlie.AnimalGenetics",
+        "displayName": "Mlie.AnimalGenetics",
+        "level": "optional",
+        "evidence": [
+          "LoadFolders.xml IfModActive"
+        ],
+        "declared": false,
+        "in_load_after": false,
+        "workshop_id": "",
+        "download_url": "",
+        "missing_steam_url": false,
+        "known": false
+      },
+      {
+        "packageId": "Mlie.EasyUpgrades",
+        "displayName": "Mlie.EasyUpgrades",
+        "level": "optional",
+        "evidence": [
+          "LoadFolders.xml IfModActive"
+        ],
+        "declared": false,
+        "in_load_after": false,
+        "workshop_id": "",
+        "download_url": "",
+        "missing_steam_url": false,
+        "known": false
+      },
+      {
+        "packageId": "SlimeSenpai.EndlessGrowth",
+        "displayName": "SlimeSenpai.EndlessGrowth",
+        "level": "optional",
+        "evidence": [
+          "LoadFolders.xml IfModActive"
+        ],
+        "declared": false,
+        "in_load_after": false,
+        "workshop_id": "",
+        "download_url": "",
+        "missing_steam_url": false,
+        "known": false
+      },
+      {
+        "packageId": "aRandomKiwi.KillForMe",
+        "displayName": "aRandomKiwi.KillForMe",
+        "level": "optional",
+        "evidence": [
+          "LoadFolders.xml IfModActive"
+        ],
+        "declared": false,
+        "in_load_after": false,
+        "workshop_id": "",
+        "download_url": "",
+        "missing_steam_url": false,
+        "known": false
+      },
+      {
+        "packageId": "brrainz.harmony",
+        "displayName": "Harmony",
+        "level": "declared",
+        "evidence": [
+          "About 선언됨",
+          "1.7/Assemblies/ColonyManagerRedux.dll DLL이 0Harmony 어셈블리 참조",
+          "1.7/Assemblies/ColonyManagerRedux.Managers.dll DLL이 0Harmony 어셈블리 참조"
+        ],
+        "declared": true,
+        "in_load_after": true,
+        "workshop_id": "2009463077",
+        "download_url": "https://steamcommunity.com/workshop/filedetails/?id=2009463077",
+        "missing_steam_url": false,
+        "known": true
+      },
+      {
+        "packageId": "ilyvion.Laboratory",
+        "displayName": "ilyvion's Laboratory",
+        "level": "declared",
+        "evidence": [
+          "About 선언됨",
+          "About loadAfter에만 있음"
+        ],
+        "declared": true,
+        "in_load_after": true,
+        "workshop_id": "3296362231",
+        "download_url": "https://github.com/ilyvion/ilyvion-laboratory/releases/latest",
+        "missing_steam_url": false,
+        "known": true
+      },
+      {
+        "packageId": "ilyvion.RealisticOrbitalTrade",
+        "displayName": "ilyvion.RealisticOrbitalTrade",
+        "level": "optional",
+        "evidence": [
+          "LoadFolders.xml IfModActive"
+        ],
+        "declared": false,
+        "in_load_after": false,
+        "workshop_id": "",
+        "download_url": "",
+        "missing_steam_url": false,
+        "known": false
+      },
+      {
+        "packageId": "sbz.NeatStorageFridge",
+        "displayName": "[sbz] Fridge",
+        "level": "candidate",
+        "evidence": [
+          "Source/ColonyManagerRedux.Tests/ManagerJobs/ManagerJobHuntingFridgeSceneTests.cs 코드에 packageId 언급"
+        ],
+        "declared": false,
+        "in_load_after": false,
+        "workshop_id": "3486264784",
+        "download_url": "",
+        "missing_steam_url": false,
+        "known": true
+      },
+      {
+        "packageId": "seekiworksmod.no17",
+        "displayName": "seekiworksmod.no17",
+        "level": "optional",
+        "evidence": [
+          "LoadFolders.xml IfModActive"
+        ],
+        "declared": false,
+        "in_load_after": false,
+        "workshop_id": "",
+        "download_url": "",
+        "missing_steam_url": false,
+        "known": false
+      }
+    ],
+    "workshop_current": null,
+    "workshop_error": "",
+    "workshop_missing": null
+  },
+  {
+    "folder": "DefaultsMod",
+    "name": "1trickPwnyta's Defaults edit version",
+    "packageId": "defaults.1trickPwnyta",
+    "author": "1trickPwnyta",
+    "published_id": "3863006337",
+    "deps": [
+      {
+        "packageId": "brrainz.harmony",
+        "displayName": "Harmony",
+        "level": "declared",
+        "evidence": [
+          "About 선언됨",
+          "1.7/Assemblies/Defaults.dll DLL이 0Harmony 어셈블리 참조",
+          "1.7/Source/DefaultsMod.cs using HarmonyLib"
+        ],
+        "declared": true,
+        "in_load_after": true,
+        "workshop_id": "2009463077",
+        "download_url": "https://github.com/pardeike/HarmonyRimWorld/releases/latest",
+        "missing_steam_url": false,
+        "known": true
+      },
+      {
+        "packageId": "brrainz.nopausechallenge",
+        "displayName": "brrainz.nopausechallenge",
+        "level": "candidate",
+        "evidence": [
+          "About loadAfter에만 있음"
+        ],
+        "declared": false,
+        "in_load_after": true,
+        "workshop_id": "",
+        "download_url": "",
+        "missing_steam_url": false,
+        "known": false
+      },
+      {
+        "packageId": "cain.mineshaft",
+        "displayName": "cain.mineshaft",
+        "level": "candidate",
+        "evidence": [
+          "About loadAfter에만 있음"
+        ],
+        "declared": false,
+        "in_load_after": true,
+        "workshop_id": "",
+        "download_url": "",
+        "missing_steam_url": false,
+        "known": false
+      },
+      {
+        "packageId": "co.uk.epicguru.rimforge",
+        "displayName": "co.uk.epicguru.rimforge",
+        "level": "candidate",
+        "evidence": [
+          "About loadAfter에만 있음"
+        ],
+        "declared": false,
+        "in_load_after": true,
+        "workshop_id": "",
+        "download_url": "",
+        "missing_steam_url": false,
+        "known": false
+      },
+      {
+        "packageId": "falconne.BWM",
+        "displayName": "Better Workbench Management - 1.7 Waylith (Unofficial)",
+        "level": "candidate",
+        "evidence": [
+          "1.7/Source/WorkbenchBills/CompatibilityPatch_ImprovedWorkbenches.cs 코드에 packageId 언급"
+        ],
+        "declared": false,
+        "in_load_after": false,
+        "workshop_id": "3819555998",
+        "download_url": "",
+        "missing_steam_url": false,
+        "known": true
+      },
+      {
+        "packageId": "mlie.bestmix",
+        "displayName": "mlie.bestmix",
+        "level": "candidate",
+        "evidence": [
+          "About loadAfter에만 있음"
+        ],
+        "declared": false,
+        "in_load_after": true,
+        "workshop_id": "",
+        "download_url": "",
+        "missing_steam_url": false,
+        "known": false
+      }
+    ],
+    "workshop_current": [
+      "2009463077"
+    ],
+    "workshop_error": "",
+    "workshop_missing": []
+  },
+  {
+    "folder": "DoTheRitualsYourselves",
+    "name": "Lilly's Ritual Manager",
+    "packageId": "Lilly.DoTheRitualsYourselves",
+    "author": "Lilly, Woolyung",
+    "published_id": "3863009300",
+    "deps": [
+      {
+        "packageId": "Woolyung.DoTheRitualsYourselves",
+        "displayName": "Do The Rituals Yourselves",
+        "level": "candidate",
+        "evidence": [
+          "AI_WORK_GUIDE.md 문서에 의존 언급"
+        ],
+        "declared": false,
+        "in_load_after": false,
+        "workshop_id": "3511385838",
+        "download_url": "",
+        "missing_steam_url": false,
+        "known": true
+      },
+      {
+        "packageId": "brrainz.harmony",
+        "displayName": "Harmony",
+        "level": "declared",
+        "evidence": [
+          "About 선언됨",
+          "Source/DoTheRitualsYourselves/DoTheRitualsYourselves/DoTheRitualsYourselves.csproj Reference 0Harmony",
+          "About loadAfter에만 있음"
+        ],
+        "declared": true,
+        "in_load_after": true,
+        "workshop_id": "2009463077",
+        "download_url": "https://github.com/pardeike/HarmonyRimWorld/releases/latest",
+        "missing_steam_url": false,
+        "known": true
+      }
+    ],
+    "workshop_current": [
+      "2009463077"
+    ],
+    "workshop_error": "",
+    "workshop_missing": []
+  },
+  {
+    "folder": "Force-Raid-Direction",
+    "name": "Force Raid Direction by lilly",
+    "packageId": "TSA.ForceRaidDirection",
+    "author": "TSA",
+    "published_id": "3859377945",
+    "deps": [
+      {
+        "packageId": "brrainz.harmony",
+        "displayName": "Harmony",
+        "level": "declared",
+        "evidence": [
+          "About 선언됨",
+          "Assemblies/ForceRaidDirection.dll DLL이 0Harmony 어셈블리 참조",
+          "AI_WORK_GUIDE.md 문서에 의존 언급"
+        ],
+        "declared": true,
+        "in_load_after": true,
+        "workshop_id": "2009463077",
+        "download_url": "https://github.com/pardeike/HarmonyRimWorld/releases/latest",
+        "missing_steam_url": false,
+        "known": true
+      }
+    ],
+    "workshop_current": [
+      "2009463077"
+    ],
+    "workshop_error": "",
+    "workshop_missing": []
+  },
+  {
+    "folder": "Gravship-Null-Thing-Fix",
+    "name": "Gravship Null Thing Fix",
+    "packageId": "Lilly.GravshipNullThingFix",
+    "author": "Lilly",
+    "published_id": "3838431905",
+    "deps": [
+      {
+        "packageId": "brrainz.harmony",
+        "displayName": "Harmony",
+        "level": "declared",
+        "evidence": [
+          "About 선언됨",
+          "Assemblies/GravshipNullThingFix.dll DLL이 0Harmony 어셈블리 참조",
+          "Source/GravshipNullThingFix.csproj Reference 0Harmony"
+        ],
+        "declared": true,
+        "in_load_after": true,
+        "workshop_id": "2009463077",
+        "download_url": "https://github.com/pardeike/HarmonyRimWorld/releases/latest",
+        "missing_steam_url": false,
+        "known": true
+      }
+    ],
+    "workshop_current": [
+      "2009463077"
+    ],
+    "workshop_error": "",
+    "workshop_missing": []
+  },
+  {
+    "folder": "GravshipThrusterNoBlockedPatch",
+    "name": "Gravship Thruster No Blocked Patch",
+    "packageId": "Lilly.GravshipThrusterNoBlocked",
+    "author": "Lilly",
+    "published_id": "3825043223",
+    "deps": [
+      {
+        "packageId": "brrainz.harmony",
+        "displayName": "Harmony",
+        "level": "declared",
+        "evidence": [
+          "About 선언됨",
+          "Assemblies/GravshipThrusterNoBlocked.dll DLL이 0Harmony 어셈블리 참조",
+          "GravshipThrusterBlocked_Patch/GravshipThrusterNoBlocked.csproj Reference 0Harmony"
+        ],
+        "declared": true,
+        "in_load_after": true,
+        "workshop_id": "2009463077",
+        "download_url": "https://github.com/pardeike/HarmonyRimWorld/releases/latest",
+        "missing_steam_url": false,
+        "known": true
+      }
+    ],
+    "workshop_current": [
+      "2009463077"
+    ],
+    "workshop_error": "",
+    "workshop_missing": []
+  },
+  {
+    "folder": "Instant-Work-Supply-By-Lilly",
+    "name": "Super Blink",
+    "packageId": "lilly.instantworksupply",
+    "author": "Lilly",
+    "published_id": "3837934127",
+    "deps": [
+      {
+        "packageId": "brrainz.harmony",
+        "displayName": "Harmony",
+        "level": "declared",
+        "evidence": [
+          "About 선언됨",
+          "Source/InstantWorkSupply.cs using HarmonyLib",
+          "Source/InstantWorkSupply.csproj Reference 0Harmony"
+        ],
+        "declared": true,
+        "in_load_after": true,
+        "workshop_id": "2009463077",
+        "download_url": "https://github.com/pardeike/HarmonyRimWorld/releases/latest",
+        "missing_steam_url": false,
+        "known": true
+      }
+    ],
+    "workshop_current": [
+      "2009463077"
+    ],
+    "workshop_error": "",
+    "workshop_missing": []
+  },
+  {
+    "folder": "Kivotos-Student-God2",
+    "name": "Kivotos Student Xenotypes Change",
+    "packageId": "Lilly.KivotosStudentGod2",
+    "author": "Lilly",
+    "published_id": "3850054269",
+    "deps": [
+      {
+        "packageId": "Lilly.cheatgenes",
+        "displayName": "Cheat Genes By Lilly",
+        "level": "candidate",
+        "evidence": [
+          "About 설명에 의존 언급"
+        ],
+        "declared": false,
+        "in_load_after": false,
+        "workshop_id": "3825345607",
+        "download_url": "",
+        "missing_steam_url": false,
+        "known": true
+      },
+      {
+        "packageId": "LotusLand.FPGBlueArchive",
+        "displayName": "Characters - Blue Archive",
+        "level": "declared",
+        "evidence": [
+          "About 선언됨",
+          "About loadAfter에만 있음",
+          "About 설명에 의존 언급"
+        ],
+        "declared": true,
+        "in_load_after": true,
+        "workshop_id": "3284538085",
+        "download_url": "",
+        "missing_steam_url": false,
+        "known": true
+      },
+      {
+        "packageId": "LotusLand.FixedPawnGenerate",
+        "displayName": "Fixed Pawn Generate",
+        "level": "declared",
+        "evidence": [
+          "About 선언됨",
+          "1.7/Patches/AddGod2ToKivotosStudent.xml XML 클래스 FixedPawnGenerate.*",
+          "About loadAfter에만 있음"
+        ],
+        "declared": true,
+        "in_load_after": true,
+        "workshop_id": "3270351598",
+        "download_url": "",
+        "missing_steam_url": false,
+        "known": true
+      }
+    ],
+    "workshop_current": [
+      "3270351598",
+      "3284538085"
+    ],
+    "workshop_error": "",
+    "workshop_missing": []
+  },
+  {
+    "folder": "Lilly-Adaptive-Storage-Auto-Select-Patch",
+    "name": "Lilly - Adaptive Storage Auto Select Patch",
+    "packageId": "RimWorldLilly.AdaptiveStorageAutoSelectPatch",
+    "author": "RimWorldLilly",
+    "published_id": "",
+    "deps": [
+      {
+        "packageId": "NuanKi.AdaptiveStorageGlobalSettings",
+        "displayName": "Adaptive Storage - Global Settings",
+        "level": "declared",
+        "evidence": [
+          "About 선언됨",
+          "About loadAfter에만 있음",
+          "About 설명에 의존 언급"
+        ],
+        "declared": true,
+        "in_load_after": true,
+        "workshop_id": "3530785055",
+        "download_url": "https://github.com/RimWorldLilly/Adaptive-Storage---Global-Settings",
+        "missing_steam_url": false,
+        "known": true
+      },
+      {
+        "packageId": "brrainz.harmony",
+        "displayName": "Harmony",
+        "level": "declared",
+        "evidence": [
+          "About 선언됨",
+          "Source/AdaptiveStorageAutoSelectPatch/AdaptiveStorageAutoSelectPatch.cs using HarmonyLib",
+          "Source/AdaptiveStorageAutoSelectPatch/AdaptiveStorageAutoSelectPatch.csproj Reference 0Harmony"
+        ],
+        "declared": true,
+        "in_load_after": true,
+        "workshop_id": "2009463077",
+        "download_url": "https://github.com/pardeike/Harmony/releases/latest",
+        "missing_steam_url": false,
+        "known": true
+      }
+    ],
+    "workshop_current": null,
+    "workshop_error": "",
+    "workshop_missing": null
+  },
+  {
+    "folder": "Lilly-Apparel-Stat-Cloner",
+    "name": "Lilly Apparel Cloner",
+    "packageId": "Lilly.ApparelStatCloner",
+    "author": "Lilly",
+    "published_id": "3857064759",
+    "deps": [
+      {
+        "packageId": "brrainz.harmony",
+        "displayName": "Harmony",
+        "level": "declared",
+        "evidence": [
+          "About 선언됨",
+          "Assemblies/Lilly.ApparelStatCloner.dll DLL이 0Harmony 어셈블리 참조",
+          "Source/LillyApparelStatCloner.csproj Reference 0Harmony"
+        ],
+        "declared": true,
+        "in_load_after": true,
+        "workshop_id": "2009463077",
+        "download_url": "https://github.com/pardeike/HarmonyRimWorld/releases/latest",
+        "missing_steam_url": false,
+        "known": true
+      }
+    ],
+    "workshop_current": [
+      "2009463077"
+    ],
+    "workshop_error": "",
+    "workshop_missing": []
+  },
+  {
+    "folder": "Lilly-Bill-Presets",
+    "name": "Lilly Bill Presets",
+    "packageId": "lilly.billpresets",
+    "author": "Lilly",
+    "published_id": "3862912313",
+    "deps": [
+      {
+        "packageId": "brrainz.harmony",
+        "displayName": "Harmony",
+        "level": "declared",
+        "evidence": [
+          "About 선언됨",
+          "Assemblies/LillyBillPresets.dll DLL이 0Harmony 어셈블리 참조",
+          "Source/LillyBillPresets.csproj Reference 0Harmony"
+        ],
+        "declared": true,
+        "in_load_after": true,
+        "workshop_id": "2009463077",
+        "download_url": "https://github.com/pardeike/HarmonyRimWorld/releases/latest",
+        "missing_steam_url": false,
+        "known": true
+      }
+    ],
+    "workshop_current": [
+      "2009463077"
+    ],
+    "workshop_error": "",
+    "workshop_missing": []
+  },
+  {
+    "folder": "Lilly-Body-Texture-Selector",
+    "name": "Lilly Body Texture Selector",
+    "packageId": "Lilly.BodyTextureSelector",
+    "author": "Lilly",
+    "published_id": "3863534437",
+    "deps": [
+      {
+        "packageId": "brrainz.harmony",
+        "displayName": "Harmony",
+        "level": "declared",
+        "evidence": [
+          "About 선언됨",
+          "Assemblies/Lilly.BodyTextureSelector.dll DLL이 0Harmony 어셈블리 참조",
+          "Source/LillyBodyTextureSelector.csproj Reference 0Harmony"
+        ],
+        "declared": true,
+        "in_load_after": true,
+        "workshop_id": "2009463077",
+        "download_url": "https://github.com/pardeike/HarmonyRimWorld/releases/latest",
+        "missing_steam_url": false,
+        "known": true
+      }
+    ],
+    "workshop_current": [
+      "2009463077",
+      "3863028579"
+    ],
+    "workshop_error": "",
+    "workshop_missing": []
+  },
+  {
+    "folder": "Lilly-Bulk-Pack-Hack",
+    "name": "Lilly Bulk Actions",
+    "packageId": "lilly.bulkpackhack",
+    "author": "Lilly",
+    "published_id": "3850990263",
+    "deps": [
+      {
+        "packageId": "brrainz.harmony",
+        "displayName": "Harmony",
+        "level": "declared",
+        "evidence": [
+          "About 선언됨",
+          "Assemblies/LillyBulkPackHack.dll DLL이 0Harmony 어셈블리 참조",
+          "Source/Mod.cs using HarmonyLib"
+        ],
+        "declared": true,
+        "in_load_after": true,
+        "workshop_id": "2009463077",
+        "download_url": "https://github.com/pardeike/HarmonyRimWorld/releases/latest",
+        "missing_steam_url": false,
+        "known": true
+      },
+      {
+        "packageId": "keyz182.KeyzAllowUtilities",
+        "displayName": "Keyz' Allow Utilities",
+        "level": "candidate",
+        "evidence": [
+          "CHANGELOG.txt 문서에 의존 언급",
+          "About loadAfter에만 있음",
+          "About 설명에 의존 언급"
+        ],
+        "declared": false,
+        "in_load_after": true,
+        "workshop_id": "3524716849",
+        "download_url": "",
+        "missing_steam_url": false,
+        "known": true
+      }
+    ],
+    "workshop_current": [
+      "2009463077"
+    ],
+    "workshop_error": "",
+    "workshop_missing": []
+  },
+  {
+    "folder": "Lilly-Cheat-Edit",
+    "name": "Lilly Cheat Edit",
+    "packageId": "Lilly.CheatEdit",
+    "author": "Lilly",
+    "published_id": "3851916751",
+    "deps": [
+      {
+        "packageId": "HuaCai.OmniFacilities",
+        "displayName": "全域核心设施 (Omni-Facilities)",
+        "level": "candidate",
+        "evidence": [
+          "About loadAfter에만 있음"
+        ],
+        "declared": false,
+        "in_load_after": true,
+        "workshop_id": "3810095658",
+        "download_url": "",
+        "missing_steam_url": false,
+        "known": true
+      },
+      {
+        "packageId": "brrainz.harmony",
+        "displayName": "Harmony",
+        "level": "declared",
+        "evidence": [
+          "About 선언됨",
+          "Assemblies/Lilly.CheatEdit.dll DLL이 0Harmony 어셈블리 참조",
+          "AI_WORK_GUIDE.md 문서에 의존 언급"
+        ],
+        "declared": true,
+        "in_load_after": true,
+        "workshop_id": "2009463077",
+        "download_url": "https://github.com/pardeike/HarmonyRimWorld/releases/latest",
+        "missing_steam_url": false,
+        "known": true
+      }
+    ],
+    "workshop_current": [
+      "2009463077"
+    ],
+    "workshop_error": "",
+    "workshop_missing": []
+  },
+  {
+    "folder": "Lilly-Clothes",
+    "name": "Lilly-Clothes - 옷 640벌 / 모자 41개 / 헤어 23개",
+    "packageId": "Lilly.Clothes",
+    "author": "Lilly",
+    "published_id": "3862651968",
+    "deps": [
+      {
+        "packageId": "Lilly.Dress",
+        "displayName": "Lilly Clothes",
+        "level": "candidate",
+        "evidence": [
+          "AI_WORK_GUIDE.md 문서에 의존 언급",
+          "plan.md 문서에 의존 언급",
+          "README.en.md 문서에 의존 언급",
+          "README.ko.md 문서에 의존 언급"
+        ],
+        "declared": false,
+        "in_load_after": false,
+        "workshop_id": "3856161650",
+        "download_url": "",
+        "missing_steam_url": false,
+        "known": true
+      },
+      {
+        "packageId": "Lilly.Framework",
+        "displayName": "Lilly Framework",
+        "level": "declared",
+        "evidence": [
+          "About 선언됨",
+          "Assemblies/Lilly.Clothes.dll DLL이 Lilly.Framework 어셈블리 참조",
+          "AI_WORK_GUIDE.md 문서에 의존 언급"
+        ],
+        "declared": true,
+        "in_load_after": true,
+        "workshop_id": "3863028579",
+        "download_url": "https://github.com/RimWorldLilly/Lilly-Framework",
+        "missing_steam_url": false,
+        "known": true
+      },
+      {
+        "packageId": "Lilly.RandomApparel",
+        "displayName": "Lilly Random Apparel",
+        "level": "candidate",
+        "evidence": [
+          "AI_WORK_GUIDE.md 문서에 의존 언급",
+          "Source/LillyClothesSettings.cs 코드에 packageId 언급"
+        ],
+        "declared": false,
+        "in_load_after": false,
+        "workshop_id": "3864266028",
+        "download_url": "",
+        "missing_steam_url": false,
+        "known": true
+      },
+      {
+        "packageId": "brrainz.harmony",
+        "displayName": "Harmony",
+        "level": "declared",
+        "evidence": [
+          "About 선언됨",
+          "Assemblies/Lilly.Clothes.dll DLL이 0Harmony 어셈블리 참조",
+          "plan.md 문서에 의존 언급"
+        ],
+        "declared": true,
+        "in_load_after": true,
+        "workshop_id": "2009463077",
+        "download_url": "https://github.com/pardeike/HarmonyRimWorld/releases/latest",
+        "missing_steam_url": false,
+        "known": true
+      }
+    ],
+    "workshop_current": [
+      "2009463077",
+      "3863028579"
+    ],
+    "workshop_error": "",
+    "workshop_missing": []
+  },
+  {
+    "folder": "Lilly-Custom-Gene",
+    "name": "Lilly Custom Gene",
+    "packageId": "Lilly.CustomGene",
+    "author": "Lilly",
+    "published_id": "3857699950",
+    "deps": [
+      {
+        "packageId": "brrainz.harmony",
+        "displayName": "Harmony",
+        "level": "declared",
+        "evidence": [
+          "About 선언됨",
+          "Assemblies/Lilly.CustomGene.dll DLL이 0Harmony 어셈블리 참조",
+          "Source/LillyCustomGene.csproj Reference 0Harmony"
+        ],
+        "declared": true,
+        "in_load_after": true,
+        "workshop_id": "2009463077",
+        "download_url": "https://github.com/pardeike/HarmonyRimWorld/releases/latest",
+        "missing_steam_url": false,
+        "known": true
+      }
+    ],
+    "workshop_current": [
+      "2009463077"
+    ],
+    "workshop_error": "",
+    "workshop_missing": []
+  },
+  {
+    "folder": "Lilly-Custom-Storyteller",
+    "name": "Lilly Custom Storyteller",
+    "packageId": "Lilly.CustomStoryteller",
+    "author": "Lilly",
+    "published_id": "3862328404",
+    "deps": [
+      {
+        "packageId": "brrainz.harmony",
+        "displayName": "Harmony",
+        "level": "declared",
+        "evidence": [
+          "About 선언됨",
+          "Source/Mod.csproj Reference 0Harmony",
+          "About loadAfter에만 있음"
+        ],
+        "declared": true,
+        "in_load_after": true,
+        "workshop_id": "2009463077",
+        "download_url": "https://github.com/pardeike/HarmonyRimWorld/releases/latest",
+        "missing_steam_url": false,
+        "known": true
+      }
+    ],
+    "workshop_current": [
+      "2009463077"
+    ],
+    "workshop_error": "",
+    "workshop_missing": []
+  },
+  {
+    "folder": "Lilly-Developer-Tools-Position",
+    "name": "Lilly Developer Tools Position",
+    "packageId": "Lilly.DeveloperToolsPosition",
+    "author": "Lilly",
+    "published_id": "3853804525",
+    "deps": [
+      {
+        "packageId": "brrainz.harmony",
+        "displayName": "Harmony",
+        "level": "declared",
+        "evidence": [
+          "About 선언됨",
+          "Source/DebugWindowsOpenerPositionPatch.cs using HarmonyLib",
+          "AI_WORK_GUIDE.md 문서에 의존 언급"
+        ],
+        "declared": true,
+        "in_load_after": true,
+        "workshop_id": "2009463077",
+        "download_url": "https://github.com/pardeike/HarmonyRimWorld/releases/latest",
+        "missing_steam_url": false,
+        "known": true
+      }
+    ],
+    "workshop_current": [
+      "2009463077"
+    ],
+    "workshop_error": "",
+    "workshop_missing": []
+  },
+  {
+    "folder": "Lilly-Equipment-Def-Preset-Creator",
+    "name": "Lilly Equipment Def Preset Creator",
+    "packageId": "Lilly.EquipmentDefPresetCreator",
+    "author": "Lilly",
+    "published_id": "3862907330",
+    "deps": [
+      {
+        "packageId": "brrainz.harmony",
+        "displayName": "Harmony",
+        "level": "declared",
+        "evidence": [
+          "About 선언됨",
+          "Assemblies/Lilly.EquipmentDefPresetCreator.dll DLL이 0Harmony 어셈블리 참조",
+          "Source/EquipmentDefPresetCreator.csproj Reference 0Harmony"
+        ],
+        "declared": true,
+        "in_load_after": true,
+        "workshop_id": "2009463077",
+        "download_url": "https://github.com/pardeike/HarmonyRimWorld/releases/latest",
+        "missing_steam_url": false,
+        "known": true
+      }
+    ],
+    "workshop_current": [
+      "2009463077"
+    ],
+    "workshop_error": "",
+    "workshop_missing": []
+  },
+  {
+    "folder": "Lilly-FixedPawnGenerate-DeveloperTools-Patch",
+    "name": "Fixed Pawn Generate - Developer Tools Patch",
+    "packageId": "Lilly.FixedPawnGenerateDeveloperToolsPatch",
+    "author": "Lilly",
+    "published_id": "3853871236",
+    "deps": [
+      {
+        "packageId": "Lilly.DeveloperToolsPosition",
+        "displayName": "Lilly Developer Tools Position",
+        "level": "candidate",
+        "evidence": [
+          "AI_WORK_GUIDE.md 문서에 의존 언급"
+        ],
+        "declared": false,
+        "in_load_after": false,
+        "workshop_id": "3853804525",
+        "download_url": "",
+        "missing_steam_url": false,
+        "known": true
+      },
+      {
+        "packageId": "LotusLand.FixedPawnGenerate",
+        "displayName": "Fixed Pawn Generate",
+        "level": "declared",
+        "evidence": [
+          "About 선언됨",
+          "Source/Lilly.FixedPawnGenerateDeveloperToolsPatch.csproj Reference FixedPawnGenerate",
+          "AI_WORK_GUIDE.md 문서에 의존 언급"
+        ],
+        "declared": true,
+        "in_load_after": true,
+        "workshop_id": "3270351598",
+        "download_url": "https://github.com/olkip9-XL/Rimworld_FixedPawnGenerate",
+        "missing_steam_url": false,
+        "known": true
+      },
+      {
+        "packageId": "brrainz.harmony",
+        "displayName": "Harmony",
+        "level": "declared",
+        "evidence": [
+          "About 선언됨",
+          "Source/DeveloperToolbarSpawnWorldPawnButton.cs using HarmonyLib",
+          "AI_WORK_GUIDE.md 문서에 의존 언급"
+        ],
+        "declared": true,
+        "in_load_after": true,
+        "workshop_id": "2009463077",
+        "download_url": "https://github.com/pardeike/HarmonyRimWorld/releases/latest",
+        "missing_steam_url": false,
+        "known": true
+      }
+    ],
+    "workshop_current": [
+      "2009463077",
+      "3270351598"
+    ],
+    "workshop_error": "",
+    "workshop_missing": []
+  },
+  {
+    "folder": "Lilly-Framework",
+    "name": "Lilly Framework",
+    "packageId": "Lilly.Framework",
+    "author": "Lilly",
+    "published_id": "3863028579",
+    "deps": [
+      {
+        "packageId": "Lilly.Clothes",
+        "displayName": "Lilly-Clothes - 옷 640벌 / 모자 41개 / 헤어 23개",
+        "level": "candidate",
+        "evidence": [
+          "README.en.md 문서에 의존 언급",
+          "README.ko.md 문서에 의존 언급"
+        ],
+        "declared": false,
+        "in_load_after": false,
+        "workshop_id": "3862651968",
+        "download_url": "",
+        "missing_steam_url": false,
+        "known": true
+      },
+      {
+        "packageId": "brrainz.harmony",
+        "displayName": "Harmony",
+        "level": "declared",
+        "evidence": [
+          "About 선언됨",
+          "Assemblies/Lilly.Framework.dll DLL이 0Harmony 어셈블리 참조",
+          "Source/LillyFramework.csproj Reference 0Harmony"
+        ],
+        "declared": true,
+        "in_load_after": true,
+        "workshop_id": "2009463077",
+        "download_url": "https://github.com/pardeike/HarmonyRimWorld/releases/latest",
+        "missing_steam_url": false,
+        "known": true
+      }
+    ],
+    "workshop_current": [
+      "2009463077"
+    ],
+    "workshop_error": "",
+    "workshop_missing": []
+  },
+  {
+    "folder": "Lilly-Fully-Automatic-Defaults",
+    "name": "Lilly - Fully Automatic Defaults",
+    "packageId": "Lilly.FullyAutomaticDefaults",
+    "author": "Lilly",
+    "published_id": "3857141812",
+    "deps": [
+      {
+        "packageId": "Jeremie.Fully.Automatic.GrowingZone",
+        "displayName": "FullyAutomaticGrowingZone",
+        "level": "declared",
+        "evidence": [
+          "About 선언됨",
+          "AI_WORK_GUIDE.md 문서에 의존 언급",
+          "README.md 문서에 의존 언급"
+        ],
+        "declared": true,
+        "in_load_after": true,
+        "workshop_id": "3710833749",
+        "download_url": "",
+        "missing_steam_url": false,
+        "known": true
+      },
+      {
+        "packageId": "Jeremie.Fully.Automatic.Hydroponics",
+        "displayName": "FullyAutomaticHydroponics",
+        "level": "declared",
+        "evidence": [
+          "About 선언됨",
+          "AI_WORK_GUIDE.md 문서에 의존 언급",
+          "README.md 문서에 의존 언급"
+        ],
+        "declared": true,
+        "in_load_after": true,
+        "workshop_id": "3709212752",
+        "download_url": "",
+        "missing_steam_url": false,
+        "known": true
+      },
+      {
+        "packageId": "brrainz.harmony",
+        "displayName": "Harmony",
+        "level": "declared",
+        "evidence": [
+          "About 선언됨",
+          "Assemblies/Lilly.FullyAutomaticDefaults.dll DLL이 0Harmony 어셈블리 참조",
+          "Source/Lilly.FullyAutomaticDefaults.csproj Reference 0Harmony"
+        ],
+        "declared": true,
+        "in_load_after": true,
+        "workshop_id": "2009463077",
+        "download_url": "https://github.com/pardeike/HarmonyRimWorld/releases/latest",
+        "missing_steam_url": false,
+        "known": true
+      }
+    ],
+    "workshop_current": [
+      "2009463077",
+      "3709212752",
+      "3710833749"
+    ],
+    "workshop_error": "",
+    "workshop_missing": []
+  },
+  {
+    "folder": "Lilly-Infinite-Storage",
+    "name": "Lilly - Infinite Storage",
+    "packageId": "Lilly.InfiniteStorage",
+    "author": "Lilly",
+    "published_id": "3863703766",
+    "deps": [
+      {
+        "packageId": "adaptive.storage.framework",
+        "displayName": "Adaptive Storage Framework",
+        "level": "declared",
+        "evidence": [
+          "About 선언됨",
+          "About loadAfter에만 있음",
+          "About 설명에 의존 언급"
+        ],
+        "declared": true,
+        "in_load_after": true,
+        "workshop_id": "3033901359",
+        "download_url": "https://github.com/bbradson/Adaptive-Storage-Framework",
+        "missing_steam_url": false,
+        "known": true
+      },
+      {
+        "packageId": "brrainz.harmony",
+        "displayName": "Harmony",
+        "level": "declared",
+        "evidence": [
+          "About 선언됨",
+          "Assemblies/Lilly.InfiniteStorage.dll DLL이 0Harmony 어셈블리 참조",
+          "Source/AutoSelectAllStorageFilters.cs using HarmonyLib"
+        ],
+        "declared": true,
+        "in_load_after": true,
+        "workshop_id": "2009463077",
+        "download_url": "https://github.com/pardeike/HarmonyRimWorld/releases/latest",
+        "missing_steam_url": false,
+        "known": true
+      }
+    ],
+    "workshop_current": [
+      "2009463077",
+      "3033901359"
+    ],
+    "workshop_error": "",
+    "workshop_missing": []
+  },
+  {
+    "folder": "Lilly-Mod-Manager",
+    "name": "Lilly - Mod Manager",
+    "packageId": "Lilly.ModManager",
+    "author": "Lilly",
+    "published_id": "3840050626",
+    "deps": [
+      {
+        "packageId": "Lilly.Framework",
+        "displayName": "Lilly Framework",
+        "level": "declared",
+        "evidence": [
+          "About 선언됨",
+          "Assemblies/Lilly.IntegratedModManager.dll DLL이 Lilly.Framework 어셈블리 참조",
+          "AI_WORK_GUIDE.md 문서에 의존 언급"
+        ],
+        "declared": true,
+        "in_load_after": true,
+        "workshop_id": "3863028579",
+        "download_url": "https://github.com/RimWorldLilly/Lilly-Framework",
+        "missing_steam_url": false,
+        "known": true
+      },
+      {
+        "packageId": "brrainz.harmony",
+        "displayName": "Harmony",
+        "level": "declared",
+        "evidence": [
+          "About 선언됨",
+          "Assemblies/Lilly.IntegratedModManager.dll DLL이 0Harmony 어셈블리 참조",
+          "Source/IntegratedModManagerPatches.cs using HarmonyLib"
+        ],
+        "declared": true,
+        "in_load_after": true,
+        "workshop_id": "2009463077",
+        "download_url": "https://github.com/pardeike/HarmonyRimWorld/releases/latest",
+        "missing_steam_url": false,
+        "known": true
+      }
+    ],
+    "workshop_current": [
+      "2009463077",
+      "3863028579"
+    ],
+    "workshop_error": "",
+    "workshop_missing": []
+  },
+  {
+    "folder": "Lilly-Mod-Options-Organizer",
+    "name": "Lilly Mod Options Organizer",
+    "packageId": "Lilly.ModOptionsOrganizer",
+    "author": "Lilly",
+    "published_id": "3866239763",
+    "deps": [
+      {
+        "packageId": "Lilly.Framework",
+        "displayName": "Lilly Framework",
+        "level": "declared",
+        "evidence": [
+          "About 선언됨",
+          "Assemblies/Lilly.ModOptionsOrganizer.dll DLL이 Lilly.Framework 어셈블리 참조",
+          "AI_WORK_GUIDE.md 문서에 의존 언급"
+        ],
+        "declared": true,
+        "in_load_after": true,
+        "workshop_id": "3863028579",
+        "download_url": "https://github.com/RimWorldLilly/Lilly-Framework",
+        "missing_steam_url": false,
+        "known": true
+      },
+      {
+        "packageId": "brrainz.harmony",
+        "displayName": "Harmony",
+        "level": "declared",
+        "evidence": [
+          "About 선언됨",
+          "Source/Lilly.ModOptionsOrganizer.csproj Reference 0Harmony",
+          "About loadAfter에만 있음"
+        ],
+        "declared": true,
+        "in_load_after": true,
+        "workshop_id": "2009463077",
+        "download_url": "https://github.com/pardeike/HarmonyRimWorld/releases/latest",
+        "missing_steam_url": false,
+        "known": true
+      }
+    ],
+    "workshop_current": [
+      "2009463077",
+      "3863028579"
+    ],
+    "workshop_error": "",
+    "workshop_missing": []
+  },
+  {
+    "folder": "Lilly-Multi-Storyteller",
+    "name": "Lilly Multi Storyteller",
+    "packageId": "Lilly.MultiStoryteller",
+    "author": "Lilly",
+    "published_id": "3862343356",
+    "deps": [
+      {
+        "packageId": "brrainz.harmony",
+        "displayName": "Harmony",
+        "level": "declared",
+        "evidence": [
+          "About 선언됨",
+          "Assemblies/LillyMultiStoryteller.dll DLL이 0Harmony 어셈블리 참조",
+          "Source/LillyMultiStoryteller.csproj Reference 0Harmony"
+        ],
+        "declared": true,
+        "in_load_after": true,
+        "workshop_id": "2009463077",
+        "download_url": "https://github.com/pardeike/HarmonyRimWorld/releases/latest",
+        "missing_steam_url": false,
+        "known": true
+      }
+    ],
+    "workshop_current": [
+      "2009463077",
+      "3863028579"
+    ],
+    "workshop_error": "",
+    "workshop_missing": []
+  },
+  {
+    "folder": "Lilly-Pawn-Release-Orders",
+    "name": "Lilly Pawn Release Orders",
+    "packageId": "lilly.pawnreleaseorders",
+    "author": "Lilly",
+    "published_id": "3859492022",
+    "deps": [
+      {
+        "packageId": "brrainz.harmony",
+        "displayName": "Harmony",
+        "level": "declared",
+        "evidence": [
+          "About 선언됨",
+          "Assemblies/LillyPawnReleaseOrders.dll DLL이 0Harmony 어셈블리 참조",
+          "Source/Mod.cs using HarmonyLib"
+        ],
+        "declared": true,
+        "in_load_after": true,
+        "workshop_id": "2009463077",
+        "download_url": "https://github.com/pardeike/HarmonyRimWorld/releases/latest",
+        "missing_steam_url": false,
+        "known": true
+      }
+    ],
+    "workshop_current": [
+      "2009463077"
+    ],
+    "workshop_error": "",
+    "workshop_missing": []
+  },
+  {
+    "folder": "Lilly-Quantum-Bed",
+    "name": "Lilly Quantum Bed",
+    "packageId": "Lilly.QuantumBed",
+    "author": "Lilly",
+    "published_id": "3862908617",
+    "deps": [
+      {
+        "packageId": "brrainz.harmony",
+        "displayName": "Harmony",
+        "level": "declared",
+        "evidence": [
+          "About 선언됨",
+          "Assemblies/Lilly.QuantumBed.dll DLL이 0Harmony 어셈블리 참조",
+          "Source/QuantumBed.csproj Reference 0Harmony"
+        ],
+        "declared": true,
+        "in_load_after": true,
+        "workshop_id": "2009463077",
+        "download_url": "https://github.com/pardeike/HarmonyRimWorld/releases/latest",
+        "missing_steam_url": false,
+        "known": true
+      }
+    ],
+    "workshop_current": [
+      "2009463077"
+    ],
+    "workshop_error": "",
+    "workshop_missing": []
+  },
+  {
+    "folder": "Lilly-Random-Apparel",
+    "name": "Lilly Random Apparel",
+    "packageId": "Lilly.RandomApparel",
+    "author": "Lilly",
+    "published_id": "3864266028",
+    "deps": [
+      {
+        "packageId": "Lilly.Clothes",
+        "displayName": "Lilly-Clothes - 옷 640벌 / 모자 41개 / 헤어 23개",
+        "level": "candidate",
+        "evidence": [
+          "Source/LillyRandomApparelMod.cs 리플렉션 Lilly.Clothes.LillyClothesMod",
+          "Source/LillyRandomApparelMod.cs 코드에 packageId 언급"
+        ],
+        "declared": false,
+        "in_load_after": false,
+        "workshop_id": "3862651968",
+        "download_url": "",
+        "missing_steam_url": false,
+        "known": true
+      },
+      {
+        "packageId": "Lilly.Framework",
+        "displayName": "Lilly Framework",
+        "level": "declared",
+        "evidence": [
+          "About 선언됨",
+          "Assemblies/Lilly.RandomApparel.dll DLL이 Lilly.Framework 어셈블리 참조",
+          "AI_WORK_GUIDE.md 문서에 의존 언급"
+        ],
+        "declared": true,
+        "in_load_after": true,
+        "workshop_id": "3863028579",
+        "download_url": "https://github.com/RimWorldLilly/Lilly-Framework",
+        "missing_steam_url": false,
+        "known": true
+      },
+      {
+        "packageId": "brrainz.harmony",
+        "displayName": "Harmony",
+        "level": "declared",
+        "evidence": [
+          "About 선언됨",
+          "Assemblies/Lilly.RandomApparel.dll DLL이 0Harmony 어셈블리 참조",
+          "Source/LillyRandomApparel.csproj Reference 0Harmony"
+        ],
+        "declared": true,
+        "in_load_after": true,
+        "workshop_id": "2009463077",
+        "download_url": "https://github.com/pardeike/HarmonyRimWorld/releases/latest",
+        "missing_steam_url": false,
+        "known": true
+      }
+    ],
+    "workshop_current": [
+      "2009463077",
+      "3863028579"
+    ],
+    "workshop_error": "",
+    "workshop_missing": []
+  },
+  {
+    "folder": "Lilly-Settlement-Liquidation",
+    "name": "Lilly Settlement Liquidation",
+    "packageId": "RimWorldLilly.SettlementLiquidation",
+    "author": "Lilly",
+    "published_id": "3858882170",
+    "deps": [
+      {
+        "packageId": "brrainz.harmony",
+        "displayName": "Harmony",
+        "level": "declared",
+        "evidence": [
+          "About 선언됨",
+          "Assemblies/LillySettlementLiquidation.dll DLL이 0Harmony 어셈블리 참조",
+          "Source/LillySettlementLiquidation.csproj Reference 0Harmony"
+        ],
+        "declared": true,
+        "in_load_after": true,
+        "workshop_id": "2009463077",
+        "download_url": "https://github.com/pardeike/HarmonyRimWorld/releases/latest",
+        "missing_steam_url": false,
+        "known": true
+      }
+    ],
+    "workshop_current": [
+      "2009463077"
+    ],
+    "workshop_error": "",
+    "workshop_missing": []
+  },
+  {
+    "folder": "Lilly-Transport-Speed",
+    "name": "Lilly Transport Speed",
+    "packageId": "lilly.transport_speed",
+    "author": "Lilly",
+    "published_id": "3851597222",
+    "deps": [
+      {
+        "packageId": "brrainz.harmony",
+        "displayName": "Harmony",
+        "level": "declared",
+        "evidence": [
+          "About 선언됨",
+          "Assemblies/Lilly.TransportSpeed.dll DLL이 0Harmony 어셈블리 참조",
+          "Source/Mod.csproj Reference 0Harmony"
+        ],
+        "declared": true,
+        "in_load_after": true,
+        "workshop_id": "2009463077",
+        "download_url": "https://github.com/pardeike/HarmonyRimWorld/releases/latest",
+        "missing_steam_url": false,
+        "known": true
+      }
+    ],
+    "workshop_current": [
+      "2009463077"
+    ],
+    "workshop_error": "",
+    "workshop_missing": []
+  },
+  {
+    "folder": "Lilly-Universal-Transport-Packing",
+    "name": "Lilly Universal Transport Packing",
+    "packageId": "lilly.universaltransportpacking",
+    "author": "Lilly",
+    "published_id": "3860312172",
+    "deps": [
+      {
+        "packageId": "brrainz.harmony",
+        "displayName": "Harmony",
+        "level": "declared",
+        "evidence": [
+          "About 선언됨",
+          "Assemblies/LillyUniversalTransportPacking.dll DLL이 0Harmony 어셈블리 참조",
+          "Source/Mod.cs using HarmonyLib"
+        ],
+        "declared": true,
+        "in_load_after": true,
+        "workshop_id": "2009463077",
+        "download_url": "https://github.com/pardeike/HarmonyRimWorld/releases/latest",
+        "missing_steam_url": false,
+        "known": true
+      },
+      {
+        "packageId": "lilly.ancienthatchpacking",
+        "displayName": "lilly.ancienthatchpacking",
+        "level": "candidate",
+        "evidence": [
+          "About loadAfter에만 있음"
+        ],
+        "declared": false,
+        "in_load_after": true,
+        "workshop_id": "",
+        "download_url": "",
+        "missing_steam_url": false,
+        "known": false
+      },
+      {
+        "packageId": "lilly.passengershuttlepacking",
+        "displayName": "lilly.passengershuttlepacking",
+        "level": "candidate",
+        "evidence": [
+          "About loadAfter에만 있음"
+        ],
+        "declared": false,
+        "in_load_after": true,
+        "workshop_id": "",
+        "download_url": "",
+        "missing_steam_url": false,
+        "known": false
+      }
+    ],
+    "workshop_current": [
+      "2009463077"
+    ],
+    "workshop_error": "",
+    "workshop_missing": []
+  },
+  {
+    "folder": "Lilly.AdversaryTileFix",
+    "name": "Lilly - Adversary Tile Fix",
+    "packageId": "Lilly.AdversaryTileFix",
+    "author": "Lilly",
+    "published_id": "",
+    "deps": [
+      {
+        "packageId": "Rob.Adversary",
+        "displayName": "Adversary",
+        "level": "declared",
+        "evidence": [
+          "About 선언됨",
+          "About loadAfter에만 있음"
+        ],
+        "declared": true,
+        "in_load_after": true,
+        "workshop_id": "",
+        "download_url": "",
+        "missing_steam_url": true,
+        "known": false
+      },
+      {
+        "packageId": "brrainz.harmony",
+        "displayName": "Harmony",
+        "level": "declared",
+        "evidence": [
+          "About 선언됨",
+          "Assemblies/Lilly.AdversaryTileFix.dll DLL이 0Harmony 어셈블리 참조",
+          "Source/AdversaryTileFix.cs using HarmonyLib"
+        ],
+        "declared": true,
+        "in_load_after": true,
+        "workshop_id": "2009463077",
+        "download_url": "https://github.com/pardeike/HarmonyRimWorld/releases/latest",
+        "missing_steam_url": false,
+        "known": true
+      }
+    ],
+    "workshop_current": null,
+    "workshop_error": "",
+    "workshop_missing": null
+  },
+  {
+    "folder": "Lilly.BattleLogSafety",
+    "name": "Lilly Battle Log Safety",
+    "packageId": "Lilly.BattleLogSafety",
+    "author": "Lilly",
+    "published_id": "",
+    "deps": [
+      {
+        "packageId": "brrainz.harmony",
+        "displayName": "Harmony",
+        "level": "declared",
+        "evidence": [
+          "About 선언됨",
+          "Source/BattleLogSafetyMod.cs using HarmonyLib",
+          "Source/Lilly.BattleLogSafety.csproj Reference 0Harmony"
+        ],
+        "declared": true,
+        "in_load_after": true,
+        "workshop_id": "2009463077",
+        "download_url": "https://github.com/pardeike/HarmonyRimWorld/releases/latest",
+        "missing_steam_url": false,
+        "known": true
+      }
+    ],
+    "workshop_current": null,
+    "workshop_error": "",
+    "workshop_missing": null
+  },
+  {
+    "folder": "Lilly.NoBloodRainRage",
+    "name": "Lilly - No Blood Rain Rage",
+    "packageId": "Lilly.NoBloodRainRage",
+    "author": "Lilly",
+    "published_id": "",
+    "deps": [
+      {
+        "packageId": "Ludeon.RimWorld.Anomaly",
+        "displayName": "RimWorld - Anomaly",
+        "level": "declared",
+        "evidence": [
+          "About 선언됨"
+        ],
+        "declared": true,
+        "in_load_after": false,
+        "workshop_id": "",
+        "download_url": "",
+        "missing_steam_url": true,
+        "known": false
+      },
+      {
+        "packageId": "brrainz.harmony",
+        "displayName": "Harmony",
+        "level": "declared",
+        "evidence": [
+          "About 선언됨",
+          "Source/Lilly.NoBloodRainRage.csproj Reference 0Harmony",
+          "Source/Lilly.NoBloodRainRage.csproj HintPath 0Harmony.dll"
+        ],
+        "declared": true,
+        "in_load_after": true,
+        "workshop_id": "2009463077",
+        "download_url": "https://github.com/pardeike/HarmonyRimWorld/releases/latest",
+        "missing_steam_url": false,
+        "known": true
+      }
+    ],
+    "workshop_current": null,
+    "workshop_error": "",
+    "workshop_missing": null
+  },
+  {
+    "folder": "Lilly.PawnLoadRecovery",
+    "name": "Lilly Pawn Load Recovery",
+    "packageId": "Lilly.PawnLoadRecovery",
+    "author": "Lilly",
+    "published_id": "",
+    "deps": [
+      {
+        "packageId": "Lilly.BattleLogSafety",
+        "displayName": "Lilly Battle Log Safety",
+        "level": "candidate",
+        "evidence": [
+          "README.md 문서에 의존 언급"
+        ],
+        "declared": false,
+        "in_load_after": false,
+        "workshop_id": "",
+        "download_url": "",
+        "missing_steam_url": false,
+        "known": true
+      },
+      {
+        "packageId": "brrainz.harmony",
+        "displayName": "Harmony",
+        "level": "declared",
+        "evidence": [
+          "About 선언됨",
+          "Source/Lilly.PawnLoadRecovery.csproj Reference 0Harmony",
+          "Source/Patches.cs using HarmonyLib"
+        ],
+        "declared": true,
+        "in_load_after": true,
+        "workshop_id": "2009463077",
+        "download_url": "https://github.com/pardeike/HarmonyRimWorld/releases/latest",
+        "missing_steam_url": false,
+        "known": true
+      }
+    ],
+    "workshop_current": null,
+    "workshop_error": "",
+    "workshop_missing": null
+  },
+  {
+    "folder": "Lilly.StandableBuildings",
+    "name": "Lilly Standable Buildings",
+    "packageId": "Lilly.StandableBuildings",
+    "author": "Lilly",
+    "published_id": "3850054749",
+    "deps": [
+      {
+        "packageId": "brrainz.harmony",
+        "displayName": "Harmony",
+        "level": "declared",
+        "evidence": [
+          "About 선언됨",
+          "Mod/Mod.csproj Reference 0Harmony",
+          "About loadAfter에만 있음"
+        ],
+        "declared": true,
+        "in_load_after": true,
+        "workshop_id": "2009463077",
+        "download_url": "https://github.com/pardeike/HarmonyRimWorld/releases/latest",
+        "missing_steam_url": false,
+        "known": true
+      }
+    ],
+    "workshop_current": [
+      "2009463077"
+    ],
+    "workshop_error": "",
+    "workshop_missing": []
+  },
+  {
+    "folder": "Lilly_Cheat_Mortar_GPT",
+    "name": "Lilly Cheat Mortar",
+    "packageId": "Lilly.CheatMortar",
+    "author": "Lilly",
+    "published_id": "3850048477",
+    "deps": [
+      {
+        "packageId": "brrainz.harmony",
+        "displayName": "Harmony",
+        "level": "candidate",
+        "evidence": [
+          "About 설명에 의존 언급"
+        ],
+        "declared": false,
+        "in_load_after": false,
+        "workshop_id": "2009463077",
+        "download_url": "https://github.com/pardeike/HarmonyRimWorld/releases/latest",
+        "missing_steam_url": false,
+        "known": true
+      }
+    ],
+    "workshop_current": null,
+    "workshop_error": "",
+    "workshop_missing": null
+  },
+  {
+    "folder": "LillyDress",
+    "name": "Lilly Clothes",
+    "packageId": "Lilly.Dress",
+    "author": "Lilly",
+    "published_id": "3856161650",
+    "deps": [
+      {
+        "packageId": "miho.fortifiedoutremer.git.github",
+        "displayName": "miho.fortifiedoutremer.git.github",
+        "level": "candidate",
+        "evidence": [
+          "About loadAfter에만 있음",
+          "Defs/Apparel/Maid/Apparel_Maid_Headwear.xml MayRequire"
+        ],
+        "declared": false,
+        "in_load_after": true,
+        "workshop_id": "",
+        "download_url": "",
+        "missing_steam_url": false,
+        "known": false
+      }
+    ],
+    "workshop_current": null,
+    "workshop_error": "",
+    "workshop_missing": null
+  },
+  {
+    "folder": "MaxFishPopulation",
+    "name": "Lilly Max Fish Population",
+    "packageId": "Lilly.MaxFishPopulation",
+    "author": "Lilly",
+    "published_id": "3863426566",
+    "deps": [
+      {
+        "packageId": "brrainz.harmony",
+        "displayName": "Harmony",
+        "level": "declared",
+        "evidence": [
+          "About 선언됨",
+          "Assemblies/MaxFishPopulation.dll DLL이 0Harmony 어셈블리 참조",
+          "Source/HarmonyX.cs using HarmonyLib"
+        ],
+        "declared": true,
+        "in_load_after": true,
+        "workshop_id": "2009463077",
+        "download_url": "https://github.com/pardeike/HarmonyRimWorld/releases/latest",
+        "missing_steam_url": false,
+        "known": true
+      }
+    ],
+    "workshop_current": [
+      "2009463077"
+    ],
+    "workshop_error": "",
+    "workshop_missing": []
+  },
+  {
+    "folder": "MeteoriteMineablesPatch",
+    "name": "Meteorite Mineables Patch",
+    "packageId": "Lilly.Meteorite.Mineables",
+    "author": "Lilly",
+    "published_id": "3825052411",
+    "deps": [
+      {
+        "packageId": "brrainz.harmony",
+        "displayName": "Harmony",
+        "level": "confirmed",
+        "evidence": [
+          "MeteoriteMineablesPatch/MeteoriteMineablesPatch.csproj Reference 0Harmony",
+          "MeteoriteMineablesPatch/MeteoriteMineablesPatch.csproj HintPath 0Harmony.dll",
+          "MeteoriteMineablesPatch/ModUI.cs using HarmonyLib"
+        ],
+        "declared": false,
+        "in_load_after": false,
+        "workshop_id": "2009463077",
+        "download_url": "https://github.com/pardeike/HarmonyRimWorld/releases/latest",
+        "missing_steam_url": false,
+        "known": true
+      }
+    ],
+    "workshop_current": [
+      "2009463077"
+    ],
+    "workshop_error": "",
+    "workshop_missing": []
+  },
+  {
+    "folder": "Null-Fix",
+    "name": "Null Fix",
+    "packageId": "Lilly.NullFix",
+    "author": "Lilly",
+    "published_id": "",
+    "deps": [
+      {
+        "packageId": "brrainz.harmony",
+        "displayName": "Harmony",
+        "level": "declared",
+        "evidence": [
+          "About 선언됨",
+          "Assemblies/NullFix.dll DLL이 0Harmony 어셈블리 참조",
+          "Source/NullFix.cs using HarmonyLib"
+        ],
+        "declared": true,
+        "in_load_after": true,
+        "workshop_id": "2009463077",
+        "download_url": "https://github.com/pardeike/HarmonyRimWorld/releases/latest",
+        "missing_steam_url": false,
+        "known": true
+      }
+    ],
+    "workshop_current": null,
+    "workshop_error": "",
+    "workshop_missing": null
+  },
+  {
+    "folder": "OreYields",
+    "name": "Ore Yields (Lilly Edition)",
+    "packageId": "lilly.oreyields",
+    "author": "Lilly",
+    "published_id": "3851915928",
+    "deps": [
+      {
+        "packageId": "brrainz.harmony",
+        "displayName": "Harmony",
+        "level": "declared",
+        "evidence": [
+          "About 선언됨",
+          "Source/YieldPatch/BuildingProperties_EffectiveMineableYield.cs using HarmonyLib",
+          "README.md 문서에 의존 언급"
+        ],
+        "declared": true,
+        "in_load_after": true,
+        "workshop_id": "2009463077",
+        "download_url": "https://github.com/pardeike/HarmonyRimWorld/releases/latest",
+        "missing_steam_url": false,
+        "known": true
+      }
+    ],
+    "workshop_current": [
+      "2009463077"
+    ],
+    "workshop_error": "",
+    "workshop_missing": []
+  },
+  {
+    "folder": "pawn-editor-forked",
+    "name": "Lilly Pawn Editor",
+    "packageId": "Lilly.PawnEditor",
+    "author": "Lilly",
+    "published_id": "3863804852",
+    "deps": [
+      {
+        "packageId": "Lilly.Framework",
+        "displayName": "Lilly Framework",
+        "level": "declared",
+        "evidence": [
+          "About 선언됨",
+          "Source/PawnEditorForked/PawnEditor.csproj Reference Lilly.Framework",
+          "Source/PawnEditorForked/PawnEditor.csproj 코드에 packageId 언급"
+        ],
+        "declared": true,
+        "in_load_after": true,
+        "workshop_id": "3863028579",
+        "download_url": "https://github.com/RimWorldLilly/Lilly-Framework",
+        "missing_steam_url": false,
+        "known": true
+      },
+      {
+        "packageId": "Nals.FacialAnimation",
+        "displayName": "[NL] Facial Animation - WIP",
+        "level": "candidate",
+        "evidence": [
+          "Source/PawnEditorForked/ModCompat/FacialAnimCompat.cs 코드에 packageId 언급"
+        ],
+        "declared": false,
+        "in_load_after": false,
+        "workshop_id": "1635901197",
+        "download_url": "",
+        "missing_steam_url": false,
+        "known": true
+      },
+      {
+        "packageId": "brrainz.harmony",
+        "displayName": "Harmony",
+        "level": "declared",
+        "evidence": [
+          "About 선언됨",
+          "Source/PawnEditorForked/PawnEditor.csproj PackageReference Lib.Harmony",
+          "Source/PawnEditorForked/PawnEditorMod.cs using HarmonyLib"
+        ],
+        "declared": true,
+        "in_load_after": true,
+        "workshop_id": "2009463077",
+        "download_url": "https://github.com/pardeike/HarmonyRimWorld/releases/latest",
+        "missing_steam_url": false,
+        "known": true
+      },
+      {
+        "packageId": "erdelf.HumanoidAlienRaces",
+        "displayName": "Humanoid Alien Races",
+        "level": "candidate",
+        "evidence": [
+          "Source/PawnEditorForked/ModCompat/HARCompat.cs 리플렉션 AlienRace.StylingStation",
+          "Source/PawnEditorForked/ModCompat/HARCompat.cs 리플렉션 AlienRace.HarmonyPatches",
+          "Source/PawnEditorForked/ModCompat/HARCompat.cs 리플렉션 AlienRace.ThingDef_AlienRace",
+          "Source/PawnEditorForked/ModCompat/HARCompat.cs 리플렉션 AlienRace.GeneralSettings",
+          "Source/PawnEditorForked/ModCompat/HARCompat.cs 리플렉션 AlienRace.AlienPartGenerator",
+          "Source/PawnEditorForked/ModCompat/HARCompat.cs 리플렉션 AlienRace.StyleSettings"
+        ],
+        "declared": false,
+        "in_load_after": false,
+        "workshop_id": "839005762",
+        "download_url": "",
+        "missing_steam_url": false,
+        "known": true
+      }
+    ],
+    "workshop_current": [
+      "2009463077",
+      "3863028579"
+    ],
+    "workshop_error": "",
+    "workshop_missing": []
+  },
+  {
+    "folder": "ResourcePodGenerate",
+    "name": "Resource Pod Generate",
+    "packageId": "Lilly.ResourcePodGenerate",
+    "author": "Lilly",
+    "published_id": "3825055083",
+    "deps": [
+      {
+        "packageId": "brrainz.harmony",
+        "displayName": "Harmony",
+        "level": "declared",
+        "evidence": [
+          "About 선언됨",
+          "Assemblies/ResourcePodGeneratePatch.dll DLL이 0Harmony 어셈블리 참조",
+          "Source/ModPatch.cs using HarmonyLib"
+        ],
+        "declared": true,
+        "in_load_after": true,
+        "workshop_id": "2009463077",
+        "download_url": "https://github.com/pardeike/HarmonyRimWorld/releases/latest",
+        "missing_steam_url": false,
+        "known": true
+      }
+    ],
+    "workshop_current": [
+      "2009463077"
+    ],
+    "workshop_error": "",
+    "workshop_missing": []
+  },
+  {
+    "folder": "RimMoreMinerals",
+    "name": "RimMoreMinerals",
+    "packageId": "Antonio.MineraisEMeteoros",
+    "author": "Antonio",
+    "published_id": "",
+    "deps": [
+      {
+        "packageId": "brrainz.harmony",
+        "displayName": "Harmony",
+        "level": "declared",
+        "evidence": [
+          "About 선언됨",
+          "Assemblies/MineraisEMeteoros.dll DLL이 0Harmony 어셈블리 참조",
+          "AI_WORK_GUIDE.md 문서에 의존 언급"
+        ],
+        "declared": true,
+        "in_load_after": true,
+        "workshop_id": "2009463077",
+        "download_url": "https://github.com/pardeike/HarmonyRimWorld/releases/latest",
+        "missing_steam_url": false,
+        "known": true
+      }
+    ],
+    "workshop_current": null,
+    "workshop_error": "",
+    "workshop_missing": null
+  },
+  {
+    "folder": "RimWorld-LWM.DeepStorage",
+    "name": "LWM's Deep Storage",
+    "packageId": "LWM.DeepStorage",
+    "author": "Little White Mouse",
+    "published_id": "1617282896",
+    "deps": [
+      {
+        "packageId": "Mlie.CannibalMeals",
+        "displayName": "Mlie.CannibalMeals",
+        "level": "candidate",
+        "evidence": [
+          "About loadAfter에만 있음"
+        ],
+        "declared": false,
+        "in_load_after": true,
+        "workshop_id": "",
+        "download_url": "",
+        "missing_steam_url": false,
+        "known": false
+      },
+      {
+        "packageId": "brrainz.harmony",
+        "displayName": "Harmony",
+        "level": "declared",
+        "evidence": [
+          "About 선언됨",
+          "Assemblies/LWM.DeepStorage.dll DLL이 0Harmony 어셈블리 참조",
+          "Source/Debugging.cs using HarmonyLib"
+        ],
+        "declared": true,
+        "in_load_after": true,
+        "workshop_id": "2009463077",
+        "download_url": "https://github.com/pardeike/HarmonyRimWorld/releases/latest",
+        "missing_steam_url": false,
+        "known": true
+      },
+      {
+        "packageId": "dbhFullMode",
+        "displayName": "dbhFullMode",
+        "level": "optional",
+        "evidence": [
+          "Patches/Compatibility_Dubs_Bad_Hygiene.xml MayRequire"
+        ],
+        "declared": false,
+        "in_load_after": false,
+        "workshop_id": "",
+        "download_url": "",
+        "missing_steam_url": false,
+        "known": false
+      },
+      {
+        "packageId": "rimfridge.kv.rw",
+        "displayName": "rimfridge.kv.rw",
+        "level": "candidate",
+        "evidence": [
+          "About loadAfter에만 있음"
+        ],
+        "declared": false,
+        "in_load_after": true,
+        "workshop_id": "",
+        "download_url": "",
+        "missing_steam_url": false,
+        "known": false
+      }
+    ],
+    "workshop_current": [
+      "2009463077"
+    ],
+    "workshop_error": "",
+    "workshop_missing": []
+  },
+  {
+    "folder": "RimWorldDebugTools",
+    "name": "RimWorld Debug Tools",
+    "packageId": "lilly.rimworlddebugtools",
+    "author": "Lilly",
+    "published_id": "3848605305",
+    "deps": [
+      {
+        "packageId": "LotusLand.FixedPawnGenerate",
+        "displayName": "Fixed Pawn Generate",
+        "level": "candidate",
+        "evidence": [
+          "About loadAfter에만 있음"
+        ],
+        "declared": false,
+        "in_load_after": true,
+        "workshop_id": "3270351598",
+        "download_url": "",
+        "missing_steam_url": false,
+        "known": true
+      }
+    ],
+    "workshop_current": null,
+    "workshop_error": "",
+    "workshop_missing": null
+  },
+  {
+    "folder": "Roofed-Scanning",
+    "name": "Roofed Scanning (1.7)",
+    "packageId": "Kupie.IsJustDoingItLive.PlzDontHateMe.RoofedScanning",
+    "author": "TheElm",
+    "published_id": "3853820860",
+    "deps": [
+      {
+        "packageId": "brrainz.harmony",
+        "displayName": "Harmony",
+        "level": "declared",
+        "evidence": [
+          "About 선언됨",
+          "Assemblies/RoofedScanning.dll DLL이 0Harmony 어셈블리 참조",
+          "Source/RoofedScanning/Entry.cs using HarmonyLib"
+        ],
+        "declared": true,
+        "in_load_after": true,
+        "workshop_id": "2009463077",
+        "download_url": "https://github.com/pardeike/HarmonyRimWorld/releases/latest",
+        "missing_steam_url": false,
+        "known": true
+      }
+    ],
+    "workshop_current": [
+      "2009463077"
+    ],
+    "workshop_error": "",
+    "workshop_missing": []
+  },
+  {
+    "folder": "SaveMapImport",
+    "name": "Save Map Import",
+    "packageId": "Lilly.SaveMapImport",
+    "author": "Lilly",
+    "published_id": "",
+    "deps": [
+      {
+        "packageId": "brrainz.harmony",
+        "displayName": "Harmony",
+        "level": "declared",
+        "evidence": [
+          "About 선언됨",
+          "Source/Patches.cs using HarmonyLib",
+          "Source/SaveMapImport.csproj Reference 0Harmony"
+        ],
+        "declared": true,
+        "in_load_after": true,
+        "workshop_id": "2009463077",
+        "download_url": "https://github.com/pardeike/HarmonyRimWorld/releases/latest",
+        "missing_steam_url": false,
+        "known": true
+      }
+    ],
+    "workshop_current": null,
+    "workshop_error": "",
+    "workshop_missing": null
+  },
+  {
+    "folder": "SaveMaps",
+    "name": "Save Maps (Continued)",
+    "packageId": "Mlie.SaveMaps",
+    "author": "Jacob, Taranchuk",
+    "published_id": "3851598993",
+    "deps": [
+      {
+        "packageId": "brrainz.harmony",
+        "displayName": "Harmony",
+        "level": "declared",
+        "evidence": [
+          "About 선언됨",
+          "Source/LocationGeneration/HarmonyContainer.cs using HarmonyLib",
+          "Source/LocationGeneration/LocationGeneration.csproj PackageReference Lib.Harmony"
+        ],
+        "declared": true,
+        "in_load_after": true,
+        "workshop_id": "2009463077",
+        "download_url": "https://github.com/pardeike/HarmonyRimWorld/releases/latest",
+        "missing_steam_url": false,
+        "known": true
+      }
+    ],
+    "workshop_current": [
+      "2009463077"
+    ],
+    "workshop_error": "",
+    "workshop_missing": []
+  },
+  {
+    "folder": "ScenarioPartClipboard",
+    "name": "Scenario Part Clipboard",
+    "packageId": "chatgpt.scenariopartclipboard",
+    "author": "Lilly",
+    "published_id": "3826927831",
+    "deps": [
+      {
+        "packageId": "brrainz.harmony",
+        "displayName": "Harmony",
+        "level": "declared",
+        "evidence": [
+          "About 선언됨",
+          "Assemblies/ScenarioPartClipboard.dll DLL이 0Harmony 어셈블리 참조",
+          "Source/ScenarioPartClipboard.cs using HarmonyLib"
+        ],
+        "declared": true,
+        "in_load_after": true,
+        "workshop_id": "2009463077",
+        "download_url": "https://github.com/pardeike/HarmonyRimWorld/releases/latest",
+        "missing_steam_url": false,
+        "known": true
+      }
+    ],
+    "workshop_current": [
+      "2009463077"
+    ],
+    "workshop_error": "",
+    "workshop_missing": []
+  },
+  {
+    "folder": "Shuttle-and-Pod-Settings",
+    "name": "Shuttle & Pod Settings",
+    "packageId": "Lilly.ShuttlePodSettings",
+    "author": "Lilly",
+    "published_id": "3860311960",
+    "deps": [
+      {
+        "packageId": "brrainz.harmony",
+        "displayName": "Harmony",
+        "level": "declared",
+        "evidence": [
+          "About 선언됨",
+          "Assemblies/ShuttlePodSettings.dll DLL이 0Harmony 어셈블리 참조",
+          "Source/HarmonyPatches.cs using HarmonyLib"
+        ],
+        "declared": true,
+        "in_load_after": true,
+        "workshop_id": "2009463077",
+        "download_url": "https://github.com/pardeike/HarmonyRimWorld/releases/latest",
+        "missing_steam_url": false,
+        "known": true
+      }
+    ],
+    "workshop_current": [
+      "2009463077"
+    ],
+    "workshop_error": "",
+    "workshop_missing": []
+  },
+  {
+    "folder": "Small-Footprint",
+    "name": "Small Footprint",
+    "packageId": "Lilly.GravshipSmallFootprint",
+    "author": "Lilly",
+    "published_id": "3855434667",
+    "deps": [
+      {
+        "packageId": "Ludeon.RimWorld.Biotech",
+        "displayName": "Biotech",
+        "level": "declared",
+        "evidence": [
+          "About 선언됨"
+        ],
+        "declared": true,
+        "in_load_after": true,
+        "workshop_id": "",
+        "download_url": "",
+        "missing_steam_url": true,
+        "known": false
+      },
+      {
+        "packageId": "Ludeon.RimWorld.Odyssey",
+        "displayName": "Odyssey",
+        "level": "declared",
+        "evidence": [
+          "About 선언됨"
+        ],
+        "declared": true,
+        "in_load_after": true,
+        "workshop_id": "",
+        "download_url": "",
+        "missing_steam_url": true,
+        "known": false
+      }
+    ],
+    "workshop_current": null,
+    "workshop_error": "",
+    "workshop_missing": null
+  },
+  {
+    "folder": "StopEnvironmentalDeterioration",
+    "name": "Stop Environmental Deterioration",
+    "packageId": "Lilly.StopEnvironmentalDeterioration",
+    "author": "Lilly",
+    "published_id": "3845721621",
+    "deps": [
+      {
+        "packageId": "brrainz.harmony",
+        "displayName": "Harmony",
+        "level": "declared",
+        "evidence": [
+          "About 선언됨",
+          "StopEnvironmentalDeterioration.csproj Reference 0Harmony",
+          "StopEnvironmentalDeterioration.csproj HintPath 0Harmony.dll"
+        ],
+        "declared": true,
+        "in_load_after": true,
+        "workshop_id": "2009463077",
+        "download_url": "https://github.com/pardeike/HarmonyRimWorld/releases/latest",
+        "missing_steam_url": false,
+        "known": true
+      }
+    ],
+    "workshop_current": [
+      "2009463077"
+    ],
+    "workshop_error": "",
+    "workshop_missing": []
+  },
+  {
+    "folder": "StopRotting",
+    "name": "Stop Rotting",
+    "packageId": "Lilly.StopRotting",
+    "author": "Lilly",
+    "published_id": "3825466919",
+    "deps": [
+      {
+        "packageId": "brrainz.harmony",
+        "displayName": "Harmony",
+        "level": "declared",
+        "evidence": [
+          "About 선언됨",
+          "Assemblies/StopRotting.dll DLL이 0Harmony 어셈블리 참조",
+          "Source/StopRotting.cs using HarmonyLib"
+        ],
+        "declared": true,
+        "in_load_after": true,
+        "workshop_id": "2009463077",
+        "download_url": "https://github.com/pardeike/HarmonyRimWorld/releases/latest",
+        "missing_steam_url": false,
+        "known": true
+      }
+    ],
+    "workshop_current": [
+      "2009463077"
+    ],
+    "workshop_error": "",
+    "workshop_missing": []
+  },
+  {
+    "folder": "TryStartCarryNoErr",
+    "name": "Lilly TryStartCarry No Err",
+    "packageId": "Lilly.TryStartCarryNoErr",
+    "author": "Lilly",
+    "published_id": "",
+    "deps": [
+      {
+        "packageId": "brrainz.harmony",
+        "displayName": "Harmony",
+        "level": "declared",
+        "evidence": [
+          "About 선언됨",
+          "Assemblies/TryStartCarryNoErr.dll DLL이 0Harmony 어셈블리 참조",
+          "Mod/HarmonyX.cs using HarmonyLib"
+        ],
+        "declared": true,
+        "in_load_after": true,
+        "workshop_id": "2009463077",
+        "download_url": "https://github.com/pardeike/HarmonyRimWorld/releases/latest",
+        "missing_steam_url": false,
+        "known": true
+      }
+    ],
+    "workshop_current": null,
+    "workshop_error": "",
+    "workshop_missing": null
+  },
+  {
+    "folder": "WaterBodyFishMod",
+    "name": "Water Body Fish Mod",
+    "packageId": "Lilly.WaterBodyFishMod",
+    "author": "Lilly",
+    "published_id": "3825362280",
+    "deps": [
+      {
+        "packageId": "brrainz.harmony",
+        "displayName": "Harmony",
+        "level": "declared",
+        "evidence": [
+          "About 선언됨",
+          "Assemblies/WaterBodyFishMod.dll DLL이 0Harmony 어셈블리 참조",
+          "Source/WaterBodyFishMod.cs using HarmonyLib"
+        ],
+        "declared": true,
+        "in_load_after": true,
+        "workshop_id": "2009463077",
+        "download_url": "https://github.com/pardeike/HarmonyRimWorld/releases/latest",
+        "missing_steam_url": false,
+        "known": true
+      }
+    ],
+    "workshop_current": [
+      "2009463077"
+    ],
+    "workshop_error": "",
+    "workshop_missing": []
+  },
+  {
+    "folder": "WealthDisplayNoLogPatch",
+    "name": "Lilly Wealth Display No Log Patch",
+    "packageId": "Lilly.WealthDisplayNoLogPatch",
+    "author": "Lilly",
+    "published_id": "",
+    "deps": [
+      {
+        "packageId": "Tiduin.WealthDisplayContinued",
+        "displayName": "Wealth Display (Continued)",
+        "level": "declared",
+        "evidence": [
+          "About 선언됨",
+          "About loadAfter에만 있음",
+          "About 설명에 의존 언급"
+        ],
+        "declared": true,
+        "in_load_after": true,
+        "workshop_id": "3298960397",
+        "download_url": "",
+        "missing_steam_url": false,
+        "known": true
+      },
+      {
+        "packageId": "brrainz.harmony",
+        "displayName": "Harmony",
+        "level": "declared",
+        "evidence": [
+          "About 선언됨",
+          "Assemblies/WealthDisplayNoLogPatch.dll DLL이 0Harmony 어셈블리 참조",
+          "Mod/HarmonyX.cs using HarmonyLib"
+        ],
+        "declared": true,
+        "in_load_after": true,
+        "workshop_id": "2009463077",
+        "download_url": "https://github.com/pardeike/HarmonyRimWorld/releases/latest",
+        "missing_steam_url": false,
+        "known": true
+      }
+    ],
+    "workshop_current": null,
+    "workshop_error": "",
+    "workshop_missing": null
+  },
+  {
+    "folder": "Wide-Deep-Drill-Plus",
+    "name": "Wide Deep Drill Plus",
+    "packageId": "Lilly.WideDeepDrillPlus",
+    "author": "Lilly",
+    "published_id": "3835252258",
+    "deps": [
+      {
+        "packageId": "Natsuki.guangjue.deepdrill",
+        "displayName": "Wide Deep Drill",
+        "level": "declared",
+        "evidence": [
+          "About 선언됨",
+          "AI_WORK_GUIDE.md 문서에 의존 언급",
+          "README.en.md 문서에 의존 언급"
+        ],
+        "declared": true,
+        "in_load_after": true,
+        "workshop_id": "3628875027",
+        "download_url": "",
+        "missing_steam_url": false,
+        "known": true
+      },
+      {
+        "packageId": "brrainz.harmony",
+        "displayName": "Harmony",
+        "level": "declared",
+        "evidence": [
+          "About 선언됨",
+          "Source/WideDeepDrillPlus.cs using HarmonyLib",
+          "Source/WideDeepDrillPlus.csproj Reference 0Harmony"
+        ],
+        "declared": true,
+        "in_load_after": true,
+        "workshop_id": "2009463077",
+        "download_url": "https://github.com/pardeike/HarmonyRimWorld/releases/latest",
+        "missing_steam_url": false,
+        "known": true
+      }
+    ],
+    "workshop_current": [
+      "2009463077",
+      "3628875027"
+    ],
+    "workshop_error": "",
+    "workshop_missing": []
+  },
+  {
+    "folder": "Zero-Path-Cost-By-Lilly",
+    "name": "Zero Path Cost",
+    "packageId": "lilly.zeropathcost",
+    "author": "Lilly",
+    "published_id": "3837766485",
+    "deps": [
+      {
+        "packageId": "brrainz.harmony",
+        "displayName": "Harmony",
+        "level": "declared",
+        "evidence": [
+          "About 선언됨",
+          "Source/ZeroPathCost.cs using HarmonyLib",
+          "Source/ZeroPathCost.csproj Reference 0Harmony"
+        ],
+        "declared": true,
+        "in_load_after": true,
+        "workshop_id": "2009463077",
+        "download_url": "https://github.com/pardeike/HarmonyRimWorld/releases/latest",
+        "missing_steam_url": false,
+        "known": true
+      }
+    ],
+    "workshop_current": [
+      "2009463077"
+    ],
+    "workshop_error": "",
+    "workshop_missing": []
+  }
+]

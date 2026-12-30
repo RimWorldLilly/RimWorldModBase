@@ -1,0 +1,83 @@
+RimWorld 모드 의존관계 감사  2026-12-30 16:50
+Mods 폴더: G:\SteamLibrary\steamapps\common\RimWorld\Mods
+대상 모드 72개 / 제외 12개 (!Lilly-Clothes_workshop, AutoSell, Better-Inspect-Pane, BlueArchive, FixedPawnGenerate, Lilly-Clothes bak, Lilly-Trader-Trade-Control, LWM.DeepStorage, RimWorldLib, RimWorldLillyMod, RimWorldModBase, TradingOptions)
+
+== About에 없는 확정 의존성 (적용 대상) (1건) ==
+  MeteoriteMineablesPatch (Meteorite Mineables Patch) -> Harmony (brrainz.harmony) 창작마당 2009463077 | MeteoriteMineablesPatch/MeteoriteMineablesPatch.csproj Reference 0Harmony; MeteoriteMineablesPatch/MeteoriteMineablesPatch.csproj HintPath 0Harmony.dll; MeteoriteMineablesPatch/ModUI.cs using HarmonyLib
+
+== 선언됐지만 steamWorkshopUrl 없는 의존성 (1건) ==
+  Lilly.AdversaryTileFix (Lilly - Adversary Tile Fix) -> Adversary (Rob.Adversary) steamWorkshopUrl 없음 (알려진 id: 모름)
+
+== loadAfter에 없는 확정/선언 의존성 (1건) ==
+  MeteoriteMineablesPatch (Meteorite Mineables Patch) -> Harmony (brrainz.harmony)
+
+== 창작마당 필요항목 누락 (0건) ==
+  없음
+
+== 창작마당 확인 불가 (0건) ==
+  없음
+
+== 창작마당에만 있는 필요항목 (2건) ==
+  Lilly-Body-Texture-Selector (Lilly Body Texture Selector) id=3863534437 -> 창작마당 3863028579 (About 의존성에 없음, 제거 여부는 직접 판단)
+  Lilly-Multi-Storyteller (Lilly Multi Storyteller) id=3862343356 -> 창작마당 3863028579 (About 의존성에 없음, 제거 여부는 직접 판단)
+
+== 후보 (자동 적용 안 함, 검토 필요) (27건) ==
+  BulkRecipeGenerator (Bulk Recipe Generator (Lilly Edition)) -> RIMMSqol (MalteSchulze.RIMMSqol) | About loadAfter에만 있음
+  colony-manager-redux (Colony Manager Redux) -> TD Enhancement Pack - Continued (MemeGoddess.TDPack) | Source/ColonyManagerRedux.TDEnhancementPack.Tests/ColonyManagerRedux.TDEnhancementPack.Tests.csproj 코드에 packageId 언급; LoadFolders.xml IfModActive; Source/ColonyManagerRedux/Core/ModIntegrations.cs 코드에 packageId 언급
+  colony-manager-redux (Colony Manager Redux) -> [sbz] Fridge (sbz.NeatStorageFridge) | Source/ColonyManagerRedux.Tests/ManagerJobs/ManagerJobHuntingFridgeSceneTests.cs 코드에 packageId 언급
+  DefaultsMod (1trickPwnyta's Defaults edit version) -> brrainz.nopausechallenge (brrainz.nopausechallenge) | About loadAfter에만 있음
+  DefaultsMod (1trickPwnyta's Defaults edit version) -> cain.mineshaft (cain.mineshaft) | About loadAfter에만 있음
+  DefaultsMod (1trickPwnyta's Defaults edit version) -> co.uk.epicguru.rimforge (co.uk.epicguru.rimforge) | About loadAfter에만 있음
+  DefaultsMod (1trickPwnyta's Defaults edit version) -> Better Workbench Management - 1.7 Waylith (Unofficial) (falconne.BWM) | 1.7/Source/WorkbenchBills/CompatibilityPatch_ImprovedWorkbenches.cs 코드에 packageId 언급
+  DefaultsMod (1trickPwnyta's Defaults edit version) -> mlie.bestmix (mlie.bestmix) | About loadAfter에만 있음
+  DoTheRitualsYourselves (Lilly's Ritual Manager) -> Do The Rituals Yourselves (Woolyung.DoTheRitualsYourselves) | AI_WORK_GUIDE.md 문서에 의존 언급
+  Kivotos-Student-God2 (Kivotos Student Xenotypes Change) -> Cheat Genes By Lilly (Lilly.cheatgenes) | About 설명에 의존 언급
+  Lilly-Bulk-Pack-Hack (Lilly Bulk Actions) -> Keyz' Allow Utilities (keyz182.KeyzAllowUtilities) | CHANGELOG.txt 문서에 의존 언급; About loadAfter에만 있음; About 설명에 의존 언급
+  Lilly-Cheat-Edit (Lilly Cheat Edit) -> 全域核心设施 (Omni-Facilities) (HuaCai.OmniFacilities) | About loadAfter에만 있음
+  Lilly-Clothes (Lilly-Clothes - 옷 640벌 / 모자 41개 / 헤어 23개) -> Lilly Clothes (Lilly.Dress) | AI_WORK_GUIDE.md 문서에 의존 언급; plan.md 문서에 의존 언급; README.en.md 문서에 의존 언급
+  Lilly-Clothes (Lilly-Clothes - 옷 640벌 / 모자 41개 / 헤어 23개) -> Lilly Random Apparel (Lilly.RandomApparel) | AI_WORK_GUIDE.md 문서에 의존 언급; Source/LillyClothesSettings.cs 코드에 packageId 언급
+  Lilly-FixedPawnGenerate-DeveloperTools-Patch (Fixed Pawn Generate - Developer Tools Patch) -> Lilly Developer Tools Position (Lilly.DeveloperToolsPosition) | AI_WORK_GUIDE.md 문서에 의존 언급
+  Lilly-Framework (Lilly Framework) -> Lilly-Clothes - 옷 640벌 / 모자 41개 / 헤어 23개 (Lilly.Clothes) | README.en.md 문서에 의존 언급; README.ko.md 문서에 의존 언급
+  Lilly-Random-Apparel (Lilly Random Apparel) -> Lilly-Clothes - 옷 640벌 / 모자 41개 / 헤어 23개 (Lilly.Clothes) | Source/LillyRandomApparelMod.cs 리플렉션 Lilly.Clothes.LillyClothesMod; Source/LillyRandomApparelMod.cs 코드에 packageId 언급
+  Lilly-Universal-Transport-Packing (Lilly Universal Transport Packing) -> lilly.ancienthatchpacking (lilly.ancienthatchpacking) | About loadAfter에만 있음
+  Lilly-Universal-Transport-Packing (Lilly Universal Transport Packing) -> lilly.passengershuttlepacking (lilly.passengershuttlepacking) | About loadAfter에만 있음
+  Lilly.PawnLoadRecovery (Lilly Pawn Load Recovery) -> Lilly Battle Log Safety (Lilly.BattleLogSafety) | README.md 문서에 의존 언급
+  Lilly_Cheat_Mortar_GPT (Lilly Cheat Mortar) -> Harmony (brrainz.harmony) | About 설명에 의존 언급
+  LillyDress (Lilly Clothes) -> miho.fortifiedoutremer.git.github (miho.fortifiedoutremer.git.github) | About loadAfter에만 있음; Defs/Apparel/Maid/Apparel_Maid_Headwear.xml MayRequire
+  pawn-editor-forked (Lilly Pawn Editor) -> [NL] Facial Animation - WIP (Nals.FacialAnimation) | Source/PawnEditorForked/ModCompat/FacialAnimCompat.cs 코드에 packageId 언급
+  pawn-editor-forked (Lilly Pawn Editor) -> Humanoid Alien Races (erdelf.HumanoidAlienRaces) | Source/PawnEditorForked/ModCompat/HARCompat.cs 리플렉션 AlienRace.StylingStation; Source/PawnEditorForked/ModCompat/HARCompat.cs 리플렉션 AlienRace.HarmonyPatches; Source/PawnEditorForked/ModCompat/HARCompat.cs 리플렉션 AlienRace.ThingDef_AlienRace
+  RimWorld-LWM.DeepStorage (LWM's Deep Storage) -> Mlie.CannibalMeals (Mlie.CannibalMeals) | About loadAfter에만 있음
+  RimWorld-LWM.DeepStorage (LWM's Deep Storage) -> rimfridge.kv.rw (rimfridge.kv.rw) | About loadAfter에만 있음
+  RimWorldDebugTools (RimWorld Debug Tools) -> Fixed Pawn Generate (LotusLand.FixedPawnGenerate) | About loadAfter에만 있음
+
+== 선택 의존 (MayRequire 등, 필수 아님) (15건) ==
+  Cheat-Genes-By-Lilly (Cheat Genes By Lilly) -> Tweaks Galore (Neronix17.TweaksGalore) | Defs/GeneDefs/GeneDefs_Cheats_Lilly.xml MayRequire; Defs/GeneDefs/GeneDefs_StatOffsets.xml MayRequire
+  Cheat-Genes-By-Lilly (Cheat Genes By Lilly) -> Vanilla Expanded Framework (OskarPotocki.VanillaFactionsExpanded.Core) | Defs/GeneDefs/GeneDefs_StatOffsets.xml MayRequire
+  Cheat-Genes-By-Lilly (Cheat Genes By Lilly) -> blackmarket420.kraltechindustries (blackmarket420.kraltechindustries) | Defs/GeneDefs/GeneDefs_Cheats.xml MayRequire; Defs/GeneDefs/GeneDefs_Cheats_Lilly.xml MayRequire; Defs/GeneDefs/GeneDefs_StatOffsets.xml MayRequire
+  Cheat-Genes-By-Lilly (Cheat Genes By Lilly) -> vanillaexpanded.vbookse (vanillaexpanded.vbookse) | Defs/GeneDefs/GeneDefs_Cheats_Lilly.xml MayRequire; Defs/GeneDefs/GeneDefs_StatOffsets.xml MayRequire
+  Cheat-Genes-By-Lilly (Cheat Genes By Lilly) -> vanillaexpanded.vcef (vanillaexpanded.vcef) | Defs/GeneDefs/GeneDefs_Cheats_Lilly.xml MayRequire; Defs/GeneDefs/GeneDefs_StatOffsets.xml MayRequire
+  Cheat-Genes-By-Lilly (Cheat Genes By Lilly) -> vanillaexpanded.vcooke (vanillaexpanded.vcooke) | Defs/GeneDefs/GeneDefs_Cheats_Lilly.xml MayRequire; Defs/GeneDefs/GeneDefs_StatOffsets.xml MayRequire
+  Cheat-Genes-By-Lilly (Cheat Genes By Lilly) -> vanillaexpanded.vpsycastse (vanillaexpanded.vpsycastse) | Defs/GeneDefs/GeneDefs_Cheats.xml MayRequire; Defs/GeneDefs/GeneDefs_Cheats_Lilly.xml MayRequire; Defs/GeneDefs/GeneDefs_StatOffsets.xml MayRequire
+  colony-manager-redux (Colony Manager Redux) -> Andromeda.NiceBillTab (Andromeda.NiceBillTab) | LoadFolders.xml IfModActive
+  colony-manager-redux (Colony Manager Redux) -> Mlie.AnimalGenetics (Mlie.AnimalGenetics) | LoadFolders.xml IfModActive
+  colony-manager-redux (Colony Manager Redux) -> Mlie.EasyUpgrades (Mlie.EasyUpgrades) | LoadFolders.xml IfModActive
+  colony-manager-redux (Colony Manager Redux) -> SlimeSenpai.EndlessGrowth (SlimeSenpai.EndlessGrowth) | LoadFolders.xml IfModActive
+  colony-manager-redux (Colony Manager Redux) -> aRandomKiwi.KillForMe (aRandomKiwi.KillForMe) | LoadFolders.xml IfModActive
+  colony-manager-redux (Colony Manager Redux) -> ilyvion.RealisticOrbitalTrade (ilyvion.RealisticOrbitalTrade) | LoadFolders.xml IfModActive
+  colony-manager-redux (Colony Manager Redux) -> seekiworksmod.no17 (seekiworksmod.no17) | LoadFolders.xml IfModActive
+  RimWorld-LWM.DeepStorage (LWM's Deep Storage) -> dbhFullMode (dbhFullMode) | Patches/Compatibility_Dubs_Bad_Hygiene.xml MayRequire
+
+== 알 수 없는 packageId (9건) ==
+  DefaultsMod (1trickPwnyta's Defaults edit version) -> brrainz.nopausechallenge (표시 이름/창작마당 id 확인 필요)
+  DefaultsMod (1trickPwnyta's Defaults edit version) -> cain.mineshaft (표시 이름/창작마당 id 확인 필요)
+  DefaultsMod (1trickPwnyta's Defaults edit version) -> co.uk.epicguru.rimforge (표시 이름/창작마당 id 확인 필요)
+  DefaultsMod (1trickPwnyta's Defaults edit version) -> mlie.bestmix (표시 이름/창작마당 id 확인 필요)
+  Lilly-Universal-Transport-Packing (Lilly Universal Transport Packing) -> lilly.ancienthatchpacking (표시 이름/창작마당 id 확인 필요)
+  Lilly-Universal-Transport-Packing (Lilly Universal Transport Packing) -> lilly.passengershuttlepacking (표시 이름/창작마당 id 확인 필요)
+  LillyDress (Lilly Clothes) -> miho.fortifiedoutremer.git.github (표시 이름/창작마당 id 확인 필요)
+  RimWorld-LWM.DeepStorage (LWM's Deep Storage) -> Mlie.CannibalMeals (표시 이름/창작마당 id 확인 필요)
+  RimWorld-LWM.DeepStorage (LWM's Deep Storage) -> rimfridge.kv.rw (표시 이름/창작마당 id 확인 필요)
+
+== About 파싱 오류 (0건) ==
+  없음
+

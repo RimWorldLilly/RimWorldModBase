@@ -363,3 +363,4 @@ MigrationBackup/
 FodyWeavers.xsd
 **/nppBackup
 
+/tools/dependency_backup_*
