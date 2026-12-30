@@ -18,6 +18,33 @@ About/About.xml의 `description`은 게임 내 모드 목록에서 사용자가 
 - **기본 사용 방법을 반드시 포함한다.** 사용자가 게임 안에서 어디로 이동하고, 무엇을 선택하거나 실행해야 하는지 최소한의 조작 절차를 알려 준다. 실제 메뉴·탭·명령 이름과 위치를 코드 및 UI에서 확인한다.
 - 자동 동작과 수동 실행을 구분한다. 자동 모드는 작동 시점과 조건을, 수동 도구는 실행 경로와 기본 조작을 설명한다.
 - 사용에 필요한 핵심 설정 위치, 대표 옵션, 전제 조건, 적용 범위, 중요한 제한 및 의존성을 설명한다. 필수 의존성과 선택 의존성을 혼동하지 않는다.
+
+### 실제 의존성 조사와 About.xml 선언 (필수)
+
+About 설명을 쓰기 전에 실제 프로젝트 파일과 런타임 구현을 조사해 직접 필수 의존성과 선택 연동을 구분한다.
+
+1. **의존성 근거 조사:** csproj의 외부 Assembly Reference와 배포 DLL, C#에서 실제 사용하는 외부 타입·메서드, Harmony 패치, XML Patch의 `PatchOperationFindMod`·`MayRequire`, 다른 모드의 Def 상속·참조 및 해당 모드가 없을 때 실패하는 런타임 경로를 확인한다. 단순 `using` 또는 참조 항목의 존재만으로 필수 의존성이라고 단정하지 않는다.
+2. **필수 의존성 선언:** 모드의 핵심 기능이나 모드 로딩에 반드시 필요한 별도 모드·프레임워크·DLC는 `About.xml`의 `<modDependencies>`에 모두 등록한다. 프레임워크 어셈블리의 API를 실제로 사용하면서 이 항목을 누락한 것은 문서 오류다. description이나 README에 이름을 적는 것만으로 대체할 수 없다.
+3. **정확한 식별자 사용:** 의존 대상의 실제 `About/About.xml`에서 `packageId`와 표시 이름을 확인한다. DLL·네임스페이스·프로젝트·저장소 이름으로 추측하지 않는다. 실제 확인한 Workshop 및 다운로드 주소만 `steamWorkshopUrl`, `downloadUrl`에 기재한다.
+4. **선택 연동 구분:** 대상 모드가 없어도 핵심 기능과 로딩이 정상이고 연동 기능만 안전하게 비활성화된다면 선택 연동으로 취급한다. 이를 필수 `<modDependencies>`에 넣지 말고, description/README에 선택 기능과 미설치 시 동작을 설명한다.
+5. **로드 순서 구분:** `<loadAfter>`는 로드 순서 지정이며 필수 의존성을 선언하는 요소가 아니다. 필수 모드는 `<modDependencies>`에 등록하고, 추가로 순서가 필요한 경우에만 같은 packageId를 `<loadAfter>`에도 등록한다.
+6. **불필요한 의존성 방지:** RimWorld Core DLL, Harmony와 별도 설치형 프레임워크를 구분한다. 컴파일 전용 도구·NuGet 패키지·빌드 참조를 게임 모드 의존성으로 잘못 등록하지 않는다. 다른 프레임워크가 요구하는 전이 의존성을 소비 모드가 직접 사용하지 않는다면 무조건 중복 선언하지 않는다.
+7. **양방향 대조:** 코드·XML·패치에서 발견한 직접 필수 의존성이 모두 `<modDependencies>`에 존재하는지 확인하고, 반대로 등록된 모든 의존성이 실제 필수인지 확인한다. 프레임워크 참조가 있는데 About 의존성 항목이 빠진 상태로 완료 처리하지 않는다.
+8. **배포 확인:** `<modDependencies>`는 게임 내 의존성 경고용 메타데이터이며 Steam Workshop의 Required Items와 별도다. Workshop에 배포할 때 양쪽의 필수 항목이 일치하는지 확인한다.
+
+RimWorld 1.7에서 지원되는 메타데이터 필드인지 실제 `Verse.ModMetaDataInternal`로 확인한다. 일반적인 필수 의존성 항목 구조는 다음과 같으며, 값은 실제 대상 About에서 확인한 정보로 교체한다.
+
+~~~xml
+<modDependencies>
+  <li>
+    <packageId>Author.FrameworkPackageId</packageId>
+    <displayName>Framework Display Name</displayName>
+    <steamWorkshopUrl>steam://url/CommunityFilePage/VERIFIED_WORKSHOP_ID</steamWorkshopUrl>
+    <downloadUrl>https://example.com/verified-download</downloadUrl>
+  </li>
+</modDependencies>
+~~~
+
 - 모드 유형에 맞게 설명한다. UI 모드는 진입 경로, 폰/아이템 도구는 대상 선택과 실행 흐름, 설정 모드는 설정창 위치, 패치·자동화 모드는 자동 적용 방식과 대상을, 개발자 도구는 실행 위치와 기본 조작을 안내한다. 프레임워크/라이브러리처럼 직접 조작하는 UI가 없으면 그 점과 다른 모드가 사용하는 역할을 설명한다.
 - 기술적 세부사항과 모든 옵션의 상세 설명을 About에서 금지하는 것이 아니다. **사용자 기본 사용에 필요한 내용은 About에 포함**하고, 전체 옵션 표·상세 절차·스크린샷·문제 해결·호환성 매트릭스·기술 배경은 언어별 README에서 확장한다.
 - 내부 구현, 코드 구조, Def·Class·메서드 이름, 알고리즘 및 개발자 전용 정보를 About에 넣지 않는다.
@@ -161,6 +188,11 @@ README.ja.md                 # 선택적 추가 언어
 - [ ] 포크·파생 모드는 원작자/원저작권자, 원본 라이선스, 원본 저작권 문구, 수정·유지보수자의 별도 저작권 및 LICENSE/NOTICE 링크를 About에 표시했다.
 - [ ] 원본 LICENSE/NOTICE 및 저작권 고지를 보존했고, 라이선스를 추측하지 않았다.
 - [ ] About description에 한국어·영어의 실제 기능 설명과 기본 사용 안내를 포함했다. 기술적 내부 구현만 README로 분리했다.
+- [ ] C# 외부 런타임 참조, Harmony, XML Patch, Def 및 다른 모드 API 사용을 조사해 직접 필수 의존성과 선택 연동을 구분했다.
+- [ ] 모든 직접 필수 모드·프레임워크·DLC가 실제 packageId와 displayName으로 About.xml의 <modDependencies>에 선언되어 있다.
+- [ ] 선택 연동을 필수 의존성으로 잘못 선언하지 않았고, loadAfter를 modDependencies 대용으로 사용하지 않았다.
+- [ ] About.xml 의존성 목록과 실제 코드·XML의 필수 의존성을 양방향으로 대조해 누락과 불필요한 항목이 없다.
+- [ ] Workshop Required Items를 사용하는 배포라면 About.xml 의존성 목록과 별도로 일치 여부를 확인했다.
 - [ ] description 내부 텍스트가 UTF-8 8,000바이트 이하이다.
 - [ ] 기본 브랜치와 모든 README 파일 경로를 실제 확인했다.
 - [ ] 한국어·영어 및 조사로 확정한 추가 언어 문서가 존재한다.

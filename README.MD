@@ -237,6 +237,31 @@ Full license text: https://github.com/OWNER/REPO/blob/BRANCH/LICENSE
 - **기본 사용 방법을 반드시 포함한다.** 처음 사용하는 사용자가 게임 안에서 어디로 이동하고, 무엇을 선택하거나 실행해야 하는지 최소한의 단계로 안내한다. 메뉴·탭·명령의 실제 표시 이름과 진입 경로를 확인해 작성한다.
 - **자동 동작과 수동 실행을 구분한다.** 자동 적용 모드는 언제·어떤 조건에서 자동으로 작동하는지, 수동 도구는 어디에서 어떤 조작으로 실행하는지 설명한다.
 - **핵심 설정과 전제 조건을 안내한다.** 사용자가 알아야 하는 대표 설정 위치, 기본 작동 방식, 필요한 DLC·모드·라이브러리, 적용 대상과 중요한 제한을 포함한다. 선택 의존성과 필수 의존성을 구분한다.
+
+#### 실제 의존성 조사와 About.xml 선언 (필수)
+
+- About 작성 전 코드와 XML에서 실제로 필요한 외부 모드·DLC·프레임워크를 조사한다. 프로젝트 파일의 외부 Assembly Reference, 런타임에서 직접 사용하는 타입·메서드, Harmony 패치 대상, XML Patch의 `PatchOperationFindMod`·`MayRequire`, 다른 모드의 Def 상속·참조 및 해당 모드가 없으면 실패하는 XPath·등록 코드를 확인한다. 단순히 `using` 구문이나 DLL 참조가 있다는 사실만으로 결론 내리지 말고 실제 런타임 의존 여부를 추적한다.
+- **핵심 기능 또는 모드 로딩에 반드시 필요한 모드·프레임워크는 `About/About.xml`의 `<modDependencies>`에 반드시 선언한다.** 프레임워크 DLL을 참조해 해당 프레임워크의 타입이나 API를 실제로 사용하는 모드에서 의존성 항목이 빠져 있으면 About 작성 누락으로 판정한다. README나 description에 이름만 적는 것으로 메타데이터 선언을 대체하지 않는다.
+- `<packageId>`와 `<displayName>`은 의존 대상 저장소의 실제 `About/About.xml`에서 확인한다. DLL 파일명, C# 네임스페이스, 프로젝트명, 저장소명 또는 Workshop 제목만 보고 packageId를 추측하지 않는다. 같은 프레임워크의 공식 개발용·배포용 packageId가 다르면 실제 설치·배포 대상으로 사용할 packageId를 확인하고 필요 시 RimWorld 1.7에서 지원하는 대체 packageId 필드 사용 가능 여부를 검증한다.
+- 실제로 확인한 경우에만 해당 의존성의 `<steamWorkshopUrl>`과 `<downloadUrl>`을 추가한다. 존재하지 않거나 확인하지 못한 주소와 Workshop ID를 만들어 넣지 않는다.
+- 기본 형식은 다음과 같다. 예시의 packageId, 표시 이름 및 URL은 해당 저장소에서 확인한 실제 값으로 교체한다.
+
+  ```xml
+  <modDependencies>
+    <li>
+      <packageId>Author.FrameworkPackageId</packageId>
+      <displayName>Framework Display Name</displayName>
+      <steamWorkshopUrl>steam://url/CommunityFilePage/VERIFIED_WORKSHOP_ID</steamWorkshopUrl>
+      <downloadUrl>https://example.com/verified-download</downloadUrl>
+    </li>
+  </modDependencies>
+  ```
+- 의존성이 실제로 없어도 되는 선택 연동은 필수 `<modDependencies>`에 넣지 않는다. 프레임워크나 대상 모드가 없어도 기본 기능이 정상 작동하거나 해당 연동 기능만 안전하게 비활성화되는지 코드에서 확인한다. 선택 연동의 이름, 제공 기능 및 미설치 시 동작은 description 또는 언어별 README에 안내한다.
+- `<loadAfter>`와 `<modDependencies>`를 혼동하지 않는다. `loadAfter`는 로드 순서 조건이며 필수 의존성 선언을 대체하지 않는다. 필수 의존성은 `<modDependencies>`에 넣고, 별도의 로드 순서 요구가 확인된 경우에만 같은 실제 packageId를 `<loadAfter>`에도 추가한다.
+- RimWorld Core DLL, Harmony 등 현재 게임 또는 별도 로딩 구조가 제공하는 참조와, 별도 모드로 설치되어야 하는 런타임 프레임워크를 구분한다. 빌드 도구·NuGet 패키지·컴파일 전용 참조·단순 개발 편의 도구를 게임 모드 의존성으로 잘못 등록하지 않는다. 프레임워크의 전이 의존성은 소비 모드가 직접 사용하지 않는 한 무조건 중복 선언하지 않는다.
+- 최종 검증은 양방향으로 수행한다. (1) 코드·XML·패치·런타임 참조에서 발견한 직접 필수 의존성이 모두 `<modDependencies>`에 있는지, (2) `<modDependencies>`에 적힌 각 항목이 실제로 필요한지 확인한다. 선택 연동이 필수 목록에 잘못 들어가거나, 실제 필수 프레임워크가 빠진 상태로 완료 처리하지 않는다.
+- `<modDependencies>`는 게임의 의존성 경고용 메타데이터이며 Steam Workshop의 Required Items 설정과는 별도다. Workshop 배포 시 필수 구독 항목도 실제 의존성과 일치하도록 설정한다. `<loadAfter>`나 description만으로 필수 의존성이 선언되었다고 판단하지 않는다.
+
 - **모드 유형에 맞는 안내를 쓴다.** UI 추가 모드는 창·탭을 여는 방법, 폰/아이템 도구는 대상 선택과 실행 흐름, 설정 모드는 설정 창 위치와 주요 옵션, XML 패치·자동화 모드는 자동 적용 여부와 적용 대상을, 개발자 도구는 실행 위치와 기본 조작을 안내한다. 프레임워크·라이브러리처럼 직접 조작하는 UI가 없는 경우에는 그 점과 다른 모드에서 제공하는 역할을 설명한다.
 - **상세 매뉴얼은 README에 둔다.** 모든 옵션의 세부 설명, 단계별 전체 절차, 화면 예시, 고급 사용법, 문제 해결, 호환성 표 및 기술적 배경은 언어별 README에 작성한다. 다만 사용자가 모드를 처음 실행하는 데 필요한 기본 안내까지 README로 미루지 않는다.
 - 내부 구현, 코드 구조, Def·Class·메서드 이름, 알고리즘, 처리 순서의 기술적 세부사항과 개발자 전용 정보는 About에 넣지 않는다.
