@@ -15,7 +15,7 @@ rem Repos that are up to date are skipped. Detached HEAD is skipped.
 rem A repo with no upstream but an origin remote is pushed with -u origin <branch>.
 rem A repo that has diverged from its upstream is skipped (pull first).
 rem Uncommitted changes are not pushed; they are only noted in the list.
-rem This never force-pushes.
+rem This never force-pushes. Results are shown PUSH, SKIP, then FAILED last.
 
 set "PUSH_YES="
 if /I "%~1"=="/y" set "PUSH_YES=1"
@@ -72,7 +72,7 @@ powershell -NoProfile -ExecutionPolicy Bypass -Command ^
   "  }" ^
   "};" ^
   "if($jobs.Count -gt 0){ $results+=@($jobs | Wait-Job | Receive-Job); $jobs | Remove-Job };" ^
-  "$results=@($results | Sort-Object);" ^
+  "$results=@($results | Sort-Object @{Expression={ if($_ -like '[[]FAILED]*'){2} elseif($_ -like '[[]SKIP]*'){1} else {0} }}, @{Expression={$_}});" ^
   "$results | ForEach-Object { Write-Host $_ };" ^
   "$pu=($results | Where-Object {$_ -like '[[]PUSH]*'}).Count;" ^
   "$fl=($results | Where-Object {$_ -like '[[]FAILED]*'}).Count;" ^
