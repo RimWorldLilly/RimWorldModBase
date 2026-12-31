@@ -8,12 +8,28 @@
 - **BlueArchive 제외:** 사용자 소유 모드가 아니므로 감사 후속 대상에서 제외한다.
 - **DLL 없는 저장소 제외:** 저장소에 DLL이 없다는 사실만으로 설치 불가 결함으로 취급하지 않는다. DLL이 없는 저장소는 이번 후속 작업 목록에서 제외한다.
 - **음수 스택 처리 항목 제외:** `Lilly-Trader-Trade-Control` 및 `TradingOptionsOverflowFix`의 음수 값은 오버플로로 인해 발생한 값이며, 이를 처리하는 동작은 의도된 것이므로 결함 목록에서 제외한다. 원본의 “0으로 클램프” 권고도 철회한다.
-- **그룹 단위 감사분 제외:** 원본에서 9개 그룹으로 묶어 감사한 89개 저장소는 이번 개별 후속 목록에서 제외한다. 개별 감사로 분리된 다음 5개 저장소만 남긴다.
-  - `Lilly-Clothes`
-  - `LillyDress`
-  - `pawn-editor-forked`
-  - `colony-manager-redux`
-  - `SaveMaps`
+- **그룹 단위 감사분 제외:** 원본에서 9개 그룹으로 묶어 감사한 89개 저장소는 이번 개별 후속 목록에서 제외한다.
+- **LillyDress 제외:** 사용자가 해당 모드를 사용하지 않겠다고 명시했으므로 이번 후속 작업에서 제외한다.
+- 현재 개별 후속 대상은 `Lilly-Clothes`, `pawn-editor-forked`, `colony-manager-redux`, `SaveMaps`다.
+
+## 실행 상태 (2026-12-31)
+
+### SaveMaps — 코드 수정 및 RimWorld 1.7 CI 빌드 성공
+- 수정 커밋: [11edb120](https://github.com/RimWorldLilly/SaveMaps/commit/11edb1209bff2cb11b265f33e5c1f78c632e4ec8), [13a3eb33](https://github.com/RimWorldLilly/SaveMaps/commit/13a3eb33d27e5637a7df9ebe9102bed2f9e41292), [5de3308b](https://github.com/RimWorldLilly/SaveMaps/commit/5de3308b947e52142b15250e07c1babe60c65f8e).
+- 반영: 전역 로그 차단 제거, 캐러밴 및 AttackNow 상태의 이전 값 복원, Rand.PushState/PopState 짝 맞춤, MapGenerator 전역 상태 복원, RimWorld 1.7 FogGrid 배열 타입 수정, 커스텀 정착지 생성에만 스폰 셀 보정 적용, 청사진 경로 검증 및 임시 파일 기반 원자적 저장.
+- 최종 빌드: [GitHub Actions 성공](https://github.com/RimWorldLilly/SaveMaps/actions/runs/52931174738). 생성 DLL 커밋: [db5e904a](https://github.com/RimWorldLilly/SaveMaps/commit/db5e904a632c00bcf24c0c56dbd2eaa4c6742c1a). About 버전: `1.7.48`.
+- 게임 실행 및 실제 청사진 저장·덮어쓰기·로드, 캐러밴 방문은 아직 인게임 검증하지 않았다.
+
+### pawn-editor-forked — 코드 수정 및 RimWorld 1.7 CI 빌드 성공
+- 수정 커밋: [9de31c77](https://github.com/RimWorldLilly/pawn-editor-forked/commit/9de31c77d367145b2c12f8ca953de5e81160a574).
+- 반영: 정규화된 저장 경로의 허용 루트 검사, `.`/`..` 폴더명 차단, 재귀 삭제 직전 대상 경로 검증, 색상 슬라이더별 256px Gradient Texture2D 캐시, RGB/HSV 그라디언트 키 덮어쓰기 수정, PostLoadIniter 임시 Harmony 패치 해제.
+- 최종 빌드: [GitHub Actions 성공](https://github.com/RimWorldLilly/pawn-editor-forked/actions/runs/52930793574). 생성 DLL 커밋: [43925466](https://github.com/RimWorldLilly/pawn-editor-forked/commit/4392546642aa77c06c963a47008ad49a4a9060a7). About 버전: `3.5.184`.
+- 게임 실행 및 실제 정착지 폴더 덮어쓰기·병합, 색상 창 장시간 사용, 저장/로드 반복은 아직 인게임 검증하지 않았다.
+
+### 보류 및 제외
+- **Lilly-Clothes:** 위 두 저장소의 코드 수정과 CI 빌드가 끝났다. 별도 추가 분석은 다음 작업으로 남겨두며, 이번 처리에서는 수정하지 않았다.
+- **LillyDress:** 사용하지 않는다는 사용자 지시에 따라 제외했으며 분석·수정하지 않았다.
+- **colony-manager-redux:** 기존 성능 점검 후보를 유지한다. 이번 작업에서는 수정하지 않았다.
 
 ## 후속 검토 목록
 
@@ -44,11 +60,8 @@
 4. **죽은 레거시 UI/적용 코드** — 실제 진입 경로를 재확인한 뒤 제거 또는 유지 근거를 판단한다.
 5. 그 외 DefInjected 정합성, 설정 저장 시점, 렌더 패치 할당 등을 후속 검토한다.
 
-### 4. LillyDress
-
-1. **Graphic_Multi 방향 텍스처** — 방향별 파일이 없는 9개 Def의 graphicClass와 리소스 구성을 확인한다.
-2. **체형별 착용 텍스처** — Female 전용 텍스처 7종이 모드 설명의 체형 지원 범위와 일치하는지 확인한다.
-3. 그 외 미사용 텍스처·과대 해상도, 마스크 설정, bodyPartGroups, tickerType 및 문서/번역 정합성을 후속 검토한다.
+### 4. LillyDress — 제외
+사용자가 사용하지 않겠다고 명시했으므로 해당 텍스처 및 Def 점검 항목은 실행 목록에서 제외한다.
 
 ### 5. colony-manager-redux
 
@@ -59,6 +72,6 @@
 ## 진행 규칙
 
 - 위 목록은 수정 지시가 아니라 검증할 후보 목록이다. 현재 코드와 원본 근거를 다시 확인한 뒤 결함 여부를 확정한다.
-- 사용자에게는 **한 번에 한 항목만** 설명하고, 해당 항목을 확인·수정한 다음 다음 항목으로 이동한다.
+- 기본적으로 한 번에 한 항목씩 설명하고 처리한다. 단, 사용자가 여러 저장소를 함께 지정하면 해당 저장소 범위 안에서 작업할 수 있다.
 - 수정, 빌드, 게임 실행, 인게임 검증을 각각 구분해 기록한다. 수행하지 않은 검증을 완료로 표시하지 않는다.
 - 공통 프레임워크 작업이 필요한 경우에도 프레임워크의 재사용 API·사용 조건·문서·검증만 다루며 개별 소비 모드 적용은 별도 요청 없이는 수행하지 않는다.
