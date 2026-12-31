@@ -1,0 +1,1375 @@
+================================================================
+RimWorldLilly 조직 RimWorld 모드 저장소 감사 보고서
+작성일: 2026-12-31
+대상: 최근 한 달(2026-12-01 이후 push) 수정된 공개 저장소 94개
+================================================================
+
+[이 문서를 읽는 AI에게]
+- 이 보고서는 정적 분석 결과이며, 인게임 테스트·빌드·실행 검증은 하지 않았다.
+- 각 발견에는 근거 파일 경로:줄 번호가 붙어 있다. 수정 전 해당 코드를 직접 확인할 것.
+- 심각도는 정적 분석 기준의 추정이다. '확인 불가'로 표시된 항목은 인게임/바이너리 확인이 필요하다.
+- 저장소별 섹션은 파트 01~14로 나뉘어 있으며 94개 전부 포함되어 있다.
+
+----------------------------------------------------------------
+1. 개요
+----------------------------------------------------------------
+범위:
+- github.com/orgs/RimWorldLilly 의 공개 저장소 중 2026-12-01 이후 push된 94개.
+- 큰 저장소(Lilly-Clothes, LillyDress, pawn-editor-forked, colony-manager-redux,
+  SaveMaps)는 단독 감사, 나머지 89개는 9개 그룹으로 나눠 병렬 감사했다.
+
+방법:
+- 각 저장소를 git clone --depth 1 로 얕게 클론해 정적 분석했다.
+- 텍스처 등 바이너리는 개수·용량만 집계하고, C# 코드/Defs XML/About.xml/
+  Languages를 grep·스크립트 전수 검사 + 맥락 확인으로 검토했다.
+- 확인 항목: 널 참조, 예외 삼키기, Harmony 패치 충돌·과도한 패치,
+  Tick/Update 내 무거운 연산·할당·LINQ·반복 탐색, 캐싱 부재,
+  세이브/로드 Scribe 누락, Def XML 오류·중복 defName·누락 텍스처 경로,
+  About.xml 메타데이터/버전/의존성 누락, 번역 키 누락, 하드코딩,
+  최적화 기회, 개선 사항.
+
+한계:
+- 인게임 테스트를 하지 않았다. 실제 크래시/성능 수치는 확정할 수 없다.
+- 커밋된 DLL과 소스의 일치 여부, Harmony 패치 대상 시그니처의 실제
+  게임 버전 일치, Workshop 배포본 상태는 대부분 확인 불가로 표시했다.
+- 외부 모드(의존성) 내부 동작은 범위 밖이라 확인하지 못한 곳이 있다.
+- Lilly-Clothes는 클론 시 tools/ 일부 체크아웃 경고가 있어 tools 스크립트를 제외했다.
+
+----------------------------------------------------------------
+2. 심각도별 요약
+----------------------------------------------------------------
+심각도   건수   의미
+-------- ------ --------------------------------------------------
+심각        4   저장소 그대로는 동작 불가/설치 불가 수준
+높음       56   크래시·데이터 손실·무한 재화·대량 오류 가능
+중간      216   특정 조건에서 오동작/성능 저하/호환 문제
+낮음      222   경미한 오동작, 유지보수·일관성 문제
+개선/정보   64   최적화·정리·문서화 제안
+-------- ------ --------------------------------------------------
+합계      562
+
+주의: 파트마다 심각도 표기(상/중/하, 정보 등)가 조금 달라 위 표는
+높음=상, 중간=중, 낮음=하, 개선=정보로 정규화한 합산이다.
+
+심각 4건:
+- BlueArchive: About/Defs/Languages/Assemblies/Textures 없는 소스 전용,
+  디컴파일 산출물이라 컴파일도 불가 (2건).
+- Lilly.PawnLoadRecovery, Lilly-Developer-Tools-Position,
+  Lilly.BattleLogSafety 등: Assemblies에 DLL이 없어 저장소 그대로 무동작.
+  (일부는 높음으로 분류됨. Workshop 배포본 포함 여부는 확인 불가)
+
+대표 높음 사례:
+- SaveMaps: 로그 억제 패치, 전역 플래그 누수, Rand.PushState 후 Pop 없음,
+  FogGrid 캐스트 오류, About 1.2~1.7 선언 vs 어셈블리 1.7만 존재 (높음 7).
+- pawn-editor-forked: GUI 이벤트마다 Texture2D 생성·미해제,
+  정착지명 ".." 시 재귀 삭제 가능 경로.
+- Lilly-Clothes: 텍스처 누락 1종, DefInjected 번역 대량 노후화
+  (존재하지 않는 defName 249+31개, 번역 없는 현재 Def 315개).
+- LillyDress: Graphic_Multi 방향 텍스처 없는 아이템 9종,
+  Female 전용 착용 텍스처 7종.
+- DefaultsMod: 호환 패치 TypeByName(...).Method() 널 검사 부재.
+- PlantsPatch2: 설정 로드 시 Scribe 안 된 필드에 반사로 쓰기 → 재시작 예외 가능.
+- RWAutoSell_Patch: 트랜스파일러 IL 라벨 미이동.
+- Lilly-Mod-Manager: 이미지 URL 검증 우회, 모드 폴더 재귀 삭제 경로 봉쇄 없음.
+- Lilly-Trader-Trade-Control / TradingOptionsOverflowFix:
+  음수 스택을 int.MaxValue/20억으로 클램프 → 무한 재화 가능.
+- RimWorldModBase: 게임 DLL(Assembly-CSharp.dll 15.7MB 등) 저장소 커밋.
+- OreYields: getter postfix마다 ThingDef 전체 LINQ 스캔.
+
+----------------------------------------------------------------
+3. 저장소별 발견 사항 (94개 전부)
+----------------------------------------------------------------
+
+----- 파트 01 -----
+### Lilly-Clothes
+한줄 요약: 의류 800종·헤어 39종 규모의 대형 콘텐츠 모드로 Def/텍스처 정합성은 대체로 좋으나, 텍스처 누락 1종과 대량으로 낡은 DefInjected 번역, 핫패스 Harmony 패치와 죽은 레거시 코드가 주요 문제다. (정적 분석만 수행, 인게임 테스트는 하지 않았음. 의존성 Lilly.Framework 내부는 이 파트 범위 밖이라 확인 못 함.)
+
+규모 집계: 얕은 클론(depth 1) 작업 트리 약 94.7MiB(.git 포함 약 248MB, 클론 시 tools/ 일부 파일 쓰기 오류로 체크아웃 경고가 있었으나 Defs/Source/Textures는 확인 가능했음; tools 스크립트는 실행하지 않았고 감사 범위에서 제외). Textures PNG 3,321개·73.28MiB, 전체 PNG 4,332개·93.36MiB(docs 미리보기 988개·16.44MiB, About 미리보기 23개 포함). Defs: ThingDef 801개(의류 800+작업대 1), HairDef 39개, ApparelLayerDef 5개, ThingCategoryDef 3개. C# 22개 파일·약 6,880줄(obj 생성 파일 제외), Harmony 패치 클래스 8개, Tick/Update 오버라이드 없음.
+
+발견 사항 (심각도순):
+- [높음] 텍스처가 전혀 없는 의류 Def 1종: Lilly_WhiteSailorGreyPlaidSkirtUniform의 texPath/wornGraphicPath가 가리키는 폴더가 Textures에 없어(유사한 WhiteSailorGreyPlaidSkirtSet만 존재) 아이콘·착용 그래픽이 깨지고 로드 오류가 예상된다. 전수 검사에서 누락은 이 1종(참조 2건)뿐이었다. 근거: Defs/Apparel/General/Apparel_General_T-Z.xml:1130-1136
+- [높음] DefInjected 번역이 대량으로 낡음: 영어·한국어 모두 ThingDef 항목 735개 중 249개, HairDef 항목 65~66개 중 31개가 현재 Defs에 없는 defName을 가리킨다(예: Lilly_SkyBlueGradientIdolDress, LillyClothes_Hair_LongStraightHair). 반대로 현재 ThingDef 801개 중 315개, HairDef 39개 중 4~5개는 DefInjected 라벨이 없어 한국어 환경에서도 영어 라벨이 그대로 나온다. 존재하지 않는 Def 대상 번역은 로드 시 오류/경고 로그를 유발할 수 있다. 근거: Languages/Korean/DefInjected/ThingDef/ThingDef.xml:3, Languages/Korean/DefInjected/HairDef/HairDef.xml:3 (영어 파일도 동일 수치)
+- [중간] StatWorker.GetValueUnfinalized 전체에 Postfix가 걸려 있어, 폰의 모든 스탯 계산마다 착용 의류 전부를 순회하며 GetModExtension을 호출한다. 그런데 해당 확장(LillyClothesApparelStatFactorsExtension)을 실제로 붙이는 코드는 현재 진입점에서 호출되지 않는 레거시 Applier뿐이고 Defs XML에도 modExtensions가 없어, 이 저장소 기준으로는 거의 항상 빈 순회다(Lilly.Framework가 별도로 붙이는지는 확인 못 함). 스탯 계산은 빈도가 높은 경로라 캐싱(Def별 확장 유무 캐시)이나 패치 제거가 필요하다. 근거: Source/Patches/StatWorker_ApparelFactorsPatch.cs:7-44, Source/Generation/LillyClothesApparelSettingsApplier.cs:637-655
+- [중간] 죽은 레거시 코드가 큼: ApparelSettingsWindow(1,405줄)와 ApparelPresetEditorWindow(1,831줄)는 어디에서도 인스턴스화되지 않으며(설정창은 Framework의 EquipmentSettingsWindow 사용), 그 둘에서만 호출되는 Applier.Apply·설정 백업·커스텀 레이어 등록 경로도 사실상 도달 불가다. 이 죽은 UI에는 하드코딩된 한국어 문자열이 약 206줄, Keyed에 없는 번역 키(LillyClothes_StatEditorColumn, LillyClothes_StatNameHeader)도 있어 되살리면 영어 환경에서 그대로 깨진다. 삭제 또는 Framework 경로로 일원화 권장. 근거: Source/LillyClothesMod.cs:179, Source/UI/ApparelSettingsWindow.cs:11,502,513, Source/UI/ApparelPresetEditorWindow.cs:11,131-148
+- [중간] 염색 설정창이 매 프레임(DoWindowContents) DefDatabase 전체를 스캔·정렬해 의류 800종 목록을 새로 만들고, 추가로 List.Contains 기반 IsApparelColorable을 의류마다 호출해 O(n²)에 가까운 검사를 반복한다. 창을 여는 동안 지속적인 할당·GC 압박이 생기므로 목록과 허용 집합(HashSet)을 캐싱해야 한다. 근거: Source/UI/ApparelColorSettingsWindow.cs:59-60,83,172-179, Source/LillyClothesSettings.cs:399-404
+- [중간] ApplyTargets가 의류 800종마다 ApplySubcategory를 호출하고, 그 안에서 GetNamedSilentFail 3회를 매번 수행한다. 카테고리 Def가 없으면 의류 수만큼 Log.Error가 반복 출력될 수 있다. 조회 결과를 루프 밖으로 빼는 것만으로 해결된다. 근거: Source/LillyClothesFrameworkSettingsHost.cs:55-72
+- [중간] About.xml 메타데이터가 실제 규모와 어긋남: 이름은 "옷 652벌/모자 41개/헤어 23개", 설명은 "11종의 HairDef"이나 실제는 의류 748+하의 1, 헤드웨어 51, 헤어 39종이다. supportedVersions 1.7, Lilly.Framework·Harmony 의존성과 loadAfter는 명시돼 있어 그 부분은 양호하다. 근거: About/About.xml:3,32,55
+- [낮음] 렌더 핫패스 패치 2종의 할당·순회: PawnRenderNodeWorker_Body.CanDrawNow Postfix는 렌더 노드마다 착용 의류와 레이어를 순회하고, SortWornApparelIntoDrawOrder Postfix는 호출마다 OrderBy+ToList+SequenceEqual로 리스트를 새로 만든다. 둘 다 규모는 작지만 호출 빈도가 높아, 확장 없는 경우의 조기 종료나 정렬 필요 여부 사전 검사가 있으면 좋다. 근거: Source/Patches/PawnRenderNodeWorkerBodyPatch.cs:9-62, Source/Patches/PawnApparelTrackerDrawOrderPatch.cs:13-26
+- [낮음] 머리 장식 그래픽 Prefix가 바닐라 TryGetGraphicApparel을 재구현해 버전 변경에 취약하고, LastLayer가 커스텀 Overhead 레이어일 때만 동작하므로 레이어 순서가 바뀌면 체형 접미사 문제가 재발한다. 또 apparel.def.graphicData가 null인 경우를 방어하지 않는다. 근거: Source/Patches/ApparelGraphicRecordGetterBodyTypeSuffixPatch.cs:22-29,63-67
+- [낮음] Bulk Bill 정책 패치가 모든 모드의 BillUtility.MakeNewBill 결과를 전역으로 마킹(ConditionalWeakTable)한 뒤 AddBill에서 소비한다. 다른 작업대에 먼저 추가되거나 끝내 추가되지 않는 Bill까지 마킹 대상이라 의도치 않은 소비·잔류가 가능하고, 정책 적용 대상 판정은 그 뒤에야 이뤄진다. 근거: Source/Patches/BulkRecipeBillPolicyPatch.cs:31-65
+- [낮음] 시작할 때마다 설정 파일을 다시 쓴다: LongEvent 완료 시 apparel.Count > 0이면 무조건 WriteSettings를 호출하는데 의류가 800종이라 항상 참이다. 변경이 있을 때만 쓰도록 조건을 좁히는 편이 좋다. 근거: Source/LillyClothesMod.cs:42-51
+- [낮음] 의류 설명(description)이 추상 베이스에 한국어로 하드코딩돼 있고 DefInjected에는 label 항목만 있어, 영어 환경에서도 의류·헤드웨어 설명이 한국어로 표시된다. 근거: Defs/Apparel/Apparel_Base.xml:61,75, Languages/English/DefInjected/ThingDef/ThingDef.xml:3
+- [낮음] ClothingBase가 FullHead부터 Feet까지 전 부위 그룹을 덮어, 프리셋으로 방어 스탯이 붙으면 전신 커버리지가 되고 다른 모드 의류와의 착용 충돌 판정에도 영향을 준다. 의도된 설계로 보이나 부작용 인지 필요. 근거: Defs/Apparel/Apparel_Base.xml:72-96
+- [낮음] 저장소 위생: Source/obj 산출물 10개와 중복 Def를 담은 임시 파일(Apparel_LillyHeadwear.xml~RF37ab71cf.TMP, 확장자상 게임이 로드하지는 않음)이 커밋돼 있고, .gitignore에 obj/bin 제외가 없다. docs 미리보기 백업 폴더 등 비게임 파일이 약 16MiB 이상이라 워크숍 스테이징 제외 여부를 확인할 필요가 있다(스테이징 스크립트는 실행하지 않아 확인 못 함). 근거: .gitignore:1-4, Defs/Apparel/Lilly/Apparel_LillyHeadwear.xml~RF37ab71cf.TMP:3-5
+- [개선] 양호한 부분: 모든 XML 파싱 성공, 중복 defName 없음, texPath와 wornGraphicPath 불일치 없음, 방향별 착용 텍스처는 누락 1종 외 전부 존재. Scribe는 Settings·프리셋 전 필드가 누락 없이 저장되고, catch 5곳 모두 Log.Error로 남기며 삼키지 않는다(다만 프리셋 적용 실패 시 해당 Def가 부분 적용 상태로 남을 수 있음: Source/Generation/LillyClothesApparelSettingsApplier.cs:47-56). Keyed 번역은 영어·한국어 각 106키로 일치하나, 코드에서 쓰지 않는 키 27개가 양쪽에 남아 있어 정리 대상이다. 근거: Source/LillyClothesSettings.cs:79-141, Languages/English/Keyed/LillyClothes.xml:1
+
+심각도별 개수: 높음 2, 중간 5, 낮음 7, 개선 1 (총 15건)
+
+----- 파트 02 -----
+### LillyDress
+한줄 요약: C#/Harmony 없는 XML 전용 의류 모드(구체 ThingDef 31종+추상 3종, 레이어 3종, 카테고리 1종; defName 35개 중복 없음)이나, 방향/체형 텍스처 누락으로 일부 아이템의 아이콘·착용 그래픽이 깨질 가능성이 가장 큰 문제다.
+범위: /tmp/audit2에 depth 1 클론(전체 99MB, .git 제외 255파일). XML 13개 전수 열람, .cs/.dll 0개라 널 참조·예외 삼키기·Harmony 충돌·Scribe·Tick 코드는 해당 없음. 텍스처는 개수·용량·해상도만 집계(Textures 내 PNG 234개, 약 42.3MB). 인게임 테스트는 하지 않았으며, Graphic_Multi 폴백 시 실제 오류 로그/마젠타 표시 여부, 마스크 텍스처 누락 시 동작, 외부 모드(miho.fortifiedoutremer.git.github)의 Miho_Special 레이어 실존 여부는 확인하지 못했다.
+
+[높음] Graphic_Multi인데 방향 텍스처(_south/_north/_east)가 없는 아이템 9종: Lilly 드레스 6종(Defs/Apparel/Maid/Apparel_Maid_Dresses.xml:94-104,115-125,137-147,159-169,180-190,201-211)과 Classic/Chef/Cleaner 메이드(같은 파일:32-41,53-62,74-83)는 graphicClass가 Graphic_Multi인데 파일은 기본 PNG와 _Female_방향뿐이다. Graphic_Multi는 texPath에 방향 접미사를 붙여 찾으므로 지상 표시/UI 아이콘에서 텍스처를 못 찾아 오류 로그와 마젠타 그래픽이 나올 가능성이 높다(착용 그래픽은 _Female_방향이 있어 여성 체형에선 별도). 수정: graphicData를 Graphic_Single로 바꾸거나(바닐라 의류 방식) 방향 텍스처를 추가할 것. 참고로 Lilly_RedHeadDress2는 기본 PNG가 없지만 방향 파일이 있어 Graphic_Multi로는 문제없다(Defs/Apparel/Maid/Apparel_Maid_Headwear.xml:120-131).
+[높음] 착용 텍스처가 Female 체형 전용인 드레스 7종: 위 Lilly 드레스 6종과 Luna 드레스(Defs/Apparel/Maid/Apparel_Maid_Dresses.xml:11-20)는 wornGraphicPath 기준 _Female_south/north/east만 있고 _Male/_Thin/_Fat/_Hulk 및 접미사 없는 _south 등이 없다. 다른 체형 폰이 입으면 체형별 파일을 못 찾아 접미사 없는 방향 파일로 폴백하는데 그마저 없어 마젠타로 표시될 가능성이 높다. About.xml:20의 "얇은 체형(Thin) 기준" 설명과도 실제 파일(Female 전용)이 어긋난다. Classic/Chef/Cleaner/방독면은 5개 체형이 모두 갖춰져 있어 대조적이다.
+[중간] 미사용 텍스처가 Textures 안에 대량 잔류: Textures/Apparel/Lilly/bak/에 백업 PNG 43개 약 30MB, Def에서 참조하지 않는 Cursor 세트 8개(Textures/Apparel/Maid/Cursor/), body 참고 이미지 6개(Textures/body/), Naked_Female_north_-69117.png 1개가 있다. RimWorld는 Textures 아래 텍스처를 로딩하므로 다운로드 용량·로딩 시간·VRAM을 그대로 낭비한다. 루트의 Assets.zip(약 10.6MB)과 Assets.zip.fingerprint/.roles/.stamps도 게임 콘텐츠가 아니어서 창작마당 업로드/클론 용량만 늘린다. docs/ 등 Textures 밖으로 옮기거나 릴리스에서 제외할 것.
+[중간] 텍스처 해상도 과대 및 비표준 크기: Luna 세트 8개가 2048x2048(Textures/Apparel/Maid/Luna/ZA_Maid_L.png 등), 534x534가 52개, 512x512가 52개, 1024x1024가 16개다. 폰 스프라이트(128px급) 대비 VRAM 낭비가 크고, 534 같은 2의 거듭제곱이 아닌 크기는 밉맵 생성에 불리해 축소 시 지글거림이 생길 수 있다. 착용 텍스처는 256 이하, 아이콘은 128 이하로 다운스케일 권장.
+[중간] 문서와 실제 콘텐츠 불일치: About.xml:12,23은 "11종의 헤어스타일"을 추가한다고 하지만 HairDef가 하나도 없고 헤어 텍스처 참조도 없다. CHANGELOG.txt:23-34의 분리형 5종(헤어밴드/마스크/블라우스/스커트/앞치마)과 고글(Eyes 전용)도 현재 Defs에 없으며, 그때 만든 Lilly_Layer_Bottom/Lilly_Layer_Apron(Defs/Apparel/Apparel_Layers.xml:4-16)은 어디서도 참조되지 않는다. 제거된 콘텐츠라면 About/CHANGELOG/레이어/Cursor 텍스처를 함께 정리하고, 누락된 것이라면 Def를 복구할 것.
+[중간] useWornGraphicMask=true인데 마스크 텍스처가 전무: 머리·의류 공통 기반 모두 켜져 있으나(Defs/Apparel/Apparel_Base.xml:72,102) *_mask.png 파일이 0개다. 헤어 숨김 마스크가 의도대로 동작하지 않거나 로드 실패 로그가 남을 수 있고, 드레스(의류 기반)에까지 복사된 것은 불필요해 보인다. 마스크를 추가하거나 옵션을 끌 것(실제 동작은 인게임 미확인).
+[중간] bodyPartGroups 과잉 지정: 머리띠 기반이 FullHead/UpperHead/Eyes/Mouth/Teeth를 모두 덮어(Defs/Apparel/Apparel_Base.xml:84-90) 안경·마스크류와 충돌하고, 방독면 변형도 레이어만 EyeCover로 바꿀 뿐 이 그룹을 상속한다(Defs/Apparel/Maid/Apparel_Maid_Headwear.xml:170-176, FullHead만 남기는 안은 주석 처리됨). 의류 기반도 Hands/LeftHand/RightHand/MiddleFingers/Feet까지 포함해(Defs/Apparel/Apparel_Base.xml:114-126) 장갑·신발과의 충돌 및 방어 커버리지 과장이 생길 수 있다. 치트 스탯 의도라면 문서화하고, 아니면 실제 덮는 부위로 축소할 것.
+[낮음] tickerType=Normal(Defs/Apparel/Apparel_Base.xml:58): 모든 의류 아이템이 매 틱 대상이 된다. 일반 의류는 Never가 보통이라, 아이템이 많을수록 불필요한 틱 비용이 쌓인다. 특별한 틱 동작이 없으면 Never로 변경 권장.
+[낮음] 번역 부재: Languages 폴더가 없고 모든 label/description이 영어다(예: Defs/Apparel/Maid/Apparel_Maid_Dresses.xml:5-6). About은 한국어 설명을 제공하므로 한국어 사용자는 게임 안에서 영어 이름만 보게 된다. Languages/Korean/DefInjected 추가 권장.
+[낮음] Royal 태그와 tradeTags의 의도 확인 필요: 전 의류에 Royal/RoyalTier2~7 태그(Defs/Apparel/Apparel_Base.xml:73-79,103-109)와 BasicClothing/Clothing/Armor 거래 태그(같은 파일:53-57)가 붙어 있으나 generateCommonality/generateAllowChance는 0이다(같은 파일:6-7). 왕족 요구 사항이나 거래 풀에 의도치 않게 섞일 수 있으니 의도한 것인지 확인 권장.
+[낮음] 세부 일관성: Gm 세트만 recipeMaker/displayPriority가 없어(Defs/Apparel/Maid/Gm/Apparel_LillyMaidGm.xml:4,23) 제작 목록 정렬이 다른 세트(205~212, Luna만 20)와 어긋나고, Gm 머리띠만 uiIconScale이 빠져 아이콘 크기가 다를 수 있다. 방독면·Miho 변형은 부모(Luna 머리띠)의 레시피·재료를 상속해 그대로 제작 가능한데 의도인지 확인 권장(Defs/Apparel/Maid/Apparel_Maid_Headwear.xml:158-190).
+[개선] 텍스처 참조 검증 스크립트/CI 도입: defName 중복, texPath/wornGraphicPath의 방향·체형 파일 존재, 미사용 텍스처를 자동 검사하면 위 높음/중간 항목의 재발을 막을 수 있다. 현재는 MayRequire(DLC·Miho) 표기는 올바르게 돼 있어 그 부분은 유지할 것(Defs/Apparel/Apparel_Base.xml:37,43).
+[개선] 이름 표기 정리: 모드 이름은 "Lilly Clothes"(About/About.xml:3), packageId는 Lilly.Dress(About/About.xml:5), 저장소는 LillyDress로, 별도 Lilly-Clothes 모드와 혼동되기 쉽다(CHANGELOG.txt:9-11의 분리 이력 참조). 표시 이름에 구분자를 넣는 것을 검토하되 packageId/defName 변경은 기존 세이브를 깨므로 피할 것.
+[개선] 치트 스탯의 선택지 제공: MoveSpeed +100, 절연 100, 내구 10000 등(Defs/Apparel/Apparel_Base.xml:20-40)은 About에 명시된 의도라 결함은 아니나, 밸런스형 변형 Def나 패치를 별도로 제공하면 사용자 선택 폭이 넓어진다.
+[개선] 저장소 위생: .gitignore와 LICENSE가 없고 Assets.zip.* 메타 파일이 커밋돼 있다. 백업/원본 이미지는 Textures 밖 별도 폴더나 릴리스 제외 목록으로 관리하고, LoadFolders.xml/About.xml:8-10이 1.7만 지원하는 점이 의도인지(구버전 사용자 배제) README에 명시하면 좋다.
+
+심각도별 개수: 높음 2, 중간 5, 낮음 4, 개선 4
+
+----- 파트 03 -----
+### pawn-editor-forked
+한줄 요약: RimWorld 1.7용 대형 폰 편집기(코드 175개 파일·35,792줄, Def XML 4개, 텍스처 PNG 12개·48KB+About Preview 529KB)로 캐싱·예외 경계가 전반적으로 잘 갖춰졌으나, 색상 슬라이더의 매 프레임 텍스처 누수와 정착지명 ".." 시 재귀 삭제 경로, 임시 Harmony 패치 해제 누락이 핵심 위험이다. 인게임 테스트는 하지 않았고 정적 분석만 수행했다(blob 필터 얕은 클론, DLL 디컴파일·소스-DLL 일치 여부는 확인 불가).
+
+[높음] 색상 선택기 그라디언트 슬라이더가 그릴 때마다 새 Texture2D를 만들고 버린다 — DrawGradient가 rect 크기 텍스처를 생성해 픽셀 단위 SetPixel+Apply 후 Destroy 없이 GUI.DrawTexture만 한다. Dialog_ColorPicker는 슬라이더 3개를 매 DoWindowContents마다 그리므로, IMGUI 이벤트(레이아웃/리페인트 등)마다 텍스처가 누적돼 GPU/메모리 누수와 프레임 저하가 생긴다. 256x1 캐시 텍스처 재사용 또는 Destroy 필요. 근거: Source/PawnEditorForked/Utils/RimUI/UIComponents.cs:198-212,245; Source/PawnEditorForked/Dialogs/Dialog_ColorPicker.cs:234-247
+[높음] 정착지/세력명이 ".."이면 식민지 저장 폴더가 상위 폴더로 해석돼 재귀 삭제될 수 있다 — Sanitize는 파일명 금지 문자만 제거하고 점만으로 이뤄진 세그먼트("..")를 막지 않는다. BuildColonyFolderType가 이를 Path.Combine 세그먼트로 쓰고, 덮어쓰기 저장은 그 폴더를 dir.Delete(true)로 지운다. 정착지명이 ".."면 Colony 폴더 전체, 세력명까지 ".."면 그 위 폴더까지 삭제 대상이 된다. 게임 내 이름 변경 UI가 ".."를 허용하는지는 인게임 확인 불가이나, 방어적으로 점 세그먼트·경로 이탈 검사가 필요하다. 근거: Source/PawnEditorForked/SaveLoad/ColonySaveUtility.cs:195-203,222-228,289-295
+[중간] 임시 저장/로드 Harmony 패치 중 PostLoadIniter 패치만 해제되지 않아 세션 내내 누적된다 — ApplyPatches는 7곳을 패치하는데 UnApplyPatches에는 PostLoadIniter.RegisterForPostLoadInit 해제가 없다. 저장/로드를 반복할 때마다 postfix가 중복 등록되고, Notify_DeepSaved가 currentlyWorking 가드 덕에 기능 오류는 없으나 패치 체인이 무한히 길어진다. 근거: Source/PawnEditorForked/SaveLoad/SaveLoadUtility.cs:608-641; Source/PawnEditorForked/SaveLoad/SaveLoadPatches.cs:17-21
+[중간] ApplyPatches/prepare가 중간에 던지면 전역 패치와 currentlyWorking이 남는다 — SaveItem은 prepare·ApplyPatches를 try 밖에 두고, LoadItemFromPath는 ApplyPatches 성공 후에만 patchesApplied=true로 표시한다. 패치 적용 도중 예외가 나면 이미 적용된 전역 Scribe/Pawn.ExposeData 패치가 해제되지 않은 채 남을 수 있다. 근거: Source/PawnEditorForked/SaveLoad/SaveLoadUtility.cs:181-190,293-312,389-409
+[중간] 모드 호환 활성화가 실패해도 Active=true로 표시되고 성공으로 보고된다 — Diagnostics.Run이 예외를 삼킨 뒤에도 무조건 Active 필드를 true로 세우고 activated 목록에 넣는다. 반쯤 초기화된 호환 코드가 이후 경로에서 널 참조를 일으키거나, 로그 보고가 실제와 달라진다. 근거: Source/PawnEditorForked/Bootstrap/ModCompatibilityService.cs:41-65; Source/PawnEditorForked/Utils/Diagnostics.cs:39-50
+[중간] 이름 없는 동물/메크에서 Pawn.Name 널 참조 가능성이 있다 — 다른 곳은 pawn.Name?.ToStringShort ?? LabelShort로 방어하는데, 동물/메크 표와 ListingMenu 헤더는 Name.ToStringFull/ToStringShort를 직접 호출하고 첫 글자 ToCharArray()[0]까지 인덱싱한다. 이름이 null이거나 빈 폰이 목록에 오면 매 프레임 예외가 반복될 수 있다(실제 null 여부는 인게임 확인 불가). 근거: Source/PawnEditorForked/Tabs/PlayerFaction/TabWorker_AnimalMech.cs:79-81,144-146; Source/PawnEditorForked/Dialogs/ListingMenus/ListingMenu.cs:161; 방어 예: Source/PawnEditorForked/Dialogs/ListingMenus/ListingMenu_Pawns.cs:14
+[중간] 파일 선택창이 열릴 때마다 모든 초상 PNG를 새 Texture2D로 읽고 해제하지 않는다 — ReloadFiles가 파일마다 ExtendedSaveFileInfo.LoadAllData로 텍스처를 만들고, 닫기/재로드 시 Destroy가 없다. 청사진이 많을수록 열 때마다 IO+텍스처 누수가 누적된다. 근거: Source/PawnEditorForked/Dialogs/Dialog_PawnEditorFiles.cs:112-151
+[중간] 청사진 덮어쓰기 시 새 저장 성공 전에 옛 파일을 먼저 지운다 — RetargetToPawnName이 대상 경로를 정하면서 클릭한 옛 파일과 PNG를 삭제한 뒤에야 SaveBlueprint가 실행된다. 저장이 실패하면 옛 청사진만 사라진다. 임시 파일에 먼저 쓰고 성공 후 교체하는 방식이 안전하다. 근거: Source/PawnEditorForked/SaveLoad/BlueprintLoadUtility.cs:104-118,141-156
+[낮음] 트랜스파일러 3곳의 패턴 탐색 실패 가드가 불완전하다 — FixFactionWeirdness는 FindIndex 결과 -2 보정 후 음수 인덱스 삽입 가능, AddDevButton은 FindLastIndex(-1)이 가드보다 먼저 던질 수 있고, UseCompatibilitySeedInCompatibilityWith는 교체 명령에 원본 labels/exception blocks를 복사하지 않는다. 바닐라 IL이 바뀌면 패치 적용 자체가 깨질 수 있다. 근거: Source/PawnEditorForked/SaveLoad/SaveLoadPatches.cs:23-44,135-146; Source/PawnEditorForked/PawnEditorMod.cs:160-175
+[낮음] 모든 창의 WindowOnGUI에 postfix가 걸려 매 GUI 이벤트마다 타입/네임스페이스 검사를 한다 — PawnEditor 창이 아니어도 GetType·Namespace.StartsWith 검사가 돌고, IMinWindowSize 창은 리플렉션 GetValue까지 매번 수행한다. 타입별 판정 캐싱으로 줄일 수 있다. 근거: Source/PawnEditorForked/Bootstrap/PawnEditorHarmony.cs:46-48; Source/PawnEditorForked/Bootstrap/Patch_ResizableWindows.cs:61-80
+[낮음] 빈 catch가 43건(전체 catch 274건 중) 있어 실패 원인 추적이 어렵다 — 대부분 그래픽 갱신·알림 같은 비치명 경로라 기능 위험은 낮지만, 저장/로드 경로의 빈 catch는 부분 실패를 숨긴다. 최소 DevMode 로그나 Diagnostics 경유 권장. 근거: Source/PawnEditorForked/UI/PawnEditorUI_SaveLoad.cs:31-37,99-122; Source/PawnEditorForked/SaveLoad/SaveLoadUtility.cs:370-408,479-481
+[낮음] 한국어 번역이 22/529키뿐이라 대부분 영어로 폴백되고, 하드코딩 영어 메시지도 남아 있다 — 영어 키 자체는 코드의 PawnEditor.* 리터럴 키가 모두 존재함을 확인했으나, 한국어 사용자에게는 UI 대부분이 영어다. 근거: Languages/Korean/Keyed/UI.xml(19키), Settings.xml(2키); Languages/English/Keyed/UI.xml, Settings.xml(합계 529키); 하드코딩 예: Source/PawnEditorForked/Dialogs/ListingMenus/ListingMenu.cs:232, Source/PawnEditorForked/Dialogs/Dialog_ColorPicker.cs:151-156
+[낮음] About에 원본 모드와의 incompatibleWith가 없고 loadAfter에 Odyssey가 없다 — 설명문은 원본/타 포크 동시 실행 금지를 경고하지만 메타데이터로 강제하지 않으며, Odyssey 고유 무기 처리 코드가 있는데도 loadAfter 목록은 Anomaly에서 끝난다(DLC 로드 순서상 실제 피해는 작을 수 있음). 근거: About/About.xml:16-31(의존성·loadAfter), 설명문 동시 실행 금지 문구; Source/PawnEditorForked/Utils/UniqueWeaponUtility.cs:13
+[낮음] Source/PawnEditor.dll(817KB)이 1.7/Assemblies/PawnEditor.dll(877KB)과 해시가 다른 채 저장소에 남아 있다 — 어느 쪽이 최신 소스와 일치하는지 정적으로 확인 불가하며, 혼동·용량 낭비 소지가 있다. 근거: Source/PawnEditor.dll; 1.7/Assemblies/PawnEditor.dll; .gitignore(obj만 제외)
+[개선] Scribe/설정 정리 — GameComponent_ColonyOrigins 사전은 죽은 폰 항목을 지우지 않아 세이브에 누적되고, HAR 설정값은 HAR 활성 시에만 저장돼 비활성 기간에 값이 초기화될 수 있다. 근거: Source/PawnEditorForked/Utils/GameComponent_ColonyOrigins.cs:16-38; Source/PawnEditorForked/PawnEditorSettings.cs:77-80
+[개선] 매 프레임 소소한 할당 — 건강 탭 DoCapacities가 그릴 때마다 DefDatabase LINQ+orderby를 수행하고, 파일창은 DoWindowContents마다 files.ToList() 스냅샷을 만든다. 캐싱/인덱스 순회로 줄일 수 있다. 근거: Source/PawnEditorForked/Tabs/TabWorker_Health.cs:196-214; Source/PawnEditorForked/Dialogs/Dialog_PawnEditorFiles.cs:46
+[개선] 공유 청사진 XML 파싱에 DTD 금지 설정을 명시하고, 패치 적용/해제 대칭성을 정적 테스트로 고정하면 위 중간 항목 재발을 막을 수 있다. 근거: Source/PawnEditorForked/SaveLoad/PawnBlueprintSaveLoad.cs:144-145,238; Source/PawnEditorForked/SaveLoad/SaveLoadUtility.cs:608-641
+
+특이사항 없음 확인: Def/About/번역 XML 9개 모두 well-formed, 활성 defName 18개 중복 없음, Tabs.xml workerClass 13개 전부 코드에 존재, 자체 텍스처 경로(UI/Buttons/*, ModIcon) 전부 존재, 설정 ExposeData 필드 누락 없음, Tick/Update 오버라이드 없음(편집기 UI 중심), Harmony 코어 패치는 7개+설정 연동 최대 3개로 과도하지 않음, PointsSystem·초상 캐시 등 캐싱·프로파일러가 이미 갖춰져 있음. 확인 불가: 인게임 동작, 바닐라/타 모드와의 실제 패치 충돌, DLL-소스 일치, 이름 없는 폰·".." 정착지명의 실제 도달 가능성.
+심각도 개수: 높음 2, 중간 6, 낮음 6, 개선 3
+
+----- 파트 04 -----
+### colony-manager-redux
+한줄 요약: 비테스트 C# 225파일 약 60,536줄(테스트 261파일 별도), XML 70개, 텍스처 76개·약 1.03MiB(About/Preview.png 938,290B 포함, Common/Textures 388K) 규모의 큰 모드로, 전반적으로 방어적 코딩·캐싱·예외 로깅이 잘 갖춰져 있고 치명/높음 심각도 문제는 발견되지 않았다.
+
+범위/방법: /tmp/audit4/colony-manager-redux 에 git clone --depth 1 --filter=blob:limit=500k 로 얕게 클론(704파일 체크아웃, 약 13M) 후 코드/Defs/About 위주 전수 grep + 맥락 확인. 텍스처는 개수·용량·texPath 존재만 확인. 인게임 테스트 안 함. 빌드/실행 안 함(외부 rimworld-utils 및 게임 어셈블리 필요로 확인 불가). 바닐라/타 모드 번역 키 존재 여부와 Harmony 패치 대상 시그니처의 실제 게임 버전 일치는 인게임/게임 파일 없이 확인 불가.
+
+발견 (심각도순):
+- [낮음][성능] WorkGiver 판정마다 전체 폰 스캔: HasJobOnThing이 평가 시 AnyOtherManagerRunning을 호출하고, 이는 map.mapPawns.AllPawnsSpawned 전체를 Any로 훑는다. AI 매니저 Tick에서도 250틱마다 같은 검사를 람다로 수행. 대형 식민지에서 스테이션×폰 평가가 겹치면 반복 탐색 비용이 누적될 수 있다. 틱 단위 캐시(맵별 마지막 검사 틱+결과) 권장. 근거: Source/ColonyManagerRedux/WorkGivers/WorkGiver_Manager.cs:21-30,120-129; Source/ColonyManagerRedux/Things/Building_AIManager.cs:188-196.
+- [낮음][성능/할당] MapComponentTick이 매 틱 JobsOfType<ManagerJob>()(=Jobs.OfType<T>()) 이터레이터를 새로 만들고 전 작업 IntTick, 전 탭 Tick, 전 컴프 CompTick을 try/catch로 순회한다. 작업 Tick 기본 구현은 비어 있고 히스토리 컴프는 업데이트 틱 게이트가 있어 실제 비용은 작지만, 맵 수×틱만큼의 작은 할당이 상시 발생한다. JobList 직접 순회 또는 타입별 캐시 목록 권장. 근거: Source/ColonyManagerRedux/Core/Manager.cs:320-384; Source/ColonyManagerRedux/Core/JobTracker.cs:261; Source/ColonyManagerRedux/ManagerJobs/ManagerJob.cs:1285-1297; Source/ColonyManagerRedux/Comps/CompManagerJobHistory.cs:44-50.
+- [낮음][Harmony] 트랜스파일러 3곳이 바닐라/타 모드 IL 패턴에 의존한다(PawnColumnWorker.DoHeader, GravshipUtility.PreLaunchConfirmation, NiceBillTab TabBillsDrawer). 핵심 2곳은 TranspilerUtility.PatchOrOriginal 폴백+LogError, NiceBillTab은 대상 미발견 시 ReportMissingTarget으로 완화돼 있어 실패 시 원본 유지/보고가 되는 구조다. 게임 업데이트 시 우선 점검 지점. 근거: Source/ColonyManagerRedux/Patches/RimWorld_PawnColumnWorker_DoHeader.cs:68-75,142-149; Source/ColonyManagerRedux/Patches/RimWorld_GravshipUtility_PreLaunchConfirmation.cs:55-59; Source/ColonyManagerRedux.NiceBillTab/Patches/NiceBillTab_Patches.cs:127-160,200,248.
+- [낮음][예외 삼키기] catch 77곳(비테스트) 대부분 LogException/LogError 후 작업 중단(suspend) 또는 폴백으로 처리해 양호하나, Alerts.JobLabel은 예외를 로그 없이 삼키고 job.Label로 폴백한다. 표시 전용이라 영향은 작지만 원인 추적이 불가능하다. 근거: Source/ColonyManagerRedux/Core/Alerts.cs:280-289. 그 외 빈 catch는 MainTabWindow_Manager.cs:121-124(로깅 실패 무시, 주석 명시)뿐.
+- [낮음][널 참조] null-forgiving(!) 사용이 다수이나 대부분 가드 뒤 사용으로 확인됨(예: Settings.cs:800,825는 Where(managerSettingsClass != null) 뒤, History.cs:785 First()는 Count>0 가드 뒤, StockpileGUI.cs:276 Cells.First()는 AllSlotCellsList Count>0 확인 뒤). 다만 ManagerTab.SelectedJob! 계열은 선택 상태 불변식에 의존하므로 탭 전환/작업 삭제 직후 경로에서 재확인 권장. 근거: Source/ColonyManagerRedux/ManagerTabs/ManagerTab.cs:69,252,262,268; Source/ColonyManagerRedux.Managers/ManagerTabs/ManagerTab_Production.cs:23,449,476.
+- [정보][About/의존성] About.xml은 packageId Lilly.ColonyManagerRedux, supportedVersions 1.7, modVersion 0.29.1428, 의존성 Harmony(brrainz.harmony)·ilyvion.Laboratory·Lilly.Framework와 loadAfter가 명시돼 양호. 단 Directory.Build.props의 VersionPrefix 0.29.0과 modVersion 표기가 달라 릴리스 시 동기화 확인 필요. incompatibleWith는 없음(원본 Colony Manager와의 동시 사용 차단은 확인 불가). 근거: About/About.xml:3-38; Directory.Build.props:7.
+- [정보][빌드 재현성] Directory.Build.props가 저장소 밖 ..\rimworld-utils\Common.props를 Import하고, csproj가 Steam Workshop 경로의 HarmonyMod.dll을 참조해 단독 클론만으로는 빌드 불가. .deps/refs 아래 타 모드 참조 DLL 6개가 커밋돼 있어 재배포 라이선스 확인 권장. 근거: Directory.Build.props:5; Source/ColonyManagerRedux/ColonyManagerRedux.csproj:17-21.
+- [정보][배포물] LoadFolders.xml은 Common+1.7+조건부 Odyssey/Integrations만 로드해 Source/.deps는 게임에 로드되지 않으나, Common/Textures 안에 .svg 6개와 .xcf 1개 원본 파일이 함께 배포된다(용량 영향 미미). 근거: LoadFolders.xml:2-16; Common/Textures/Buildings/CMR_ManagingSpot.xcf, Common/Textures/UI/Icons/CMR_Trading.svg 등.
+- [정보][하드코딩] UI 하드코딩 문자열은 사실상 없음(번역 키 1,028개, LanguageData 소스 생성 방식). 예외는 DevMode 전용 "DEV: Debug Options" 버튼과 "- ! -"/"---" 표시뿐. 리터럴 Translate 키 42종 중 35종은 자체 Keyed에 없으나 Cancel/Confirm/PeriodDays 등 바닐라 키로 보이며, 바닐라 키 존재는 확인 불가. 근거: Source/ColonyManagerRedux.Managers/ManagerTabs/ManagerTab_Mining.cs:859; Source/ColonyManagerRedux/Helpers/UpdateInterval.cs:140,182; Common/Languages/English/Keyed/*.xml.
+- [정보][최적화/개선] 이미 적용된 좋은 패턴: CachedValue 기반 알림 캐시(Alerts.cs:18,78,230,304,446), 가축 캐시 5,000틱 주기 죽은 폰 프루닝(ManagerJob_Livestock.LivestockCachesComp.cs:13-65), 히스토리 업데이트 코루틴 직렬화+스킵 보고(CompManagerJobHistory.cs:44-98), 작업 오류 시 suspend+예외 보관(Manager.cs:339-348). 개선 여지는 위 틱 할당/폰 스캔 캐시 정도.
+
+특이사항 없음으로 확인된 항목:
+- Def XML: 전체 XML 70개 파싱 오류 없음. Def 80종 defName 중복 없음. XML이 참조하는 ColonyManagerRedux.* 클래스(thingClass/Class 등) 누락 없음.
+- 텍스처: texPath/iconPath 16종 전부 존재. Buildings/BasicManagerStation·ManagerStation·AI_ManagerStation은 Graphic_Multi 방향 텍스처(_north/_south/_east 등)로 존재해 누락 아님. 근거: Common/Defs/ThingDefs/Buildings_ManagerStation.xml:66-68,129-131,207-209.
+- Scribe: ExposeData 123곳, Scribe_ 사용 58파일. 필드 대조에서 미저장 필드는 캐시/임시/UI 상태(_tmp*, _cached*, 스크롤 상태 등)로 확인돼 의도적 비저장으로 판단. IExposable인데 ExposeData 없는 클래스 없음.
+- 번역 키: Keyed 키 1,028개 중복 없음. 영어만 존재(타 언어 폴더 없음)하므로 비영어 환경에서는 영어로 표시됨.
+- Harmony: 패치 파일 19개, PatchAll은 모드별 Harmony ID 분리, 통합 모드는 ModIntegrations.PatchAll에서 예외 시 ReportProblem으로 격리. 근거: Source/ColonyManagerRedux/Core/ModIntegrations.cs:96-106.
+- 정적 상태: SelectionDrawer 오버레이 액션 목록은 1회 등록 플래그로 중복 등록 방지, mouseOverZone은 그리기 전 null 초기화됨. 근거: Source/ColonyManagerRedux/Helpers/UI/StockpileGUI.cs:71,197,247-252.
+
+심각도 개수: 치명 0, 높음 0, 중간 0, 낮음 5, 정보 5.
+
+----- 파트 05 -----
+### SaveMaps
+한줄 요약: 청사진 저장/복원 자체는 방어 코드가 많이 붙었으나, 전역 로그 억제·Harmony 상태 플래그 누수·Rand 상태 미복원·지원 버전 표기 불일치가 핵심 위험이다.
+
+감사 범위: HEAD 9363785(2026-12-31) 얕은 클론, 전체 15MB(작업 트리 7.4MB, 파일 93개). C# 28파일 약 2,900줄 전수 grep+맥락 확인, XML 9개 파싱 검증. Defs/Textures 폴더 없음(LocationDef·GenStep·SitePartWorker·QuestNode는 타 모드용 라이브러리 API로만 존재, 자체 Def·텍스처 없음). 바이너리는 개수·용량만 확인: DLL 2개(68K+8K), PNG 5개, original_mod.zip 4.2MB. 인게임 테스트 안 함 — Harmony 시그니처 적합성, Scribe 실제 동작, DLL이 소스와 일치하는지는 확인 불가.
+
+[높음] 전역 로그 억제 패치: Log.Notify_MessageReceivedThreadedInternal Prefix가 무조건 false를 반환해 스레드 경유 로그를 전부 삼킨다. 타 모드 오류까지 숨겨 디버깅·호환성 진단을 막는 전역 부작용. 근거: Source/LocationGeneration/HarmonyPatches/Log_Notify_MessageReceivedThreadedInternal.cs:9-12
+
+[높음] Harmony 전역 상태 플래그 누수: CaravanArrival은 VisitSite Prefix에서 설정만 하고 HasMap이면 Postfix가 그대로 반환하며, MapGenerator Postfix도 true면 리셋 없이 반환한다. 한 번 켜지면 이후 모든 맵 생성에서 프리셋 생성이 영구히 건너뛰어질 수 있다(TryDoSettlementGeneration 진입 시에만 리셋). CustomSettlementGeneration도 캐러밴 방문 경로에서는 해제 지점이 없어, 다음 SymbolResolver_Settlement.Resolve에서 locationData가 이미 null로 비워진 상태(TryDoSettlementGeneration:148)로 .file을 참조해 NRE 가능. 근거: HarmonyPatches/CaravanArrivalAction_VisitSite_Arrived.cs:10-21, HarmonyPatches/MapGenerator_GenerateMap.cs:23-29, HarmonyPatches/CaravanArrivalAction_VisitSettlement_Arrived.cs:35-45, HarmonyPatches/SymbolResolver_Settlement_Resolve.cs:17-21, SettlementGeneration.cs:148-149
+
+[높음] Rand 상태 미복원: 광석 재생성 전 Rand.PushState()만 있고 PopState가 코드 전체에 없다. 청사진을 불러올 때마다 전역 RNG 상태 스택이 쌓이고 시드가 mapSeed로 바뀐 채 남는다. 근거: SettlementGeneration.cs:707-746 (PushState 709행, PopState 없음)
+
+[높음] FogGrid 타입 캐스트 오류: fogGrid 필드가 null이면 NativeArray<bool>[] 배열을 넣은 뒤 곧바로 NativeArray<bool>로 캐스트해 InvalidCastException이 확정적이다. 맵 크기 변경 경로에서만 실행되는 잠복 버그. 근거: SettlementGeneration.cs:330-342
+
+[높음] 청사진 저장 시 Scribe 예외 복구 없음: BlueprintUtility.SaveBlueprint는 InitSaving~FinalizeSaving을 try/finally 없이 실행한다. 직렬화 중 예외가 나면 Scribe가 Saving 모드에 남아 이후 게임 저장까지 오염될 수 있고(불러오기 쪽은 ForceStop 복구가 있음), 기존 청사진 파일을 직접 덮어쓰므로 실패 시 이전 청사진도 파괴된다(임시 파일+원자적 교체 없음). 근거: BlueprintUtility.cs:277-294, Dialog_SaveMaps.cs:321-325(잡아서 메시지만 표시), 대비 SettlementGeneration.cs:864-871
+
+[높음] 지원 버전 표기와 실제 어셈블리 불일치: About은 1.2~1.7 지원을 선언하지만 어셈블리는 1.7/Assemblies에만 있고 LoadFolders.xml도 없다. 1.6 이하에서는 DLL 없이 로드돼 기능이 없고, 1.7 세이브를 구버전에서 열면 MapComponent 등 타입 누락으로 세이브가 깨질 수 있다. 근거: About/About.xml:7-14, 저장소 구조(1.7/Assemblies만 존재)
+
+[높음] 전역 폰 스폰 셀 강제 교체: SymbolResolver_SinglePawn.TryFindSpawnCell Postfix가 커스텀 생성 여부와 무관하게 항상 셀을 다시 뽑아 덮어쓰고 원본 성공 여부(__result)를 무시한다. 모든 정착지 폰 스폰에 영향을 주는 광범위 패치. 근거: HarmonyPatches/SymbolResolver_SinglePawn_TryFindSpawnCell.cs:10-16
+
+[중간] 청사진 입력 검증 부족: riverOffsetSize는 범위 검증하지만 mapSize는 검증 없이 map.info.Size에 대입한다. 손상·악의적 청사진의 비정상 크기가 ConstructComponents에서 OOM/크래시를 유발할 수 있다. 또 tilesToSpawnPawnsOnThem 노드가 없으면 null이 되어 428행 List 생성에서 예외(외부 catch로 로드 전체 실패). 근거: SettlementGeneration.cs:243-256, 309-328, 428
+
+[중간] 부분 실패를 성공으로 보고: 개체별 스폰 실패는 Log.Error만 남기고 계속 진행한 뒤 true를 반환하므로, 절반만 복원돼도 UI는 "불러왔습니다"를 표시한다. 실패 개수 집계·사용자 통지가 없다. 근거: SettlementGeneration.cs:452-705의 개체별 catch, 857-862, Dialog_SaveMaps.cs:360-370
+
+[중간] MapComponent 직렬화 누락: ExposeData가 doGeneration·path만 저장하고 locationDef(Def 참조)·reFog·pendingMapMeshRegeneration은 저장하지 않는다. 생성 대기 중 저장/불러오면 locationDef 없이 다른 동작으로 생성되고, path는 절대 경로라 다른 PC·폴더 이동 시 무효가 된다. 근거: MapComponentGeneration.cs:11-17, 214-219
+
+[중간] 청사진 포맷 비대칭·버전 없음: 불러오기는 riverOffsetSize/riverOffsetMap을 읽지만 저장 쪽 어디에서도 쓰지 않아 죽은 필드이고, 포맷 버전·사용 모드 목록이 없어 구버전/타 모드 청사진 호환 판정이 불가능하다. 구 Dialog_NameBlueprint 저장 경로는 SavedContents·mapSize조차 없어 신형 로더에서 기본값(All)으로 해석된다. 근거: SettlementGeneration.cs:245-256, BlueprintUtility.cs:277-294, Dialog_NameBlueprint.cs:258-276
+
+[중간] 프리셋 파일 선택 취약: folderWithPresets에서 GetFiles() 전체(썸네일 PNG 등 비XML 포함) 중 무작위 선택하고, 빈 폴더면 RandomElement가 예외를 던진다. filePreset 경로도 모드 폴더 밖(../)을 막지 않는다. 근거: SettlementGeneration.cs:61-86
+
+[중간] tryDistributeTo 위치 desync·비효율: thing.Position을 직접 대입해 thingGrid 등 그리드 등록을 갱신하지 않고, 컨테이너 자리 목록을 아이템마다 처음부터 재구축하면서 로컬 복사본만 지워 같은 자리에 여러 아이템이 겹칠 수 있다. 근거: SettlementGeneration.cs:939-999(특히 941, 987-989)
+
+[중간] 렌더러 복구 무한 재시도·레이어 영구 제거: 메시 재생성 실패 시 횟수 상한 없이 최대 600틱 간격으로 영원히 재시도하며 매번 Log.Error를 남기고, 실패한 타 모드 전역 드로 레이어를 해당 맵에서 영구 제거한다(복원 없음). ForceRegenerateMap은 MapDrawerField null 검사를 구 드로어 Dispose 뒤에 해, 필드가 없으면 맵이 폐기된 드로어 상태로 남는다. 근거: MapComponentGeneration.cs:33-52, 166-211
+
+[중간] NPC 정착지 생성에서도 플레이어 세력 강제: 불러온 폰·건물을 무조건 Faction.OfPlayer로 지정한다. 사용자 청사진 불러오기에는 맞지만 LocationDef 기반 NPC 정착지 생성에서는 적대 세력 기지가 플레이어 소유가 된다. 근거: SettlementGeneration.cs:472, 570-573
+
+[중간] 광석 재생성의 낡은 노이즈 그리드 의존: MapGenerator.Elevation/Caves를 맵 생성 맥락 밖에서 그대로 사용해, 이전 생성의 그리드(크기 불일치 포함)를 읽을 수 있다. GenStep_RocksFromGridCustom은 regionAndRoomUpdater를 끈 뒤 예외 시 다시 켜지 않는다(호출자 finally가 겨우 복구). 근거: GenStep_RocksFromGridCustom.cs:47-68, 145-146, SettlementGeneration.cs:707-730
+
+[중간] 널 참조 군집: faction이 null이면 795행 faction.def에서 NRE, InitialiseLocationGeneration은 comp·comp.path null 미검사, QuestNode_SetMapSize·MapGenerator Prefix는 worldComp/parent null 미검사, MapComponentGeneration 854·857행은 mapComp를 ?. 없이 역참조(150행은 ?. 사용과 불일치). 근거: SettlementGeneration.cs:795, 921-937, 854-861, QuestNode_SetMapSize.cs:17-20, HarmonyPatches/MapGenerator_GenerateMap.cs:10-13
+
+[중간] 버전 메타데이터 불일치: About modVersion 1.7.43, Manifest 1.7.6, ModSync 1.7.0으로 제각각이고 Manifest/ModSync의 업데이트 URI가 구 저장소(emipa606)를 가리켜 잘못된 업데이트 안내·다운로드로 이어질 수 있다. 근거: About/About.xml(modVersion), About/Manifest.xml:4,9-10, About/ModSync.xml:5,8-9
+
+[낮음] 번역 미완성: 영어·한국어는 사용 키 35개 전부 있으나 중국어 간체·프랑스어·독일어는 3개만 있어 신규 UI 32개 키가 영어로 폴백된다. 중복 키는 없음. 근거: Languages/*/Keyed/Text.xml (en/ko 35개, zh/fr/de 3개)
+
+[낮음] 하드코딩 UI 문자열: "SaveMaps" 제목·메뉴 라벨, 구 다이얼로그 "OK", 설정 카테고리 "Save Maps"가 번역 키를 거치지 않는다. 근거: Dialog_SaveMaps.cs:49, HarmonyPatches/MainMenuSaveMapsOptionPatch.cs:18,29, LocationGenerationMod.cs:21
+
+[낮음] 성능·캐싱: MapComponentUpdate는 매 프레임 호출되나 검사는 가볍다. 다만 메뉴 패치가 GUI 프레임마다 LINQ Any/FindIndex+Translate를 반복하고, 청사진 목록은 파일 수만큼 매 프레임 버튼을 그린다(가상화 없음). getCellCenterFor는 OrderBy를 Count/ElementAt로 반복 열거해 정렬을 여러 번 수행하고, 벽/가구 선별의 Contains 중첩은 O(n²)이다. 썸네일·파일 목록·리플렉션 필드는 캐싱돼 있으나 외부 파일 변경은 탭 전환 전까지 반영되지 않는다. 근거: HarmonyPatches/MainMenuSaveMapsOptionPatch.cs:12-29, Dialog_SaveMaps.cs:116-135, SettlementGeneration.cs:106-119, 752-785
+
+[낮음] 죽은 레거시 다이얼로그: Dialog_NameBlueprint·Dialog_SaveEverything은 어디서도 인스턴스화되지 않으며, curName이 생성자에서 초기화되지 않고 nameIsValid가 null을 역참조하고, corpse.InnerPawn null 검사도 없다. 유지보수 혼선과 향후 재사용 시 버그 재유입 위험. 근거: Dialog_NameBlueprint.cs:17-32, 45-48, 157-160, Dialog_SaveEverything.cs:10-26, 97-100
+
+[낮음] 저장소 비대·잔재: Source에 original_mod.zip 4.2MB와 원본 PNG 2.3MB, 구 About.xml(packageId Jacob.SaveMaps)·구 PublishedFileId(2543713263, 현 About는 3851598993)가 남아 있다. original_preview.png는 확장자와 달리 JPEG다. 근거: Source/ 디렉터리 목록, Source/About.xml, Source/PublishedFileId.txt
+
+[낮음] 빌드 설정: Krafs.Rimworld.Ref 1.7.5005-unstable·Lib.Harmony 3.0.0-rc.5 등 프리릴리스 의존성, VersionFromManifest 버전 "*" 부동 지정, 빌드마다 RimWorld.exe를 강제 종료하는 taskkill 타깃. 근거: Source/LocationGeneration/LocationGeneration.csproj
+
+[낮음] 디버그 로그 잔재: 캐러밴 도착·맵 생성·폰/식물 추가마다 Log.Message를 남기고 개체별 실패는 ErrorOnce가 아닌 Log.Error라 대량 실패 시 로그가 폭주한다. 근거: HarmonyPatches/CaravanArrivalAction_VisitSettlement_Arrived.cs:18, HarmonyPatches/MapGenerator_GenerateMap.cs:20,25, Dialog_NameBlueprint.cs:169,180, SettlementGeneration.cs:454-822
+
+[낮음] 기타 정확성: getSeedPart는 정렬된 목록의 인덱스를 정렬 안 된 목록에 적용하고, 벽/가구 HitPoints에 피해량이 아닌 잔여 비율을 대입하는 것으로 보이며(의도 확인 불가), WorldComponent tileSizes 항목은 맵이 생성되지 않으면 세이브에 무기한 남는다. 근거: SettlementGeneration.cs:904-919, 773-790, WorldComponentGeneration.cs:7-17
+
+특이사항(양호): 불러오기 Scribe 세션은 모드 검증·ForceStop 복구가 있고, 개체별 스폰 격리·부분 스폰 폰 정리, 썸네일 텍스처 Dispose, XML 9개 전부 파싱 정상, 영어/한국어 번역 키 누락·중복 없음.
+
+심각도 개수: 치명 0, 높음 7, 중간 11, 낮음 8 (총 26건)
+
+----- 파트 06 -----
+인게임 테스트는 하지 않았고, 얕은 클론본의 정적 분석(grep 전수 검사+맥락 확인)만 수행했다. 텍스처는 개수·용량만 확인했다.
+
+### Lilly-Fully-Automatic-Defaults
+한줄 요약: C# 5파일·293줄, Harmony 수동 패치 3개, 텍스처 2개(약 16KB). 전반적으로 방어적이나 반사 캐싱과 번역이 약하다.
+- [중간] 구역을 먼저 초기화 완료로 표시한 뒤 반사 필드를 읽어, 원본 모드 필드명이 바뀌면 해당 구역은 재시도 없이 기본값 적용을 영영 건너뛴다. 근거: Source/Patch_GrowingZoneDefaults.cs:60, Source/Patch_GrowingZoneDefaults.cs:66-93
+- [낮음] AddCell 후위 패치가 셀 추가마다 GetComponent 반사 호출을 먼저 수행하고, 초기화 여부 검사는 그 뒤라 큰 구역 지정 시 셀 수만큼 반사 호출이 반복된다. 근거: Source/Patch_GrowingZoneDefaults.cs:48-60
+- [낮음] 설정 UI 문자열이 한국어로 하드코딩돼 있고 Languages 폴더가 없어 영어 사용자에게도 한국어로 표시된다. 근거: Source/FullyAutomaticDefaultsSettings.cs:33-43
+- [낮음] About은 두 원본 모드를 필수 의존성으로 선언하지만 코드는 한쪽이 없으면 건너뛰는 선택적 동작이라 선언과 동작이 어긋난다. 근거: About/About.xml:10-17, Source/Patches.cs:58-65
+- [개선] 수경재배 쪽처럼 FieldInfo/MethodInfo를 static readonly로 캐싱하면 재배 구역 쪽 반사 비용과 실패 지점을 줄일 수 있다. 근거: Source/Patch_HydroponicsDefaults.cs:11-20, Source/Patch_GrowingZoneDefaults.cs:66-93
+
+### DefaultsMod
+한줄 요약: C# 293파일·15,146줄, Harmony 패치 메서드 약 74개·카테고리별 활성화, 텍스처 47개(약 824KB, Media 포함). 규모 대비 구조는 갖췄으나 정적 생성자 실패 전파와 조용한 Scribe 실패가 핵심 위험이다.
+- [높음] 호환 패치의 TargetMethods가 TypeByName 결과의 null 검사 없이 .Method()를 호출해, 대상 모드가 있으나 타입명이 바뀐 경우 정적 생성자에서 예외가 나며 이후 카테고리 패치 전체가 설치되지 않을 수 있다. 근거: 1.7/Source/WorldSettings/CompatibilityPatch_Planets_CreateWorldParams.cs:14, 1.7/Source/WorkbenchBills/CompatibilityPatch_ImprovedWorkbenches.cs:13, 1.7/Source/DefaultsMod.cs:41-44
+- [중간] Scribe_Collections_Silent의 bare catch 3곳이 로그 없이 딕셔너리를 null로 만들어 설정 데이터 손실을 조용히 삼킨다. 근거: 1.7/Source/Defs/Scribe_Collections_Silent.cs:176-179, 1.7/Source/Defs/Scribe_Collections_Silent.cs:217-220, 1.7/Source/Defs/Scribe_Collections_Silent.cs:258-261
+- [중간] Comp_SpawnTracker는 AllowedAreas 카테고리가 켜진 경우에만 스폰 이력을 저장하므로, 끈 상태로 저장 후 다시 켜면 spawnedAnywhereEver 기본값 true 때문에 최초 스폰 기본값 적용이 누락될 수 있다. 근거: 1.7/Source/Comp_SpawnTracker.cs:34-43
+- [낮음] 한국어 Keyed는 2개 키뿐이고 영어 189개 키 대부분은 영어로 폴백된다(About에 고지됨). 근거: 1.7/Languages/Korean/Keyed/Defaults_Keys.xml:2-3, 1.7/Languages/English/Keyed/Defaults_Keys.xml:1-191
+- [낮음] 메인 설정 검색은 프레임마다 LINQ를 여러 번 재열거(Any 반복)해 검색 중 UI 할당·문자열 비교가 반복된다. 근거: 1.7/Source/UI/Dialog_MainSettings.cs:95-127
+- [개선] WorkerFactory 캐시가 workerClass 타입만 키로 쓰고 worker.def를 덮어써, 같은 워커 클래스를 공유하는 Def가 추가되면 상태가 서로 섞인다. 근거: 1.7/Source/Workers/WorkerFactory.cs:15-22, 1.7/Source/Workers/WorkerFactory.cs:28-35
+- [개선] 카테고리 비활성화로 충돌 표면을 줄인 점은 좋으나 PatchAllUncategorized는 항상 켜져 있어, 비분류 패치 목록을 명시적으로 감사·문서화할 필요가 있다. 근거: 1.7/Source/DefaultsMod.cs:41-44
+
+### Wide-Deep-Drill-Plus
+한줄 요약: C# 1파일·905줄, Harmony 패치 5개, 텍스처 2개(약 16KB). 설정 검증·클램프는 꼼꼼하나 원본 설정창을 통째로 교체하는 방식이 충돌에 약하다.
+- [중간] 원본 모드 설정창 DoWindowContents를 Prefix에서 return false로 완전히 대체하고, 자원 목록 전체에 SetResourceEnabled를 프레임마다 호출해 원본/타 모드 패치와 충돌하거나 불필요한 쓰기가 반복될 수 있다. 근거: Source/WideDeepDrillPlus.cs:386-407, Source/WideDeepDrillPlus.cs:452-462
+- [중간] ThingDef의 size·graphicData.drawSize·interactionCellOffset을 런타임에 직접 변경하므로 이미 스폰된 드릴의 점유 셀·메시와 어긋날 가능성이 있다(인게임 미확인). 근거: Source/WideDeepDrillPlus.cs:227-258
+- [낮음] Dialog_ModSettings.PreClose 패치가 모드 구분 없이 모든 설정창 닫힘에 자기 설정을 저장한다. 근거: Source/WideDeepDrillPlus.cs:885-892
+- [낮음] 원본 모드 타입을 컴파일 타임에 직접 참조하고 PatchAll을 정적 생성자에서 일괄 실행해, 원본 업데이트로 시그니처가 바뀌면 패치 전체가 실패할 수 있다. 근거: Source/WideDeepDrillPlus.cs:4, Source/WideDeepDrillPlus.cs:333-342
+- [개선] ApplyAutoDrillWorkPerTick가 AllDefs 전체를 스캔하는데, 같은 파일의 Apply처럼 GetNamedSilentFail로 직접 조회하면 된다. 근거: Source/WideDeepDrillPlus.cs:208-209, Source/WideDeepDrillPlus.cs:850-858
+
+### Lilly-Universal-Transport-Packing
+한줄 요약: C# 6파일·414줄, Harmony 패치 6개, 텍스처 2개(약 84KB). 반사 필드 null 방어는 있으나 프레임 단위 디스크 쓰기와 누락 번역 키가 있다.
+- [중간] 설정창 DoSettingsWindowContents가 프레임마다 Settings.Write()를 호출해 IMGUI 프레임 단위로 디스크 쓰기가 발생한다. 근거: Source/Mod.cs:24-42
+- [중간] 설정 버튼 번역 키 LillyUniversalTransportPacking_Settings가 영어·한국어 Keyed 어디에도 없어 키 원문이 그대로 표시된다. 근거: Source/Utilities/TransferableSelectionUtility.cs:169-173, Languages/English/Keyed/LillyUniversalTransportPacking.xml:2-18
+- [낮음] IsModLoaded가 DoBottomButtons 프레임마다 RunningMods 전체를 선형 스캔한다. 근거: Source/Utilities/TransferableSelectionUtility.cs:176-181, Source/Patches/DialogEnterPortalPatch.cs:19, Source/Patches/DialogLoadTransportersPatch.cs:23
+- [낮음] 정렬 비교자가 비교마다 GetStatValue/GetStatValueAbstract를 호출하고, 아이템 분기에서는 ThingDef null 검사가 없어 null 항목이 섞이면 예외가 난다. 근거: Source/Utilities/TransferableSelectionUtility.cs:92-113
+- [개선] Scribe 로드 후 pawnCount·정렬 모드·reserveMass 클램프가 없고, pawnCountBuffer 초기값 "10"이 로드된 설정과 동기화되지 않는다. 근거: Source/Settings/UniversalTransportPackingSettings.cs:12-17, Source/Mod.cs:11
+
+### MiningCoDrillTurretLilly
+한줄 요약: C# 7파일·914줄, Harmony 없음, 텍스처 17개(약 788KB). Tick 간격 제어는 있으나 대상 탐색 할당이 크다.
+- [중간] 대상 탐색마다 반경 15 셀 목록을 ToList하고 InRandomOrder().ToList()로 다시 할당하며, 후보마다 지정 여부를 조회한다. 무제한 범위에서는 모든 채굴 가능 ThingDef의 ThingsOfDef를 합친다. 기본 탐색 간격 30틱·포탑 수만큼 반복된다. 근거: Source/MiningCo. DrillTurret/Building_DrillTurret.cs:231-257, Source/MiningCo. DrillTurret/Building_DrillTurret.cs:300-315, 1.7/Defs/ThingDefs_Buildings/Buildings_DrillTurret.xml:37-59
+- [낮음] tickerType Normal이라 Tick마다 전력 소비 갱신과 그리기 파라미터 계산이 수행된다. 근거: Source/MiningCo. DrillTurret/Building_DrillTurret.cs:174-222
+- [낮음] 검사 문자열이 영어로 하드코딩돼 번역 키를 쓰지 않는다. 근거: Source/MiningCo. DrillTurret/Building_DrillTurret.cs:438-440
+- [낮음] Util_DrillTurret의 Def 조회 프로퍼티가 캐싱 없이 매 접근마다 GetNamed/Named를 호출하고 Alert·WorkGiver가 이를 반복 사용한다. 근거: Source/MiningCo. DrillTurret/Util_DrillTurret.cs:7-12, Source/MiningCo. DrillTurret/Alert_DrillTurretNotDrilling.cs:32, Source/MiningCo. DrillTurret/WorkGiver_OperateDrillTurret.cs:57-68
+- [개선] nextUpdateTick·isManned·operatorPresent는 Scribe 대상이 아니어서 로드 직후 효율 표시가 일시적으로 어긋날 수 있다(일시 상태라 영향은 작다). 근거: Source/MiningCo. DrillTurret/Building_DrillTurret.cs:104-113
+
+### Cheat-Genes-By-Lilly
+한줄 요약: C# 없음, XML Def만으로 유전자 281종(추상 6종 제외) 구성, 텍스처 5개(약 224KB). 중복 defName은 없고 MayRequire 조건부 참조가 대체로 잘 붙어 있으나 일부 누락이 있다.
+- [중간] Ancot_ExtraCaravanCarryCapacity 스탯 참조 5곳에 MayRequire가 없어, 해당 모드가 없으면 XML 교차참조 오류가 발생한다. 근거: Defs/GeneDefs/GeneDefs_StatOffsets_Lilly.xml:37-79, Defs/GeneDefs/GeneDefs_Cheats_Lilly.xml:148
+- [낮음] Languages 폴더가 없어 유전자 label·description이 영어로만 표시된다(About 설명은 한·영 병기). 근거: Defs/GeneDefs/GeneDefs_Cheats.xml:26-30
+- [낮음] About 미리보기 파일명이 preview.png로 소문자라, Preview.png를 기대하는 환경(대소문자 구분 파일시스템 등)에서 인식되지 않을 수 있다. 근거: About/preview.png
+- [개선] LillyXenotype에 팩션 스폰 제외 수단이 없어 외부 세력으로 자연 스폰될 수 있음을 주석으로 인지하고 있으나, xenotype 생성 풀 제외 여부를 명시적으로 검토할 필요가 있다. 근거: Defs/GeneDefs/GeneDefs_Cheats_Lilly.xml:3-14
+
+### DoTheRitualsYourselves
+한줄 요약: C# 24파일·2,477줄, Harmony 패치 없음(의존성만 선언), 텍스처 2개(약 576KB). 그룹 초기화 예외 격리는 좋으나 Scribe 기본값과 Tick 재구성이 약점이다.
+- [중간] RitualExtraData 로드 시 roleKeys와 roleValues 길이가 다르거나 원소가 null이면 인덱스/널 참조 예외로 세이브 로드가 실패할 수 있다. 근거: Source/DoTheRitualsYourselves/DoTheRitualsYourselves/ExtraData/RitualExtraData.cs:54-55
+- [중간] pawnHealth.max·pawnMood.max의 Scribe 기본값이 0f로, 필드 초기값 1f와 달라 구버전 세이브에서 필드가 없으면 아무도 의식에 참여할 수 없게 된다. 근거: Source/DoTheRitualsYourselves/DoTheRitualsYourselves/RitualPolicies/RitualPolicy.cs:19-20, Source/DoTheRitualsYourselves/DoTheRitualsYourselves/RitualPolicies/RitualPolicy.cs:89-92
+- [중간] WorldComponentTick가 10틱마다, 대기 시간이 끝난 상태에서는 그룹·의식 목록을 매번 새로 만들고 정렬·셔플한다. 근거: Source/DoTheRitualsYourselves/DoTheRitualsYourselves/WorldComponents/WorldComponent_AutoRituals.cs:51-64, Source/DoTheRitualsYourselves/DoTheRitualsYourselves/Lister/RitualLister.cs:37-44
+- [낮음] 번역 키 DoTheRitualsYourselves.Reason.InsufficientPawn이 영어·한국어 Keyed에 없어 키 원문이 표시된다. 근거: Source/DoTheRitualsYourselves/DoTheRitualsYourselves/RitualPolicies/RitualPolicy.cs:147-150, Languages/English/Keyed/Reasons.xml:3-11
+- [낮음] ValidateSpot의 bare catch가 로그 없이 false를 반환해 원인 추적이 어렵고, About은 Harmony를 필수로 선언하지만 소스에 Harmony 사용이 없다. 근거: Source/DoTheRitualsYourselves/DoTheRitualsYourselves/Lister/Group/RitualGroup.cs:39-42, About/About.xml:11-19
+- [개선] 메인 탭이 GetRitualGroups()를 한 줄에서 두 번 호출하고 First()로 빈 목록 시 예외 가능성이 있다. 근거: Source/DoTheRitualsYourselves/DoTheRitualsYourselves/Windows/MainTabWindow_AutoRituals.cs:20-21
+
+### Lilly-Pawn-Release-Orders
+한줄 요약: C# 3파일·397줄, Harmony 패치 1클래스(TryDrop 오버로드 3개), 텍스처 2개(약 16KB). 널·자격 검사는 촘촘하나 대량 배출 시 스캔 비용이 크다.
+- [중간] 중복 작업 검사가 맵의 AllThings 전체에서 Pawn을 골라 각 폰의 작업 큐까지 스캔하므로, 동면관 대량 개방 시 배출 폰 수만큼 전체 스캔이 반복된다. 근거: Source/ReleasedPawnOrderUtility.cs:176-202
+- [낮음] 작업자 후보를 LINQ로 ToList·정렬하고 후보마다 CanReach 경로 탐색을 수행한다. 근거: Source/ReleasedPawnOrderUtility.cs:51-55, Source/ReleasedPawnOrderUtility.cs:93-97, Source/ReleasedPawnOrderUtility.cs:117-122
+- [낮음] TryDrop 오버로드 두 서명을 모두 패치 대상으로 yield해, 한쪽이 다른 쪽을 호출하는 빌드에서는 배출 처리가 이중 실행될 수 있다(중복 작업 검사가 있어 주로 비용 문제). 근거: Source/Patches/Patch_ThingOwner_TryDropPawn.cs:94-119
+- [개선] 배출 순간에 침상·작업자가 없으면 명령이 그대로 유실되고 재시도가 없다. 근거: Source/ReleasedPawnOrderUtility.cs:15-38
+
+### RimMoreMinerals
+한줄 요약: C# 4파일·572줄, Harmony 패치 4개, 텍스처 2개(약 100KB). 설정·번역(10개 언어 키 수 일치)은 양호하나 바닐라 메서드 교체형 패치가 충돌에 약하다.
+- [중간] ChooseThingDef Prefix가 return false로 바닐라 로직을 통째로 교체해 같은 메서드를 패치하는 타 모드와 충돌하고, 광맥 배치마다 AllDefs 전체 가중 추첨을 수행한다. 근거: Source/HarmonyPatches.cs:59-88
+- [낮음] 운석 Generate 후위 패치가 outThings[0]을 운석 Def로 가정하고 목록 개수를 강제로 맞춰, 타 모드가 넣은 Thing까지 제거·복제할 수 있다. 근거: Source/HarmonyPatches.cs:128-135
+- [낮음] 설정 Scribe 로드 후 배율·주기·확률 클램프가 없어 설정 파일을 직접 편집한 비정상 값(음수·NaN 등)이 그대로 쓰인다. 근거: Source/MineraisMod.cs:24-33
+- [낮음] GameComponentTick가 매 틱 실행된다(연산 자체는 가벼우나 정적 설정 접근이 매 틱 반복). 근거: Source/MeteoroAgendado.cs:52-67
+- [개선] 광석 Def 목록·원본 가중치가 한 번 캐싱되면 무효화되지 않아 Def 핫리로드 시 낡은 목록이 남는다. 근거: Source/OreWeightSettings.cs:22-44
+
+### CheatAutoMortar_GG
+한줄 요약: C#·Harmony 없는 XML 전용 모드, ThingDef 3종, 텍스처 2개(약 16KB, 바닐라 텍스처 재사용). 중복 defName·누락 텍스처 경로는 없다.
+- [중간] supportedVersions가 1.4~1.6뿐이라 1.7에서는 미지원 경고 대상이다(About에 고지됨). 근거: About/About.xml:8
+- [낮음] label·description이 한국어 하드코딩이고 Languages/DefInjected가 없어 타 언어에서도 한국어로 표시된다. 근거: Defs/ThingDef_CheatMortar.xml:6-7, Defs/ThingDef_CheatMortar.xml:41-42, Defs/ThingDef_CheatMortar.xml:74
+- [낮음] author가 Custom, packageId가 custom.cheatautomortar로 다른 Lilly 모드들과 표기가 다르고 PublishedFileId·README가 없다. 근거: About/About.xml:4-5
+- [개선] verb targetParams에 canTargetLocations만 명시돼 있어 폰·건물 대상 가능 여부가 기본값에 의존한다. 의도를 명시하는 편이 안전하다. 근거: Defs/ThingDef_CheatMortar.xml:49-67
+
+총 개수: [높음] 1개, [중간] 15개, [낮음] 23개, [개선] 11개 (합계 50개)
+
+----- 파트 07 -----
+RimWorld 모드 저장소 감사 파트 7/14 (2026-12-31)
+인게임 테스트 안 함. git clone --depth 1 후 소스·XML 전수 grep과 맥락 확인만 한 정적 분석이다. 빌드·실행·DLL 로드는 하지 않았다.
+텍스처는 개수·용량만 확인했고 이미지 내용은 보지 않았다. DLL과 소스의 일치 여부, 바닐라/의존 모드 API의 실제 시그니처, 버전 폴더 로딩 결과는 인게임 확인 불가로 표시했다.
+심각도 태그는 각 발견 앞에 붙였다.
+
+### Lilly-Quantum-Bed — 가상 슬롯 32개 공유 침대, 핫패스 패치의 반복 탐색이 주된 위험 (Textures 1개 4,732B)
+- [중간] 성능: Pawn.InteractionCell·PawnUtility.PawnBlockingPathAt·Building_Bed.GetCurOccupant를 패치하는데, GetCurOccupant는 호출마다 침대 셀의 Thing 목록을 처음부터 훑고(Source/QuantumSharing.cs:49-76), InteractionCell은 후보 셀마다 GetThingList를 훑은 뒤 GetCurOccupantSlotIndex까지 호출한다(Source/QuantumSharing.cs:100-168). 슬롯 상한이 256이라(Source/QuantumSettings.cs:14,24) CurOccupants 열거가 슬롯 수 × 셀 내 폰 수로 커질 수 있다. IsQuantum도 매 호출 defName 문자열 비교다(Source/QuantumSharing.cs:14). Def 참조 캐싱과 점유자 목록 1회 계산을 권한다.
+- [중간] 정확성: GetCurOccupant는 CurJob이 null인 폰을 제외하고(Source/QuantumSharing.cs:66), InteractionCell 후보는 다른 폰이 서 있는 셀을 제외한 뒤 slotIndex % candidateCount로 고른다(Source/QuantumSharing.cs:135-166). 치료 중 작업이 바뀌거나 주변 폰이 움직이면 점유자로 잡히는 폰과 상호작용 셀이 흔들릴 수 있다. 머리 셀 기준 4방향만 봐서 발쪽 공간은 쓰지 않는다.
+- [낮음] 회복: CompTickRare(250틱)마다 점유자 전원의 욕구와 hediff를 훑으며, 모든 설정을 꺼도 점유자 순회는 남는다(Source/QuantumRecovery.cs:16-37). settings가 null이면 전부 켜진 것으로 처리하는 fail-open이고(Source/QuantumRecovery.cs:33-47), h.def null 가정도 있다(Source/QuantumRecovery.cs:47). RestorePart의 연쇄 제거는 Contains 재확인으로 일부 방어돼 있다(Source/QuantumRecovery.cs:50-57).
+- [정보] Scribe는 설정 6필드 전부 저장하고 슬롯을 1~256으로 clamp한다(Source/QuantumSettings.cs:16-25). 번역 키 6개가 한국어·영어 양쪽에 있고, defName 중복이 없으며, texPath는 바닐라 침대 텍스처 재사용이라 로컬 누락이 아니다(Defs/QuantumBed.xml:8). About은 1.7·Harmony 의존·loadAfter를 명시한다(About/About.xml). 슬롯을 줄이면 기존 배정이 남을 수 있음은 About에 이미 적혀 있다.
+
+### Lilly-Random-Apparel — 번역·Scribe는 탄탄하나 Graphic 핫패스와 기본 텍스처 방향 파일이 약점 (Textures 6개 60,043B)
+- [중간] 누락 텍스처: 기본 의상이 Graphic_Multi인데(Defs/Apparel/Apparel_Base.xml graphicData) texPath/wornGraphicPath가 가리키는 Apparel/Lilly/RandomTextureApparel은 단일 PNG뿐이고 _north/_east/_south 방향 파일이 없다(Defs/Apparel_RandomTexture.xml:8-12). 소스 원본이 없거나 폴백으로 떨어질 때 깨진 그래픽이 될 수 있다. 작업대는 방향 파일이 갖춰져 있다.
+- [중간] 성능: Thing.Graphic getter 전체에 Postfix를 걸어 모든 Thing마다 TryGetComp를 하고(Source/Patches/RandomTextureApparelPatch.cs:143-194), 아이템 그래픽 경로는 캐시 없이 문자열 조립과 ContentFinder 조회를 반복하며 체형 목록까지 순회할 수 있다(Source/RandomTextureGraphicUtility.cs:33-79). 진단용 상태 문자열도 매 호출 만들고, 상태 딕셔너리 3개는 비우지 않아 세이브를 넘겨 누적된다(Source/RandomTextureRenderTrace.cs:13-15,201-231).
+- [중간] 캐싱: 선택 검증 캐시가 bodyType 하나만 기억해, 아이템 그래픽(bodyType null)과 착용 그래픽(체형 지정)이 번갈아 호출되면 매번 재검증한다(Source/RandomTextureComp.cs:139-157). 원본이 유효하면 조기 반환하지만 텍스처 가용성 조회는 반복된다.
+- [중간] Def 변형: 프리셋 대상 Def의 comps에 런타임으로 컴포넌트를 추가하고 presetManaged=true로 영구 변형하는데, target.comps가 null인 경우 방어가 없고 할당 해제 시 원래 상태로 되돌리지 않는다(Source/RandomTextureTargetComponentManager.cs:132-158). 기존 아이템 부착도 현재 맵만 훑어 월드 폰·카라반은 빠진다(Source/RandomTextureTargetComponentManager.cs:160-208).
+- [낮음] 예외 삼키기: 설정 UI의 catch는 로그 없이 폴백만 한다(Source/UI/RandomApparelSettingsTabProvider.cs:422). 나머지 catch는 대체로 로그를 남긴다.
+- [정보] 번역 키 38개가 한국어·영어 양쪽에 있고, defName 중복이 없으며, 선택 원본 DefName을 Scribe로 저장하고 로드 후 큐로 검증한다(Source/RandomTextureComp.cs:295-306). About은 1.7, Lilly Framework·Harmony 의존과 loadAfter를 명시한다(About/About.xml).
+
+### TryStartCarryNoErr — 운반 오류 로그만 지우는 작은 트랜스파일러, 실패 시 재시도 경로가 막힌다 (Textures 0개, About PNG 2개 41,050B)
+- [중간] 패치 실패 복구: PatchAll 전에 harmony를 먼저 할당해, 예외가 나면 부분 패치 상태인데도 harmony != null이라 이후 OnPatch가 조기 반환한다(Mod/Patch.cs:26-38). 설정 ExposeData가 저장 시에도 OnPatch(true)로 언패치·재패치를 반복한다(Mod/Settings.cs:18).
+- [중간] 트랜스파일러 범위: ErrorCheckForCarry 안의 Log.Error(string) 호출을 전부 Pop으로 바꾸고, 매칭이 0건이어도 경고가 없다(Mod/Patch.cs:50-73). 특정 반복 오류만이 아니라 그 메서드의 모든 오류 로그가 사라지며, 게임 업데이트로 시그니처가 바뀌면 조용히 무효가 된다.
+- [낮음] 번역/하드코딩: Languages가 없고 SettingsCategory의 "모드".Translate() 키가 존재하지 않으며, Debug/on Patch 라벨이 하드코딩이다(Mod/ModUI.cs:47-48,62). onDebug 초기값 true와 Scribe 기본값 false가 어긋나 설정 로드 전 로그가 켜져 있다(Mod/Settings.cs:7,15).
+- [낮음] 저장소 위생: About/nppBackup에 .bak 9개, 대소문자만 다른 README.MD/README.md가 함께 있다.
+- [정보] Tick/Update가 없고 Scribe 2필드를 저장한다. About은 1.6·Harmony 의존·loadAfter를 명시한다(About/About.xml). Def·텍스처가 없어 중복 defName·누락 텍스처 해당 없음.
+
+### CaptureThemLillyPatch — 쓰러진 적에게 포획 지정을 자동 추가, 기존 지정 삭제가 부작용 (Textures 0개, About PNG 2개 551,817B)
+- [중간] 부작용: 포획 지정 전에 RemoveAllDesignationsOn으로 그 폰의 기존 지정을 전부 지운다(CaptureThemPatch/ModPatch.cs:130-131). 이미 포획 지정이 있는지, 죽었는지, 노예·게스트인지 확인이 없어 중복 지정 시도와 의도치 않은 지정 소실이 가능하다.
+- [중간] 패치 수명: Startup의 StaticConstructorOnStartup이 주석 처리돼 있어 패치가 설정 ExposeData의 부수효과에 의존하고, 저장·로드 때마다 Patch/UnPatch가 돈다(CaptureThemPatch/Startup.cs:7, CaptureThemPatch/Settings.cs:26-40). PatchAll 실패 시 harmony가 non-null로 남아 재시도가 막힌다(CaptureThemPatch/ModPatch.cs:27-41).
+- [낮음] 번역: 한국어 Keyed 파일이 식물 속성 키 복사본이라 실제 쓰는 Debug Mode/Patch/Capture Them Patch Lilly 키가 없고 영어 파일도 없다(Languages/Korean/Keyed/Keyed.xml, CaptureThemPatch/ModUI.cs:33,47-48).
+- [낮음] 널/로그: Faction.OfPlayer가 null인 상황은 catch가 Error 로그로 남기는 방식으로만 처리되고(CaptureThemPatch/ModPatch.cs:127-138), 디버그가 꺼져 있어도 이름·세력 문자열 보간은 수행된다(CaptureThemPatch/ModPatch.cs:85-96).
+- [정보] Capture Them(Mlie.CaptureThem)과 Harmony 의존·loadAfter를 About에 명시했고(About/About.xml:8-14), Scribe 2필드를 저장한다. Preview.png가 549,528B로 크다. Def·텍스처가 없어 중복·누락 해당 없음.
+
+### PlantsPatch2 — 설정 로드 시점의 널 참조 가능성이 가장 큰 위험 (Textures 0개, About PNG 2개 55,299B)
+- [높음] 널 참조: plantProperties와 def는 Scribe로 저장되지 않는데(Mod/MyPlant.cs:16-18,104-131), 설정 로드 직후 TreePatch가 Apply를 호출해 plantProperties(null)에 반사로 값을 쓴다(Mod/Settings.cs:134-140, Mod/MyPlant.cs:144-153). 설정 파일이 있는 상태로 재시작하면 Mod 생성자(GetSettings) 단계에서 예외가 날 수 있다. TreeSetup 이후에만 Apply하도록 순서를 바꿔야 한다.
+- [중간] 필터 누락: 복사 생성자가 isTree/isGround를 복사하지 않아(Mod/MyPlant.cs:34-42) 새로 등록된 식물은 나무/지면 필터에서 빠지고, fillterAll은 합집합이 아니라 교집합이다(Mod/Settings.cs:69-72).
+- [중간] 값 덮어쓰기/반사: Apply는 누락된 속성을 인덱서 기본값 0으로 써서 growDays 등을 0으로 만들 수 있고(Mod/MyPlant.cs:23-27,144-153), 식물·속성마다 Enum.GetValues와 GetField를 캐시 없이 반복한다. sowTags나 label이 null인 Def, 중복 defName의 Add도 방어 없이 예외가 된다(Mod/MyPlant.cs:50,56, Mod/Settings.cs:38,42).
+- [중간] 전역 패치: Plant.Resting을 항상 false로 만들고 CompSchedule.RecalculateAllowed를 항상 허용으로 바꿔, 식물이 아닌 스케줄 건물까지 영향을 받는다(Mod/Patch.cs:59-73). 두 패치가 onPatch 하나로 묶여 있다.
+- [낮음] 번역: Languages가 없어 PlantEnum 이름·필터 이름·PlantRestingAndSchedulePatch 등 Translate 키가 대량 누락이고 일부 라벨은 하드코딩이다(Mod/ModUI.cs:87-183).
+- [낮음] 패치 실패 시 harmony가 남아 재시도가 막히고, ExposeData마다 OnPatch가 돈다(Mod/Patch.cs:26-45, Mod/Settings.cs:141).
+- [정보] 속성 목록 자체는 KindFloatPair로 Scribe 저장된다(Mod/MyPlant.cs:115-129). About은 1.6·Harmony 의존을 명시한다(About/About.xml). Def·텍스처가 없어 중복·누락 해당 없음.
+
+### AutoBuildPlus — 트랜스파일러 방어는 좋으나 매 틱 반사 조회와 기본값 부하가 크다 (Textures 1개 4,732B)
+- [중간] 성능: MapComponentTick Postfix가 간격 검사 전에 매 틱 TypeByName과 AccessTools 조회를 십여 개 반복한다(Source/InstantConstructionPatches.cs:253-301). 멤버 정보를 static 캐시하고 간격 검사를 앞으로 옮기면 대부분 사라진다.
+- [중간] 부하 기본값: 갱신 간격 1틱, 즉시 건설, 배치 처리, 지붕 제한 해제가 전부 기본 켜짐이고(Source/AutoBuildPlusSettings.cs:8-11), 배치는 최대 8,192패스까지 돌며 패스마다 원본 AdvanceProject가 프로젝트 전체를 다시 수집한다(Source/InstantConstructionPatches.cs:366-397, ori/AutoBuild/AutoBuildMap.cs:252-254). 프로젝트가 많으면 한 틱에 O(n²) 스캔이 될 수 있다.
+- [낮음] 우선순위 복원: 완료·소멸한 프로젝트는 IsCurrentProject가 false라 임시로 바꾼 urgent 상태가 복원되지 않고 원본의 만료 정리에 맡겨진다(Source/InstantConstructionPatches.cs:399-411).
+- [낮음] 메타데이터/번역: modIconPath가 Textures/Lilly_64.png로 다른 모드들의 Lilly_64 표기와 달라 아이콘이 깨질 수 있으나 인게임 확인 불가다(About/About.xml:7). 설정 라벨은 한/영 병기 하드코딩이고 Languages가 없다(Source/InstantConstructionPatches.cs:73-96).
+- [낮음] 저장소 위생: ori/에 원본 디컴파일 소스와 DLL 약 2.1MB, Assemblies에 .pdb가 포함돼 있다. 게임이 로드하는 위치는 아니나 혼동·라이선스 확인이 필요하다.
+- [정보] 트랜스파일러는 상수 매칭이 유일하지 않으면 패치를 끄고 Error를 남기며(Source/InstantConstructionPatches.cs:200-206,498-503), Prepare/TargetMethod 널 방어가 있다. Scribe 전 필드 저장과 간격 clamp가 있고, About은 1.7, Harmony·AutoBuild 의존과 loadAfter를 명시한다(About/About.xml:8-24). Def가 없어 중복·누락 해당 없음.
+
+### Auto-Mortars — 코드 없는 XML 전용, 버전 폴더 중복 선언이 확인 필요 (Textures 5개 57,563B)
+- [중간] 중복 defName 가능성: 루트 Defs와 1.3/Defs에 Turret_Auto_Mortar, Bullet_AutoMortarTurret, Gun_AutoMortarTurret가 동일하게 선언돼 있고 LoadFolders.xml이 없다(Defs/Buildings_Security_Automortar.xml:5,104,121, 1.3/Defs/Buildings_Security_Automortar.xml:5,105,122). 루트가 공통 폴더로 취급되면 1.3에서 중복 로드 오류가 날 수 있으나 인게임 확인 불가다. 지원 버전 선언은 1.1~1.7이다(About/About.xml:8).
+- [낮음] 번역/문구: Languages가 없어 label·description·fuelLabel·outOfFuelMessage가 영어 하드코딩이고(Defs/Buildings_Security_Automortar.xml:6-7,53-68), 설명의 "all kinds of shells"와 달리 연료는 고폭탄만 받는다(Defs/Buildings_Security_Automortar.xml:55-59). Gun 설명은 임시 문구다(Defs/Buildings_Security_Automortar.xml:123).
+- [낮음] 메타데이터/수치: About/preview.png가 소문자라 환경에 따라 미리보기가 안 보일 수 있고, drawSize 5/6.5와 size 3×3이 어긋나며, costStuffCount 50에 Steel 250이 겹친다(Defs/Buildings_Security_Automortar.xml:12,29,79-83,127). 의도인지 확인이 필요하다.
+- [정보] 코드가 없어 널 참조·예외·Harmony·Tick·Scribe 해당 없음. 로컬 texPath 4종은 파일이 존재하고 탄환 텍스처는 바닐라 재사용이다(Defs/Buildings_Security_Automortar.xml:10,21,69,108,125). 의존성 선언은 없고 바닐라 Def만 참조한다.
+
+### PlantsPatch — 나무 성장·수확량 편집, 백업 별칭과 키 누락 예외가 약점 (Textures 0개, About PNG 2개 55,299B)
+- [중간] 백업 오염: TreeApply() 무인자 경로가 백업 MyPlant 객체를 그대로 treeSetup에 대입해, 이후 편집이 "변경하면 안되는 백업본"까지 바꾼다(Mod/Settings.cs:79-87, Mod/Patch.cs:57-60). 현재 UI 호출은 주석 처리돼 도달성은 낮으나(Mod/ModUI.cs:88-92) 복사본 대입으로 바꿔야 한다.
+- [중간] 키 누락/중복: TreeReset과 UI reset이 treeSetup/treeBackup 인덱서를 직접 써서 키가 없으면 KeyNotFoundException이 나고(Mod/Settings.cs:61-72, Mod/ModUI.cs:187-202), 설정 로드 시 중복 defName이면 ToDictionary가 예외를 던진다(Mod/Settings.cs:39-45). null 항목 방어도 없다.
+- [낮음] 불필요한 의존: About에 Harmony 의존을 선언했지만 활성 Harmony 패치가 없고 HarmonyX 전체가 죽은 코드다(Mod/Patch.cs:19-53, About/About.xml). Languages도 없어 "일괄 적용" 등 Translate 키가 누락이다(Mod/ModUI.cs:79,145-147,169).
+- [낮음] 널/중복 탐색: TreeBackup이 Add로 중복 defName에 예외를 던지고 label null 가정이 있으며, 이미 순회 중인 def를 GetNamed로 다시 찾는다(Mod/Patch.cs:62-74).
+- [정보] Scribe로 treeSetup 목록을 저장하고(Mod/Settings.cs:31-45), Tick이 없다. Def·텍스처가 없어 중복·누락 해당 없음. About은 1.6을 선언한다(About/About.xml).
+
+### Lilly-Settlement-Liquidation — 정산 캡처의 재시도 불가와 대량 드롭이 주된 위험 (Textures 1개 4,732B)
+- [중간] 캡처 확정 시점: CapturedMaps에 먼저 넣고 나서 가치를 계산해, 예외·0원·포기 취소 시 같은 맵을 다시 캡처할 수 없고 static HashSet이 Map 참조를 세션 내내 붙든다(Source/SettlementLiquidationPatches.cs:11-18,130-136). Prefix에서 난 예외는 Abandon/DeinitAndRemoveMap 원본 호출로 전파된다(Source/SettlementLiquidationPatches.cs:140-170).
+- [중간] 지급 규모: 한 번에 최대 100만 개까지 화폐를 만들어 스택 수천 개를 한 그룹으로 드롭하고, DropThingGroupsNear 성공을 가정해 pending을 차감한다(Source/DropPodPayoutUtility.cs:10,39-74, Source/SettlementLiquidationGameComponent.cs:63-67). 낙하 위치도 맵 중심 고정이다(Source/DropPodPayoutUtility.cs:58).
+- [낮음] 입력 검증: CustomPayoutPercent는 ExposeData에서 clamp·NaN 검사가 없어 설정 파일을 고치면 300% 초과나 NaN 정산액이 될 수 있다(Source/SettlementLiquidationSettings.cs:67, Source/SettlementLiquidationGameComponent.cs:23-28).
+- [낮음] 계산 비용/이중 계산: 지형 가치는 셀마다 GetStatValueAbstract를 반복해 같은 지형도 캐시하지 않는다(Source/SettlementValueCalculator.cs:260-287). 일회성이라 영향은 작다. 폰 MarketValue에 장비 가치가 포함되는지에 따라 아이템과의 이중 계산 가능성은 인게임 확인 불가다(Source/SettlementValueCalculator.cs:63-112).
+- [정보] GameComponentTick은 60틱 간격으로만 지급을 시도하고(Source/SettlementLiquidationGameComponent.cs:35-43), pendingMarketValue를 Scribe 저장한다(Source/SettlementLiquidationGameComponent.cs:17-21). 번역 키 43개가 한국어·영어 양쪽에 있고, About은 1.7·Harmony 의존을 명시한다(About/About.xml). Def가 없어 중복·누락 해당 없음.
+
+### RimWorldDebugTools — 디버그 도구 특성상 파괴적 동작과 캐시 무제한이 눈에 띈다 (Textures 1개 4,732B)
+- [중간] 파일 덮어쓰기: 텍스처 추출이 확인 없이 WriteAllBytes로 덮어쓰고, 이름 정제 후 충돌한 항목끼리도 서로 덮는다(Source/UI/TextureExtraction/TextureExportProgressWindow.cs:164-185). 추출 자체를 DoWindowContents에서 수행해 IMGUI 다중 호출 시 한 프레임에 여러 장의 인코딩·파일 IO가 몰릴 수 있다(Source/UI/TextureExtraction/TextureExportProgressWindow.cs:46-51,115-148). 경로 탈출 자체는 세그먼트 정제로 막혀 있다(Source/UI/TextureExtraction/TextureExportProgressWindow.cs:240-263).
+- [중간] 캐시 무제한: 폰 타일 메모리 캐시와 디스크 PNG 캐시에 상한·eviction·정리가 없어 오래 쓰면 계속 쌓인다(Source/UI/PawnGeneration/PawnTileImageCache.cs:26-29,110-145,536-547). 세션 종료 60초 후 메모리만 비운다(Source/UI/PawnGeneration/PawnTileImageCache.cs:579-613).
+- [낮음] 예외 삼키기: 텍스처 로드와 폰 서명 반사 등 여러 catch가 로그 없이 null/false/continue로 넘어가 원인 추적이 어렵다(Source/UI/TextureExtraction/TextureEntry.cs:42, Source/UI/PawnGeneration/PawnGenerationPage.cs:1447-1483, Source/UI/PawnGeneration/PawnTileImageCache.cs:89,292,396). 추출·카탈로그 쪽은 로그를 남긴다.
+- [낮음] 번역: Languages가 없고 UI·메시지·MainButtonDef label까지 한국어 하드코딩이다(Defs/MainButtonDefs/Lilly_DebugTools.xml, Source/UI/TextureExtraction/TextureExtractionPage.cs:94,406-445).
+- [낮음] 스폰 안전장치: SpawnBatchQueue는 definition null 방어가 없고 상한이 1억 개이며(Source/Placement/SpawnBatchQueue.cs:43,67-69), 일반 스폰은 WipeMode.Vanish라 기존 객체를 지울 수 있다(Source/Objects/ThingSpawnHandler.cs:104-111). 디버그 도구라 의도일 수 있으나 경고 문구는 없다.
+- [정보] Harmony 패치가 없고, 설정 Scribe 전 필드 저장과 미리보기 크기 clamp가 있다(Source/DebugToolsSettings.cs:18-34,56-74). About은 1.7을 선언하고 Fixed Pawn Generate는 loadAfter만 있어 선택 의존으로 보이며 modDependencies는 없다(About/About.xml). DLL은 1.7/Assemblies에 있고 defName 중복·누락 텍스처는 없다.
+
+심각도 총 개수: 높음 1, 중간 22, 낮음 20, 정보 10 (총 53건)
+
+----- 파트 08 -----
+RimWorld 모드 저장소 감사 파트 8/14
+대상: StopRotting, RimWorldModBase, SaveMapImport, Lilly-FixedPawnGenerate-DeveloperTools-Patch, BulkRecipeGenerator, Zero-Path-Cost-By-Lilly, Lilly.IntegratedModManager, Gravship-Null-Thing-Fix, Lilly-Passenger-Shuttle-Packing, TradingOptionsOverflowFix
+
+[머리말/방법/한계]
+- 인게임 테스트를 하지 않았다. 빌드도 실행하지 않았다. /tmp/audit8/<repo>에 git clone --depth 1로 얕게 클론한 소스·XML의 정적 분석(grep 전수 + 맥락 확인)만 했다. 10개 전부 클론 성공.
+- 텍스처는 개수·용량만 셌다(내용 검수 없음). "전체 이미지"는 About/Preview·Source 포함 PNG/JPG 합계, "Textures"는 Textures 폴더(버전 폴더 포함)만이다.
+- 커밋된 DLL과 소스의 일치 여부, Harmony 대상 시그니처의 실제 1.7 Assembly-CSharp와의 일치, DefDatabase.Add 중복 시 정확한 동작 등은 바이너리/인게임 확인이 필요해 미검증으로 남긴다. 해당 항목은 본문에 그렇게 표시했다.
+- 심각도 태그: [치명] 세이브/게임 파괴가 정적으로 확정, [높음] 기능 상실·대규모 오동작·배포 문제 가능, [중간] 특정 조건에서 예외/부분 실패/성능 저하, [낮음] 유지보수·번역·메타데이터·사소한 성능, [정보] 확인 결과 특이사항 없음/의도된 동작.
+
+================================================================
+1. StopRotting
+================================================================
+개요: C# 2파일 약 195줄. 전체 이미지 2개/540,778B, Textures 1개/4,732B(Textures/Lilly_64.png). Def XML 없음, Languages 없음. About/About.xml:5 packageId Lilly.StopRotting, :8 지원 1.7, :9-12 Harmony 의존+loadAfter, modIconPath Lilly_64 실재. Scribe는 설정 enum 1개(Source/StopRottingMod.cs:20)이며 무효 enum을 기본값으로 되돌리는 검증(:21-22)이 있어 양호.
+
+[중간] Tick 경로 상시 검사: ThingWithComps.TickInterval/TickRare Prefix가 RemoveComponent 모드에서 모든 ThingWithComps마다 GetComp<CompRottable>()를 호출한다(Source/StopRotting.cs:67-85, 22-23). 이미 제거됐거나 원래 없는 물체도 영원히 검사하므로, 물체가 많은 맵에서 틱당 누적 비용이 된다. InitializeComps Postfix(:55-63)만으로 신규/로드 물체는 처리되므로, 기존 물체 1회 스윕 후 플래그로 끄거나 Def에 CompRottable이 있는 경우만 검사하도록 좁히는 편이 낫다.
+[낮음] 되돌릴 수 없는 제거 + 캐시 재구축 실패 시 잔류: RemoveComponent로 지운 컴포넌트는 BlockTick으로 바꿔도 복원되지 않는데 설정 UI에 경고가 없다(Source/StopRottingMod.cs:58-76). 또 private RebuildCompsByType를 못 찾으면(RebuildCompsByType==null) AllComps에서 지워도 GetComp 캐시가 남아 매 틱 AllComps를 다시 스캔한다(Source/StopRotting.cs:11-12, 38-39). 실패 시 Log.ErrorOnce라도 남길 것.
+[낮음] 번역 키 없음/하드코딩: 설정 문자열이 한·영 병기 하드코딩이고 Languages 폴더가 없다(Source/StopRottingMod.cs:55-76). 또 DoSettingsWindowContents가 CurrentSettings null 검사를 하지 않아(:61,72) 생성자(:42) 이전 호출 시 NRE 가능성이 있다(일반 경로에서는 낮음).
+[정보] CompRottable.TickInterval Prefix(Source/StopRotting.cs:89-110)는 모드별 분기와 RotProgress 초기화가 명확하고, 예외 삼키기는 없다. Preview.png 536,046B로 아이콘 대비 크지만 용량만 기록한다.
+
+================================================================
+2. RimWorldModBase
+================================================================
+개요: 템플릿/공통 지침 저장소. Source C# 7파일(tools/workshop_deps/Program.cs 제외) 약 900줄, tools 포함 8파일 약 1,231줄. 전체 이미지 9개/2,006,508B, Textures 7개/1,983,921B(Lilly_32~1024, image_ea203065.png). Def XML 없음, Languages 없음. About/About.xml:4 packageId Lilly.Mod, :8-9 지원 1.7, Harmony 의존+loadAfter. Assemblies/MyMod.dll이 있어 그대로 활성화하면 예제 모드로 로드된다.
+
+[높음] 게임/타사 DLL을 저장소에 포함: dll/Assembly-CSharp.dll 15,657,984B, dll/UnityStubs.dll 1,040,896B, dll/0Harmony.dll 2,050,560B가 커밋돼 있다. Assemblies가 아니라 게임에 로드되지는 않지만, 게임 본체 어셈블리 재배포는 라이선스 문제 소지가 크고 저장소 용량도 부풀린다. 참조는 로컬 게임 경로 HintPath(Source/Mod.csproj:17-26)로 충분하므로 제거하고 .gitignore에 dll/을 넣을 것. tools/에 보고서·.bak·개인 경로성 스크립트가 다수 섞여 있는 것도 템플릿 배포 관점에서 정리 대상이다.
+[중간] HarmonyX.PatchAll이 표준 PatchAll의 부분집합: 메서드 단위 [HarmonyPatch]만 처리하고 클래스 단위 속성, TargetMethod, HarmonyBefore/After/Priority, argumentVariations, 프로퍼티 getter/setter를 지원하지 않는다(Source/HarmonyX.cs:31-81). GetCustomAttribute<HarmonyPatch>()는 다중 속성 시 예외를 던진다(:36). 템플릿을 복사한 모드가 조용히 패치 누락을 겪을 수 있다. 또 PatchAll() 무인자판은 StackTrace 프레임 1의 ReflectedType에 의존해 인라이닝/래퍼 경유 시 엉뚱한 어셈블리를 패치할 수 있다(:21-28).
+[중간] 설정 ExposeData가 저장 시에도 재패치 + 실패 상태 고착: Settings.ExposeData가 Saving 모드에서도 Patch.OnPatch(true)를 호출해 저장할 때마다 Unpatch→Patch를 반복한다(Source/Settings.cs:15-21). Patch.OnPatch는 패치 실패를 catch해 로그만 남기는데 harmony 필드가 non-null로 남아 이후 재시도가 `harmony != null` 가드에 막히고, 부분 적용된 패치가 그대로 남는다(Source/Patch.cs:19, 24-33). 실패 시 harmony=null로 되돌리고 부분 패치를 UnpatchSelf로 정리할 것. HarmonyX의 `throw e;`(Source/HarmonyX.cs:79)는 스택 트레이스를 잃으므로 `throw;`가 맞다.
+[낮음] 번역 키 오용: SettingsCategory가 "모드".Translate()를 반환하는데 Languages가 없어 키 자체가 표시된다(Source/ModUI.cs:58). TextFieldNumeric도 라벨 문자열을 키로 Translate한다(:67).
+[낮음] MyLog 성능/예외 삼키기: SourceLocation 표시 시 로그마다 StackTrace를 생성한다(Source/MyLog.cs:479-512). DebugEnabledProvider 예외와 스택 수집 예외를 조용히 삼키는 것(:356-360, 506-509)은 로깅 보호 목적이라 의도적이나, 핫 경로에서 MyLog를 쓰면 비용이 크다는 경고를 템플릿에 명시할 것.
+[정보] Scribe 설정 2개(Source/Settings.cs:18-19), Tick/Update 패치 없음. About 설명이 "일반 모드가 아닌 템플릿"임을 명시한 점은 양호하다.
+
+================================================================
+3. SaveMapImport
+================================================================
+개요: C# 6파일 약 2,525줄(SourceMapImporter.cs 단독 약 1,950줄). 전체 이미지 1개/4,822B(About/Preview.png), Textures 0개. Def XML 없음, Languages 없음, modIconPath 없음. About/About.xml:4 packageId Lilly.SaveMapImport, :7 지원 1.7, Harmony 의존+loadAfter. About 설명 자체가 "빌드 및 인게임 테스트 미실시"를 명시한다.
+
+[높음] 부분 실패 시 롤백 없음 + 안내 문구와 실제 동작 불일치: TryImport는 TransferTerrainAndRoofs/TransferThings/TransferZonesAndAreas를 순서대로 실행하다 예외가 나면 catch에서 false만 반환한다(Source/SourceMapImporter.cs:140-158). TransferThings는 이미 기존 물체를 Destroy한 뒤(:261-267) 가져오므로, 중간 실패 시 맵은 "기본 생성 지도 유지"가 아니라 파괴·부분 교체 상태로 남는다. 그런데 호출부는 실패 시 "기본 생성 지도를 유지합니다"라고 안내한다(Source/Patches.cs:64-67). pendingImport도 true로 남아 다음 정착지 생성에서 재시도·중복 가져오기가 된다(Source/Patches.cs:58-63). 트랜잭션/스냅샷 복원 또는 최소한 안내 문구·pending 해제를 고칠 것.
+[높음] 저장소에 Assemblies DLL 없음: Source/SaveMapImport.csproj:6 OutputPath가 ..\Assemblies\인데 저장소에는 Assemblies 폴더 자체가 없다. 저장소를 그대로 모드로 설치하면 아무 기능도 동작하지 않는다(워크샵 업로드본이 빌드본인지는 미검증). Source/obj/ 산출물 5개 파일이 커밋돼 있고 .gitignore가 없는 것도 함께 정리 대상이다.
+[높음] 전역 Scribe 로더를 활성 게임 도중 사용: MapGenerator.GenerateMap Postfix 안에서 Scribe.loader.InitLoading으로 원본 세이브를 열고, 원본 Faction/Ideo/MapParent/Map을 역직렬화한 뒤 FinalizeLoading과 source.FinalizeLoading()까지 호출한다(Source/SourceMapImporter.cs:36, 54-55, 70-71, 95-96, 119-120, 129, 138). 원본 loadID가 현재 월드와 겹칠 때 교차참조 세션 충돌, 원본 MapComponent의 부수효과 등은 정적 분석으로 확정할 수 없으나, 실패 시 Scribe.ForceStop()(:154-155)에 의존하는 구조라 활성 게임의 Scribe 상태 오염 위험을 인게임으로 반드시 검증해야 한다. enteredGame/enteredMaps 플래그는 대입만 되고 읽히지 않는 죽은 코드다(:31-32, 40, 105, 125-128).
+[중간] pendingImport 무기한 잔류: 선택 저장이 pendingImport=true를 설정 파일에 영속화하는데 만료/취소 UI가 없다(Source/ImportWindow.cs:215-222, Source/SaveMapImportSettings.cs:16, 35). 며칠 뒤 다른 새 게임의 첫 정착지에서 예고 없이 가져오기가 실행될 수 있다. 절대 경로 selectedSavePath도 설정에 그대로 저장된다(:14, 33).
+[중간] 전체 세이브 XML 반복 로드 + 크기 상한 없음: ReadMaps가 XmlDocument.Load로 세이브 전체를 메모리에 올리는데(Source/SaveGameMapReader.cs:53-54), GenerateMap Prefix와 Postfix가 각각 TryGetSelectedMap→ReadMaps를 호출하고(Source/Patches.cs:43, 55) 이후 Scribe 로딩까지 겹쳐 큰 세이브에서 3회 전체 파싱이 된다. 지도 치수는 양수 검사만 있어(:85) 손상/조작된 세이브의 거대 치수가 그대로 mapSize가 된다(Source/Patches.cs:44). 파일 크기·치수 상한과 1회 캐싱이 필요하다. XmlResolver=null(:53)은 XXE 방어로서 양호하다.
+[중간] 항목별 예외 삼키기 + 부분 성공을 완료로 보고: 물체/폰 단위 catch가 Log.Warning 후 계속 진행하고(Source/SourceMapImporter.cs:655-658, 1300-1304 등 catch 24곳), TryImport는 건너뛴 항목이 있어도 true를 반환해 "가져오기 완료" 메시지가 뜬다(:149-150, Source/Patches.cs:62). 또 스폰 이후 단계에서 예외가 나면 이미 스폰된 부분 복원 폰/물체가 맵에 남는데 반환값은 null이라 관계 재연결 대상에서 빠진다(:1259-1304, 608-658). 건너뜀 개수를 집계해 사용자에게 알릴 것.
+[중간] 널 참조/검증 누락 모음: ImportWindow 생성자와 SaveSelection이 SaveMapImportMod.Settings null 검사를 하지 않는다(Source/ImportWindow.cs:31-33, 215-219). 설정 enum 11개는 무효 값을 정규화하지 않는다(Source/SaveMapImportSettings.cs:30-47). ActionFor는 thing.def.category와 pawn.RaceProps를 무검사 역참조한다(Source/SourceMapImporter.cs:564-577). 중복 폰 검사가 폰마다 AllPawnsSpawned.Any를 돌려 O(폰²)이다(:1224-1227, 1243-1253).
+[낮음] 하드코딩 한국어 UI: 번역 키가 전혀 없고 Languages가 없다(Source/ImportWindow.cs:49-145, Source/Patches.cs:26, 62-66 등 한국어 문자열 39곳). About 설명은 한·영 병기라 UI만 한국어인 점이 두드러진다.
+[정보] 원본 .rws를 읽기 전용으로만 여는 점, 중복 폰 이름 제외를 항상 적용하는 점은 About 설명과 코드가 일치한다.
+
+================================================================
+4. Lilly-FixedPawnGenerate-DeveloperTools-Patch
+================================================================
+개요: C# 2파일 약 753줄. 전체 이미지 3개/305,127B, Textures 2개/11,189B(루트 Textures/Lilly_64.png + 1.7/Textures/UI/Buttons/SpawnWorldPawn.png). Def XML 없음. 번역 키 7개가 English/Korean 양쪽에 정확히 일치(누락·미사용 0). About/About.xml:5 packageId Lilly.FixedPawnGenerateDeveloperToolsPatch, :8 지원 1.7, :9-15 Harmony+LotusLand.FixedPawnGenerate 의존과 loadAfter. LoadFolders.xml은 v1.7에 "1.7" 폴더만 지정한다.
+
+[중간] 생성한 폰이 고아가 될 수 있음: GenerateAndPlaceFixedPawn은 TryPlaceThing 반환값을 무시한다(Source/SpawnWorldPawnModGrouping.cs:167-174). 배치 실패 시 생성된 폰이 어떤 홀더에도 속하지 않은 채 남고, isUnique 등록 상태와 어긋날 수 있다. Find.CurrentMap null, UI.MouseCell() 유효성 검사도 없다. RedressAndSpawn도 클릭 시점에 폰이 이미 스폰/사망/파괴됐는지, 현재 맵이 있는지 검사하지 않고 WipeMode.Vanish로 스폰해 기존 물체를 지울 수 있다(:231-294).
+[중간] 바닐라 디버그 명령을 폴백 없이 대체: SpawnWorldPawn Prefix가 무조건 false를 반환해 바닐라 흐름을 막는데(Source/SpawnWorldPawnModGrouping.cs:14-22), Open 계열은 Find.WorldPawns/Find.WindowStack null 검사가 없어(:66-98) 메뉴 구성 중 예외가 나면 원래 명령까지 잃는다. 툴바 버튼 쪽은 DevMode/Playing/CurrentMap 검사가 있어(:29, DeveloperToolbarSpawnWorldPawnButton.cs) 상대적으로 안전하다.
+[중간] GUI/열기 경로 성능: isUnique Def마다 현재 맵 전체 폰을 스캔해 O(uniqueDef × 맵폰)이고 manager.GetDef가 선형 탐색이면 더 커진다(Source/SpawnWorldPawnModGrouping.cs:130-162). DoWindowContents는 GUI 이벤트마다 GetVisibleEntries(헤더마다 HasVisibleChild 재스캔), 블록 구성, CalcHeight를 전부 다시 계산·할당한다(:383-445, 619-661). 필터/너비가 바뀔 때만 캐싱할 것. CalculateContentHeight(:663-693)는 호출처 없는 죽은 코드다.
+[낮음] modIconPath가 로드 폴더 밖에 있음: About/About.xml:7 modIconPath Lilly_64인데 파일은 루트 Textures/Lilly_64.png에 있고 LoadFolders.xml:3-5는 1.7 폴더만 로드하므로 아이콘이 로드되지 않을 가능성이 높다(인게임 미검증). 1.7/Textures로 옮기거나 LoadFolders에 "/"를 추가할 것. 툴바 아이콘 UI/Buttons/SpawnWorldPawn은 1.7/Textures 아래 있어 정상 경로다.
+[낮음] 하드코딩 영어 + 중복 코드: PawnKind 선택 화면 문자열이 번역 키 없이 영어 하드코딩이다(Source/SpawnWorldPawnModGrouping.cs:187-228, 305). Open()과 OpenWorldPawns()는 본문이 완전히 동일하다(:40-64).
+[낮음] 위치 인자 55개의 PawnGenerationRequest: 버전이 바뀌면 조용히 의미가 어긋나기 쉬운 구조다(Source/SpawnWorldPawnModGrouping.cs:234-289). 명명 인자나 바닐라 요청 복제 방식 검토.
+[정보] Scribe/Tick 패치 없음, 예외 삼키기 없음. 정적 ContentFinder.Get(..., true)(DeveloperToolbarSpawnWorldPawnButton.cs:23-24)는 텍스처 누락 시 오류 로그를 남기는 방식이라 발견이 쉽다.
+
+================================================================
+5. BulkRecipeGenerator
+================================================================
+개요: C# 16파일 약 2,725줄. 전체 이미지 4개/469,131B, Textures 1개/4,732B. Def XML 1개(1.7/Defs/Things_Misc.xml, GeneratedUnfinishedBulkItems, 중복 defName 없음, texPath는 바닐라 UnfinishedSculpture 재사용이라 누락 텍스처 없음). 번역 키 사용 86개가 5개 언어 모두에 존재(누락 0). About/About.xml:4 packageId lilly.bulkrecipegenerator, :8-9 지원 1.7, Harmony 의존, loadAfter에 Harmony+RIMMSqol(선택). 1.7/Assemblies에 Ad2mod.dll+VersionFromManifest.dll.
+
+[높음] 배율 상한 1,000,000의 오버플로/폭주: NormalizeFactors와 AddMultiplier가 factor ≤ 1,000,000을 허용한다(Source/Ad2mod/Ad2Settings.cs:123-148). 품질 분리 모드에서는 factor 개수만큼 products 항목을 실제로 추가하고(Source/Ad2mod/Ad2.cs:322-326), 그 외에는 count*factor int 곱셈이 오버플로할 수 있다(:329-331). MaxTimeCutoff를 끄면 거대 배율 레시피 생성이 그대로 진행된다. 현실적인 상한(예: 1,000)과 checked 연산이 필요하다.
+[높음] 생성 Def defName 충돌 + 정적 생성자 실패: 생성 defName은 원본+"_5x" 식인데(Source/Ad2mod/Ad2.cs:300) 다른 모드/원본에 같은 defName이 있으면 DefDatabase.Add(:392)에서 충돌한다(정확한 동작은 미검증). genRecipes에 try/catch가 없어 StaticConstructorOnStartup(:20-25) 전체가 실패할 수 있고, RefreshGeneratedRecipes는 구 Def 제거→사전 비우기→genRecipes 순서라 중간 예외 시 사전과 DefDatabase가 어긋난 부분 상태로 남는다(:138-184). 또 Bill이 참조 중인 구 생성 Def도 DefDatabase에서 제거하므로(:157-163), 배율을 끈 채 저장/로드하면 Bill의 recipe 참조가 깨진다(About이 사전 Bill 정리를 경고하긴 한다).
+[중간] FloatMenu 추적 상태 누수/고착: BillStack.DoListing Prefix가 InDoListing=true를 세우는데 Postfix는 예외 시 실행되지 않아 true로 고착될 수 있고, 그러면 이후 모든 FloatMenu가 추적 목록에 쌓인다(Source/Ad2mod/HarmonyPatches/BillStack_DoListing.cs:15-49, FloatMenu_Constructor.cs:33-45). trackedFm/trackedFmo는 List라 IsTracked가 DoGUI/Chosen 핫 경로에서 O(n)이고(FloatMenu_Constructor.cs:13-21), Untrack은 첫 일치만 지우며, TryRemove 외 경로로 닫힌 메뉴는 영원히 남는다(WindowStack_TryRemove.cs:10-28, Traverse 캐스팅 실패 시 :24 NRE 가능). HashSet+Finalizer 또는 약한 참조로 바꿀 것.
+[중간] LastBillStack 잔류/널 참조: LastBillStack을 비우지 않아 파괴된 작업대/Map을 계속 참조하고, FloatMenuOption_DoGUI의 recipeOptionsMaker는 LastBillStack null 검사가 없어 NRE가 나며 table.Map/billStack도 무검사다(Source/Ad2mod/HarmonyPatches/FloatMenuOption_DoGUI.cs:15, 28-35). BillStack Prefix는 recipeOptionsMaker()를 즉시 호출해(:29, BillStack_DoListing.cs) 원래 지연 평가를 앞당기는 부수효과도 있다.
+[중간] 라벨을 식별자로 사용: 우클릭 메뉴는 FloatMenuOption.Label 문자열로 레시피를 역조회한다(Source/Ad2mod/Ad2.cs:48-58, 101). 중복 라벨은 null로 막아 두었지만 언어 변경/라벨 패치 모드와 겹치면 조용히 동작하지 않는다. 옵션에 레시피 참조를 직접 실을 방법이 있는지 검토.
+[중간] 생성 레시피의 공유 참조/누락 필드: fixedIngredientFilter, defaultIngredientFilter, factionPrerequisiteTags, ingredient.filter를 원본과 공유하고(Source/Ad2mod/Ad2.cs:307, 317-319, 338), 복사하지 않는 RecipeDef 필드가 있어 원본 모드 레시피의 세부 동작이 달라질 수 있다(:298-320). IsEligibleSourceRecipe는 Ad2Mod.Settings null 검사가 없다(:89-94).
+[낮음] 번역 잔재: 미사용 키가 언어별로 4~10개 있고(BRG.disabled 등 일부는 문자열 선택 후 Translate라 실제 사용), DefInjected는 ChineseSimplified/French/German만 있어 Korean에는 GeneratedUnfinishedBulkItems 라벨 번역이 없다(Languages/ 아래, 1.7/Defs/Things_Misc.xml:4-5). 프리셋 기본 이름 "기본 프리셋/새 프리셋"은 하드코딩이다(Source/Ad2mod/Ad2Settings.cs:57, 83, 96).
+[낮음] 빌드 재현성/잡파일: PackageReference Version="*"(Source/Ad2mod/Ad2mod.csproj:35)는 빌드마다 다른 버전을 가져올 수 있다. Source/original_mod.zip, preview.xcf, tutorial.gif 등 배포와 무관한 대용량 파일이 저장소에 있다. RecipeDef.AvailableNow Postfix는 사실상 무동작인데 핫한 getter에 붙어 있다(Source/Ad2mod/HarmonyPatches/RecipeDef_AvailableNow.cs:9-24).
+[정보] Scribe는 프리셋/설정/Bill 추적자 모두 null 복구를 갖추고(Source/Ad2mod/Ad2Settings.cs:42-121, BulkRecipeBillTracker.cs:17-62), ThingDef.AllRecipes 캐시 무효화도 Refresh에서 전 ThingDef에 수행한다(Ad2.cs:180-182). catch 3곳은 모두 로그를 남긴다.
+
+================================================================
+6. Zero-Path-Cost-By-Lilly
+================================================================
+개요: C# 1파일 약 101줄. 전체 이미지 2개/10,851B, Textures 1개/4,732B. Def/Languages 없음. About/About.xml:6 packageId lilly.zeropathcost, :8-9 지원 1.7, Harmony 의존+loadAfter. 1.7/Assemblies/ZeroPathCost.dll.
+
+[중간] 트랜스파일러 패턴 가정의 취약성: CostToMoveIntoCell에서 첫 GetTerrain 호출 이후 첫 Div와 Ldc_R4 450f를 찾아 그 앞 Ldloc_S를 1f로 바꾼다(Source/ZeroPathCost.cs:41-98). 검사가 있어 실패 시 로그를 남기고 원본을 반환하는 점은 양호하지만, 게임 업데이트로 Div가 하나 더 생기거나 지형 계수가 Ldloc_S가 아닌 형태로 바뀌면 "안전하게 실패"하거나, 더 나쁘게는 다른 Div를 지형 계수로 오인할 수 있다. 450f 하드코딩(:67)이 그 판별의 핵심이라 버전 고정(1.7 전용 명시)은 돼 있으나, 패치 성공 여부를 시작 로그로 남기면 진단이 쉽다.
+[낮음] 경로 비용 0의 의미론/토글 부재: CalculatedCostAt Postfix가 통행 가능 셀 비용을 전부 0으로 만들어(Source/ZeroPathCost.cs:20-28) A* 휴리스틱과 동점 처리가 바닐라와 달라지고, 다른 경로 비용 모드와 Harmony 순서(HarmonyBefore/After 없음)에 따라 결과가 갈린다. 설정으로 끄는 수단이 없어 모드를 빼는 것만이 해제 방법이다. 핫 경로인 CalculatedCostAt에 Postfix가 붙지만 본문은 비교 1회라 비용은 미미하다.
+[정보] 널 참조/예외 삼키기/Scribe/Tick 패치 없음. TargetMethod가 null이면 PatchAll이 실패할 수 있는 점은 다른 소형 패치들과 공통이라 별도 항목으로 세지 않았다.
+
+================================================================
+7. Lilly.IntegratedModManager
+================================================================
+개요: C# 5파일 약 3,303줄(IntegratedModManagerPage.cs 2,575줄). 전체 이미지 0개, Textures 0개, About/Preview.png·PublishedFileId.txt·modIconPath 없음. Def/Languages 없음. About/About.xml:5 packageId Lilly.IntegratedModManager, :7 지원 1.7, Harmony 의존+loadAfter. LoadFolders.xml은 v1.7에 "/"(루트)만 지정한다.
+
+[높음] 적용(Apply)이 검증 없이 ModsConfig를 먼저 저장: ApplyChanges는 activePackageIds를 중복 제거 없이 모아 ModsConfig.SetActiveToList+Save를 먼저 실행하고, 그 뒤에야 자기 설정을 쓴다(Source/IntegratedModManagerPage.cs:1753-1788). 설정 쓰기에서 예외가 나면 게임 모드 구성만 바뀐 불일치 상태가 된다. state가 null인 모드는 보호 대상이 아니면 비활성으로 처리되고(:1766-1768), 의존 모드 자동 활성화/순서 정렬 없이 카테고리 순서 그대로 적용한 뒤 순서 문제 경고만 띄운다(:1780-1787). 적용 전 백업(직전 구성 프리셋 자동 저장)과 중복 제거, 쓰기 순서 교체가 필요하다.
+[높음] 낡은 중복 DLL + obj 커밋: 루트 Assemblies/Lilly.IntegratedModManager.dll 59,904B와 1.7/Assemblies/의 같은 이름 17,920B가 공존하는데, LoadFolders가 루트만 지정해 실제로는 루트 것만 로드되고 1.7 쪽은 낡은 사본으로 혼란만 준다(LoadFolders.xml:3-5, Source/Lilly.IntegratedModManager.csproj:8 OutputPath ..\Assemblies\). Source/obj/ 산출물 27개 파일(디버그 DLL 포함)이 커밋돼 있고 .gitignore가 없다.
+[중간] EnsureInitialized 정규화 구멍: Categories가 [null]이면 coreCategory/normalCategory가 루프 전에 null 원소를 잡아 이후 coreCategory.ModIds에서 NRE가 날 수 있다(Source/IntegratedModManagerMod.cs:86-87, 161-165). 폴더 중복 제거가 카테고리 ModIds 중복 제거보다 먼저 돌아, 뒤 카테고리에서 제거된 모드가 그 폴더에는 남는다(:108-150). 중복 카테고리/태그/폴더 Id, 중복 Mods 항목, 존재하지 않는 TagIds는 정규화하지 않는다.
+[중간] 프리셋 로드의 널/즉시 저장: LoadPreset은 preset.Categories/Tags/Mods와 그 원소들의 null을 검사하지 않아 손상된 프리셋에서 NRE가 나고(Source/IntegratedModManagerPage.cs:1847-1852, Copy 구현 IntegratedModManagerMod.cs:343-354, 511-514), "적용을 눌러 저장" 안내와 달리 태그 데이터는 PersistTagData로 즉시 저장된다(Page.cs:1863-1866, 1934-1961; About이 태그 즉시 저장을 명시하긴 한다).
+[중간] GUI O(n²) 재계산: DoWindowContents→DrawModList가 매 GUI 이벤트마다 GetFolderListHeight와 행 그리기를 반복하는데, MatchesSearch→FindModState(선형), GetDisplayName→FindModState(선형), HasTag→FindModState(선형), GetTagFolderModIds(할당+선형)가 중첩된다(Source/IntegratedModManagerPage.cs:92-137, 498-616, 2083-2126, 2222-2246, 2261-2275, 2419-2429). 모드 수백 개 환경에서 체감 저하가 예상된다. packageId→ManagerModData 사전 캐시와 검색 결과 캐싱이 가장 큰 개선점이다. 상세 패널의 메타데이터 리플렉션(GetModVersionText/GetDependencyText/GetWorkshopUrl→ReadMetadataValue, :723-769, 2431-2555)도 매 프레임 반복된다.
+[중간] 바닐라 모드 화면 무조건 교체 + 임의 URL 실행: WindowStack.Add Prefix가 Page_ModsConfig를 무조건 자기 페이지로 바꾸는데(Source/IntegratedModManagerPatches.cs:18-25), 페이지 생성자가 Instance null이면 예외를 던져(Source/IntegratedModManagerPage.cs:70-74) 모드 화면 자체를 열 수 없게 될 수 있다(폴백 없음). OpenUrl은 다른 모드 메타데이터에서 리플렉션으로 읽은 문자열을 스킴 검사 없이 Process.Start(UseShellExecute=true)로 실행한다(:2514-2573). http/https/steam만 허용할 것. 폴더 열기/URL 열기 catch는 메시지를 띄우는 형태라 삼키기로 보지 않았다(:1377-1380, 2569-2572).
+[낮음] 하드코딩 한국어/메타데이터 부족: UI 문자열 한국어 하드코딩 약 117곳, Languages 없음(Source/IntegratedModManagerPage.cs 전반). Preview/아이콘/PublishedFileId가 없어 워크샵 배포 메타데이터가 비어 있다.
+[정보] Scribe 데이터 클래스들은 PostLoadInit에서 null 리스트를 복구하고(Source/IntegratedModManagerMod.cs:33-42, 448-509), Tick 패치는 없다.
+
+================================================================
+8. Gravship-Null-Thing-Fix
+================================================================
+개요: C# 1파일 약 70줄. 전체 이미지 2개/11,081B, Textures 1개/4,732B. Def/Languages 없음. About/About.xml:4 packageId Lilly.GravshipNullThingFix, :8 지원 1.7, Harmony 의존+loadAfter. Assemblies/GravshipNullThingFix.dll.
+
+[낮음] 조용한 건너뜀: Prefix가 null Thing/def, carryTracker 없는 Pawn을 로그 없이 건너뛴다(Source/GravshipNullThingPatch.cs:30-36). 의도된 방어지만, 원본 버그가 계속 발생하는지 사용자가 알 수 없으므로 Log.WarningOnce 수준의 흔적이 있으면 진단에 좋다. TryDropCarriedThing Postfix가 성공+null 결과를 false로 바꾸는 것(:62-67)은 호출부가 재시도/실패 처리로 빠지는지 인게임 확인이 필요하다.
+[낮음] TargetMethod null 시 PatchAll 실패 가능: AccessTools.Method로 찾은 대상이 버전 변경으로 사라지면 패치 전체가 실패한다(Source/GravshipNullThingPatch.cs:48-60). [ThreadStatic] 깊이 카운터와 Finalizer 복원(:22-42)은 재귀/예외 상황까지 고려돼 양호하다.
+[정보] 그 외 특이사항 없음. 예외 삼키기, Tick 패치, Scribe, 하드코딩 UI 없음.
+
+================================================================
+9. Lilly-Passenger-Shuttle-Packing
+================================================================
+개요: C# 2파일 약 134줄. 전체 이미지 2개/11,838B, Textures 1개/4,732B. Def 없음. 번역 키 2개 English/Korean 일치. About/About.xml:4 packageId lilly.passengershuttlepacking, :8 지원 1.7, Harmony 의존+loadAfter. Assemblies/LillyPassengerShuttlePacking.dll.
+
+[중간] 널 참조 + 첫 수송기만 검사: SelectMaximum은 transferables 원소와 transferable.ThingDef null 검사가 없어 NRE 가능성이 있고(Source/Patches/DialogLoadTransportersPatch.cs:103-110), IsPassengerShuttleDialog은 transporters[0]만 보고 CompShuttle 여부를 판단해(:82-84) 혼합 구성에서 오판할 수 있다. 반대로 필드/메서드 리플렉션 실패는 Log.ErrorOnce로 알리는 점(:89-95)은 양호하다.
+[낮음] GUI 프레임마다 리플렉션: DoBottomButtons Postfix가 매 GUI 이벤트마다 TransportersField.GetValue와 TryGetComp를 수행한다(Source/Patches/DialogLoadTransportersPatch.cs:28-33, 69-85). 창 단위 캐싱으로 줄일 수 있으나 규모는 작다. 버튼 위치는 바닐라 버튼 너비 160f 등 하드코딩 기하에 의존한다(:14-17, 35-49); 좁으면 숨기는 방어(:41-45)는 있다.
+[낮음] Odyssey 의존 미선언: About 설명은 Odyssey 여객 왕복선이 필요하다고 하지만 modDependencies에는 Harmony만 있다(About/About.xml:9-12). DLC 비활성 시 CompShuttle 다이얼로그가 없어 조용히 무동작일 것으로 보이나, 의존성 선언이 정확하다.
+[정보] Scribe/Tick 패치, 예외 삼키기 없음. PatchAll은 Mod 생성자에서 수행된다(Source/Mod.cs:9-13).
+
+================================================================
+10. TradingOptionsOverflowFix
+================================================================
+개요: C# 2파일 약 149줄. 전체 이미지 2개/12,074B, Textures 1개/4,732B. Def/Languages 없음. About/About.xml:4 packageId lilly.tradingoptionsoverflowfix, :8 지원 1.7, :9-13 Harmony+joseasoler.TradingOptions 의존과 loadAfter. About 설명이 "원본 1.8부터 수정돼 더 이상 필요 없음, 레거시 보관"을 명시한다.
+
+[높음] 음수를 20억으로 클램프: TraderCountGuard.Clamp는 음수나 2,000,000,000 이상을 전부 2,000,000,000으로 바꾼다(Source/TraderCountOverflowPatches.cs:10-15). 오버플로로 음수가 된 재고가 0이 아닌 20억 개로 부활하고, TryMakeForStock Prefix도 count를 20억으로 통과시켜(:39-43) 실제로 그만큼 생성하려 들면 메모리/시간 폭주가 된다. 음수는 0으로, 상한은 현실적인 값으로 낮추는 편이 안전하다.
+[중간] 불필요해진 패치가 계속 개입: 원본이 수정된 현재 버전에서도 8개 패치가 전부 걸리며(Source/TraderCountOverflowPatches.cs:22-130), CountHeldBy/CountPostDealFor/TotalStackCount 계열은 저장된 스택 자체는 고치지 않고 조회 결과만 가려서(:48-68, 109-130) 다른 경로의 오버플로는 남는다. ChangeCountHeldOf Postfix는 첫 일치 스택만 고치고 return하며(:94-103), GetDirectlyHeldThings() null 검사도 없다(:94-95). 레거시 보관이라면 기본 비활성/버전 조건 안내가 낫다.
+[낮음] 의존성 메타데이터 부족: TradingOptions 의존에 steamWorkshopUrl/downloadUrl이 없고(About/About.xml:11), 문제가 있던 원본 버전 범위도 선언되지 않았다.
+[정보] HarmonyAfter로 원본 패치 뒤에 실행되도록 한 점(Source/TraderCountOverflowPatches.cs:23), 상인 측만 가드하고 식민지 재고는 건드리지 않는 범위 설정은 명확하다. Scribe/Tick/번역 키 없음.
+
+================================================================
+[심각도 총 개수]
+================================================================
+치명 0, 높음 9, 중간 21, 낮음 17, 정보 10. 합계 57건.
+내역: StopRotting 중간1/낮음2/정보1, RimWorldModBase 높음1/중간2/낮음2/정보1, SaveMapImport 높음3/중간4/낮음1/정보1, Lilly-FixedPawnGenerate-DeveloperTools-Patch 중간3/낮음3/정보1, BulkRecipeGenerator 높음2/중간4/낮음2/정보1, Zero-Path-Cost-By-Lilly 중간1/낮음1/정보1, Lilly.IntegratedModManager 높음2/중간4/낮음1/정보1, Gravship-Null-Thing-Fix 낮음2/정보1, Lilly-Passenger-Shuttle-Packing 중간1/낮음2/정보1, TradingOptionsOverflowFix 높음1/중간1/낮음1/정보1.
+
+[공통 개선 제안]
+- PatchAll 실패가 모드 전체를 죽이는 구조가 반복된다. 대상 메서드 존재를 먼저 확인하고 실패 시 로그+부분 비활성화로 떨어지는 공통 패턴을 RimWorldModBase 템플릿에 넣을 것.
+- 번역 키가 있는 모드(FixedPawn, Bulk, Passenger)는 키 일치가 양호했고, 없는 모드(StopRotting, SaveMapImport, IntegratedModManager)는 하드코딩이 집중됐다. 신규 UI는 처음부터 Keyed로 뺄 것.
+- obj/·낡은 DLL·게임 DLL 같은 산출물 위생 문제가 4개 저장소에서 반복됐다. 공통 .gitignore 템플릿 적용 권장.
+
+----- 파트 09 -----
+RimWorld 모드 저장소 감사 파트 9/14 (2026-12-31)
+대상 10개: Lilly-Custom-Storyteller, -1001-MorePreciousMineralsContinued, Roofed-Scanning, Kivotos-Student-God2, Lilly-Bill-Presets, Small-Footprint, Lilly.AdversaryTileFix, StopEnvironmentalDeterioration, Lilly.PawnLoadRecovery, Electromagnetic-Pulse-Scanner
+
+머리말/방법/한계
+- 인게임 테스트 안 함. 빌드/실행/게임 로딩을 하지 않은 정적 분석이다.
+- /tmp/audit9/<repo> 에 git clone --depth 1 https://github.com/RimWorldLilly/<repo>.git 로 얕게 클론했다('-1001-...'는 전체 URL과 '--'로 처리). HEAD: CustomStoryteller 70fe8f2, -1001 351e825, Roofed 11cc31e, Kivotos 5f84cc2, BillPresets 232f013, SmallFootprint d6ef67e, AdversaryTileFix d55638b, StopEnvironmental db85495, PawnLoadRecovery 30bcd00, Electromagnetic e2149b5.
+- 전수 grep+맥락 확인: 널 참조, 예외 삼키기, Harmony 패치, Tick/Update 성능, 캐싱, Scribe, Def XML/중복/누락 텍스처, About 메타데이터/의존성, 번역 키, 하드코딩, 최적화/개선. XML은 파싱해 defName 중복과 texPath/iconPath 참조를 대조했다.
+- 텍스처는 개수·용량만 본다(내용/품질 평가 없음). 아래 png 개수는 About/Preview·ModIcon 포함 전체 이미지 파일 기준이다.
+- 외부 모드(Adversary, Blue Archive, FixedPawnGenerate, Save Our Ship 2 등)의 실제 Def/타입 존재 여부는 이 클론만으로 검증 불가라 '확인 필요'로 표시했다. Workshop 배포본에 저장소에 없는 DLL이 있는지도 검증 불가다.
+- 심각도 태그: [심각] 저장소 그대로는 동작 불가/데이터 손실 직결, [높음] 특정 조건에서 예외·오작동·데이터 오염 가능, [중간] 성능/호환/메타데이터 문제, [낮음] 정리/표시/유지보수, [개선] 선택적 최적화·구조 개선.
+
+================================================================
+1. Lilly-Custom-Storyteller (파일 25, C# 5, 텍스처 2개 10,107B, DLL 있음, Def XML 없음, Languages 없음)
+================================================================
+개요: 기존 StorytellerDef를 딥클론해 커스텀 Def로 등록하고, 컴포넌트/필드 편집과 Incident 스케줄(GameComponentTick 250틱 간격)을 제공한다. Harmony 패치는 없다.
+[높음] 딥클론 실패를 조용히 삼켜 원본과 참조를 공유할 수 있다. 컬렉션 복제 실패 시 catch 후 memberwise로 떨어져(Source/CustomStorytellerDefManager.cs:529-543) 리스트 참조가 원본과 공유될 수 있고, 필드별 복사 실패도 로그 없이 원본 값을 유지한다(:556-565). 이 경우 복제본 컴포넌트 편집이 원본 StorytellerDef를 오염시킬 수 있는데, 사용자는 이를 알 수 없다. 실패 시 등록을 중단하거나 최소한 경고 로그와 공유 필드 목록을 남겨야 한다.
+[높음] 컴포넌트 레이아웃과 실제 comps 개수가 어긋나면 삭제/이동에서 IndexOutOfRange가 난다. EnsureComponentLayout은 hasCustomComponentLayout이 true면 개수 검증을 하지 않고 반환하며(:301-308), RemoveComponent는 profile.componentLayout.RemoveAt(index)(:248), MoveComponent는 profile.componentLayout[fromIndex](:275)를 무조건 접근한다. 설정 파일 손상/구버전 마이그레이션/원본 모드 업데이트로 개수가 달라지면 설정 UI에서 예외가 난다.
+[중간] Harmony 의존성이 불필요하다. About/About.xml:13,20과 Source/Mod.csproj가 Harmony를 요구/참조하지만 전체 C#에 Harmony 사용이 없다. Harmony 없는 환경에서 불필요하게 로딩이 막힌다.
+[중간] Incident 스케줄이 현재 스토리텔러/프로필과 무관하게 전역 설정으로 모든 세이브에서 실행되고, 실행 실패 시 250틱마다 무한 재시도한다(Source/CustomStorytellerGameComponent.cs:15-25). 매 검사마다 PawnsFinder...FreeColonists.Count(리스트 생성 가능)와 스케줄별 Find.Maps.FirstOrDefault, DefaultParmsNow를 반복한다. 실패 백오프와 맵/정착민 수 캐싱이 필요하다.
+[중간] Scribe 후 검증이 약하다. 설정 로드 시 null 제거와 nextId 보정만 하고(Source/CustomStorytellerSettings.cs:34-40) 중복 customDefName, 중복 schedule id, fieldOverrides/componentLayout 내부 null 항목은 정리하지 않는다. 중복 defName 프로필은 등록 시 Log.Error로 실패하고(DefManager.cs:34-38), 중복 schedule id는 진행 상태(GetProgress, GameComponent.cs:33)를 공유한다.
+[중간] UI 문자열이 한국어 하드코딩이고 Languages 폴더가 없다(한국어 문자열 리터럴 약 51개, 예: Source/CustomStorytellerMod.cs:38,44,117, GameComponent.cs:34). About 설명은 영어를 병기하지만 실제 설정 화면은 영어 사용자에게 한국어로만 보인다.
+[낮음] 키 입력마다 설정 파일을 쓴다. 편집기 Save가 settings.Write()를 호출하고(Source/StorytellerProfileEditor.cs:299-303) 텍스트 필드 변경 즉시 Save되며(:230-235), 메인 설정의 라벨/숫자 입력도 변경마다 Write한다(CustomStorytellerMod.cs:80-87,259-263). 디바운스나 창 닫을 때 저장이 낫다.
+[낮음] 컴포넌트 후보 탐색이 모든 어셈블리의 모든 StorytellerCompProperties를 실제로 인스턴스화해 probe하고, 실패를 조용히 건너뛴다(DefManager.cs:129-173). 생성자 부작용이 있는 타입이 섞이면 설정 창을 여는 것만으로 부작용이 생길 수 있고, 캐시(availableComponentTypes)는 무효화되지 않는다.
+[낮음] 복제 Def의 modContentPack이 원본에서 복사된 채 남고, 등록 시 ResolveReferences만 호출하며 PostLoad/ConfigErrors 검증이 없다(DefManager.cs:47-61). 출처 표기와 오류 검출이 원본 모드 기준으로 어긋날 수 있다. listOrder 계산의 Profiles.IndexOf(profile)가 -1이면 9999가 되는 것도 방어하면 좋다(:54).
+[개선] 편집기는 매 프레임 GetFields+Array.Sort와 CountEditable을 반복한다(StorytellerProfileEditor.cs:83-106,187-188). 타입별 FieldInfo 목록을 캐싱하면 UI 할당을 줄일 수 있다. Incident 선택기는 검색어 변경 시에만 필터링해( CustomStorytellerMod.cs:295-306) 이 부분은 양호하다.
+
+================================================================
+2. -1001-MorePreciousMineralsContinued (파일 15, C# 2, 텍스처 2개 110,473B, DLL 있음, Def XML 없음)
+================================================================
+개요: Long-Range Mineral Scanner의 PreciousLump GenStepDef totalValueRange를 설정 비율로 조정한다. Harmony 패치/Tick 없음. 번역 키 3개가 영어/한국어 모두 일치한다.
+[중간] Harmony 의존성이 불필요하다. About/About.xml:13,20이 Harmony를 요구하지만 C#에 Harmony 사용이 없고 설정 적용은 Def 직접 수정뿐이다(Source/Settings.cs:40-49).
+[중간] ApplyToGenStep이 설정 창 GUI 프레임마다 전체 GenStepDef를 LINQ로 스캔한다. DoSettingsWindowContents 끝에서 무조건 호출되고(Source/Settings.cs:124), 내부에서 DefDatabase<GenStepDef>.AllDefs.FirstOrDefault로 선형 탐색한다(:42-43). 값이 바뀔 때만 적용하고 대상 Def를 캐싱해야 한다. 또한 Mod 생성자 시점 적용(:58-63)은 Def 로딩 전이면 조용히 실패하는데, 실패 로그나 재시도(LongEventHandler 등)가 없어 설정 창을 열기 전까지 적용이 안 될 수 있다(설정 로드 PostLoadInit 경로는 :28-37에 있음).
+[낮음] About에 modVersion이 없고, About/Preview.png는 확장자와 달리 JPEG(JFIF) 파일이다(105,741B). Steam/게임이 관용할 수 있으나 형식 불일치는 정리 대상이다.
+[낮음] packageId와 author가 원본(papercrane1001.MorePreciousMinerals, About/About.xml:4,6) 그대로라 원본 모드와 동시 활성화 시 packageId 중복 충돌이 난다. Continued 포크의 의도일 수 있으나 incompatibleWith나 설명으로 명시하면 좋다.
+[개선] GetNamedSilentFail("PreciousLump") 캐싱, 변경 시에만 적용, 적용 실패 시 1회 경고 로그를 권장한다. Scribe 클램프(0-500, Settings.cs:28-35)와 슬라이더/숫자 입력 동기화는 양호하다.
+
+================================================================
+3. Roofed-Scanning (파일 17, C# 2, 텍스처 2개 15,272B, DLL 있음, Patch XML 1)
+================================================================
+개요: XML 패치로 스캐너 3종의 PlaceWorker_NotUnderRoof를 제거하고, Harmony Postfix로 CompScanner/CompOrbitalScanner 보유 Thing의 지붕 판정을 false로 만든다. Scribe/Tick/번역 UI 없음.
+[중간] Postfix가 RoofUtility.IsAnyCellUnderRoof 호출마다 TryGetComp를 최대 2회 수행한다(Source/RoofedScanning/ScannerPatch.cs:14-24). 이 유틸리티는 스캐너 외 건물/시스템에서도 호출될 수 있어, ThingDef 단위 캐시(HashSet<ThingDef> 또는 def.comps 검사 결과 캐싱) 없이 컴포넌트 선형 탐색을 반복한다. 또한 스캐너 Thing에 대한 모든 맥락의 지붕 검사가 false가 되므로, 다른 모드가 같은 유틸리티로 스캐너의 실제 지붕 여부를 묻는 경우까지 영향을 받는다(의도된 범위인지 문서화 필요).
+[낮음] PatchAll에 예외 방어가 없다(Source/RoofedScanning/Entry.cs:8-11). 대상 메서드 시그니처가 바뀌면 정적 생성자 예외로 모드 전체가 실패한다. XML 패치의 <success>Always</success>(Patches/AllowRoofedScannerPlacement.xml)도 대상 Def 누락을 조용히 숨긴다.
+[낮음] About author가 TheElm인데 라이선스 문구는 Copyright Lilly/GPL로 표기돼 있어 원본 저작권/라이선스 출처 대조가 필요하다(About/About.xml). 코드 자체 특이사항은 적다.
+[개선] 스캐너 Def 캐시와 Patch 준비 상태 로그를 권장한다. OrbitalScanner가 없는 환경에서도 XPath가 건너뛰도록 한 점은 양호하다.
+
+================================================================
+4. Kivotos-Student-God2 (파일 13, C# 0, 텍스처 2개 16,460B, DLL 없음(XML 전용), Def 1/Patch 1)
+================================================================
+개요: KivotosStudentLilly XenotypeDef를 추가하고 BlueArchiveFixedPawnBase의 xenotype을 교체하는 XML 전용 모드다.
+[높음] Biotech가 modDependencies에 없다. XenotypeDef와 패치 값에 MayRequire="Ludeon.RimWorld.Biotech"만 있고(1.7/Defs/XenotypeDef.xml:4, 1.7/Patches/AddGod2ToKivotosStudent.xml:14), About 의존성은 Blue Archive와 FixedPawnGenerate뿐이다. Biotech 없이 활성화하면 이종형 Def가 빠진 상태에서 고정폰 xenotype 교체만 남는 등 반쪽 적용이 될 수 있다. 아울러 About 설명 내부가 모순된다: Cheat Genes는 필수 의존성이 아니라고 하면서(About/About.xml:61,106) 필수 모드 목록에는 Cheat Genes By Lilly를 포함한다(:65,110).
+[중간] Body_Thin과 Body_Standard가 동시에 들어 있다(1.7/Defs/XenotypeDef.xml:18-19). 신체 타입 유전자는 서로 충돌하는 범주라 의도한 체형이 보장되지 않을 수 있다. 또 KivotosStudentBalance(:30)는 이 저장소에 정의가 없어 외부 모드(Blue Archive 추정)가 제공해야 하는데, 제공처가 의존성으로 명시돼 있지 않다. 해당 유전자가 없으면 Def 오류가 난다(외부 모드 확인 필요).
+[중간] PatchOperationReplace에 success/MayRequire 방어가 없다(1.7/Patches/AddGod2ToKivotosStudent.xml:11-16). BlueArchiveFixedPawnBase가 이름 변경/제거되면 패치 오류 로그가 발생한다. 주석 처리된 God2/LillyCustomGene와 구 패치가 파일에 남아 있어 유지보수 혼선도 있다(:3-8, XenotypeDef.xml:31-32).
+[낮음] Xenotype label/description이 영어 하드코딩이고 DefInjected 번역이 없다(XenotypeDef.xml:6-8). iconPath UI/Icons/Xenotypes/Baseliner(:9)는 바닐라 텍스처 참조라 누락 텍스처는 아니다. defName 중복 없음.
+[개선] Biotech를 modDependencies에 추가하고, About의 Cheat Genes 문구를 통일하고, 신체 유전자 1개만 남기거나 충돌 의도를 문서화할 것을 권장한다.
+
+================================================================
+5. Lilly-Bill-Presets (파일 31, C# 9, 텍스처 2개 8,213B, DLL 있음, Def XML 없음)
+================================================================
+개요: MakeNewBill Postfix로 표시한 Bill이 AddBill Prefix에서 프리셋을 적용받는 구조다. 번역 키 42개가 영어/한국어/코드 사용처와 모두 일치한다.
+[높음] 수량 입력 버퍼가 로드된 프리셋과 동기화되지 않아 저장 시 수량을 덮어쓸 수 있다. amountBuffer 초기값이 "10" 고정이고(Source/BillPresetsMod.cs:13) 생성자에서 선택 프리셋 수량으로 맞추지 않으며(:17-25), SaveSettings는 버퍼를 파싱해 preset.amount에 다시 쓴다(:265-274). 첫 프리셋 수량이 10이 아닌데 설정 창을 열어 바로 저장하거나 Def 선택 창에서 적용(DefSelectionWindow.cs:335가 SaveSettings 호출)하면 수량이 10으로 바뀔 수 있다.
+[중간] Def 선택 창이 매 GUI 프레임 전체 목록을 재구성한다. BuildVisibleGroups의 LINQ 필터/ToList(Source/DefSelectionWindow.cs:444-470), 그룹/카테고리별 선택 수 Count와 DefIdentity.GetKey 문자열 할당 반복(:279,307,324,356-371,405-406), 스크롤 밖 행까지 전부 그리는 구조(:304-314)라 모드가 많으면 설정 UI가 무거워진다. 검색/필터 변경 시에만 재구성하는 더티 플래그와 GetKey 캐싱이 필요하다.
+[중간] 프리셋 적용 범위가 넓다. MakeNewBill로 만든 모든 Bill이 표시되고(Source/Patches.cs:44-52) AddBill 시점에 적용되므로(:54-62), 다른 모드가 프로그래밍 방식으로 만든 Bill도 프리셋 대상이 된다. 반대로 표시 후 추가되지 않은 Bill은 ConditionalWeakTable에 GC까지 남는다(:11-19, 누수는 아님). 레시피 프리셋이 작업대 선택과 무관하게 우선 적용되는 규칙(Source/BillPresetsSettings.cs:64-73)은 문서화된 의도인지 확인이 필요하다.
+[낮음] MyLog.cs가 약 530줄인데 실제 사용은 Startup의 메시지 1회와 DebugEnabledProvider 설정뿐이다(Source/Startup.cs:17, BillPresetsMod.cs:24). 로그마다 StackTrace를 만드는 GetCallerClassName(Source/MyLog.cs:479-512)까지 포함해 유지보수 부담 대비 효용이 낮다. 프리셋 기본 이름 등 한국어 하드코딩도 남아 있다(Source/BillPreset.cs:8,19,30,43, BillPresetsSettings.cs:30).
+[낮음] 레거시 defName만으로 매칭하는 호환 경로(Source/DefIdentity.cs:29-31)는 같은 defName을 가진 다른 모드 Def까지 매칭할 수 있고, 마이그레이션은 동명 Def 전부를 선택에 추가한다(:44-56).
+[개선] amountBuffer를 선택 변경/창 열림 시 동기화하고, 선택 창 목록 캐싱을 권장한다. Scribe 검증(EnsureValid, BillPresetsSettings.cs:22-53)과 Harmony 패치 범위가 좁은 점은 양호하다.
+
+================================================================
+6. Small-Footprint (파일 21, C# 4, 텍스처 2개 9,767B, DLL 있음, Def XML 없음, Languages 없음)
+================================================================
+개요: 선택한 건축물 ThingDef와 청사진/프레임 Def의 size를 시작 시 1x1로 직접 수정하고 그래픽/상호작용 오프셋을 보정한다. Harmony/Tick 없음.
+[높음] 선택 키가 defName뿐이라 동명 Def 충돌에 취약하고, 원본 Def를 복원 없이 직접 변형한다. 설정 IsSelected는 defName만 비교하고(Source/SmallFootprintSettings.cs:87-90), 런타임 캐시도 defName 키이며(Source/SmallFootprintRuntime.cs:15-17), 청사진 매칭도 buildingDef.defName 기준이다(:187-188). 서로 다른 모드의 동명 건축물이 함께 축소될 수 있다. 또한 def.size/graphicData/interactionCellOffset를 제자리 수정하므로(:134-158) 다른 모드가 같은 Def를 읽는 순서에 따라 결과가 달라지고, 설정 해제 후에도 재시작 전까지 복원되지 않는다.
+[중간] 의존성 선언이 실제 코드와 어긋난다. Odyssey와 Biotech가 필수로 선언됐지만(About/About.xml:10-13) 코드는 범용 건축물 대상이고, 특별 취급하는 VoidMonolith(Source/SmallFootprintRuntime.cs:12,100-101, 기본 선택 SmallFootprintSettings.cs:65)는 Anomaly 계열인데 Anomaly는 선언돼 있지 않다. Odyssey/Biotech가 없는 사용자는 불필요하게 막히고, Anomaly가 없으면 기본 선택에 없는 Def가 남는다(무해하지만 불일치).
+[중간] 설정 UI가 매 프레임 전체 ThingDef를 정렬/필터링한다. DoSettingsWindowContents가 GetSelectableDefinitions()(전체 정렬)를 매 프레임 호출하고(Source/SmallFootprintMod.cs:41-43, Runtime.cs:30-39), 선택 창도 모드/카테고리 개수 계산을 위해 필터링을 반복한다(Source/BuildingSelectionWindow.cs:116,205,311-426). 후보 목록 캐싱과 더티 플래그가 필요하다.
+[중간] footprint 관련 다른 필드는 보정하지 않는다. size/그래픽/상호작용만 바꾸므로(SmallFootprintRuntime.cs:127-161) 건물 고유 PlaceWorker, 커버/통행, 설비 연결 범위 등 크기 전제 로직은 원래 크기를 가정할 수 있다. 기존 세이브의 이미 배치된 대형 건물도 시작 시 Def 크기가 바뀌어 점유 영역이 어긋날 수 있다(재시작 안내로 일부 완화).
+[낮음] UI 한국어 하드코딩(약 38개 문자열, 예: SmallFootprintMod.cs:46,49,58)이고 Languages가 없다.
+[낮음] 원본 캡처 타이밍 경합 가능성이 있다. WasOriginallyOneTile이 캡처 전이면 그 자리에서 캡처하는데(Runtime.cs:85-91), 적용 후 호출되면 이미 축소된 크기를 원본으로 기록할 수 있다. CaptureOriginalFootprints의 1회 가드(:41-46)는 이 경우 잘못된 원본을 고정한다.
+[개선] BillPresets처럼 packageId+defName 키를 쓰고, 후보 목록 캐싱, 의존성 재검토를 권장한다. Scribe 클램프와 청사진/프레임 동반 수정은 양호하다.
+
+================================================================
+7. Lilly.AdversaryTileFix (파일 13, C# 1, 텍스처 2개 10,377B, DLL+pdb+deps.json 있음)
+================================================================
+개요: AdversaryWorldComponent.InspectLine(Settlement)의 IL에서 int 반환 WorldObject.get_Tile 호출을 PlanetTile.tileId 헬퍼로 교체하는 트랜스파일러다. Tick/Scribe/Def 없음.
+[중간] 대상을 찾지 못하면 경고 후 패치를 건너뛰겠다는 의도와 달리, TargetMethod가 null을 반환하면(Source/AdversaryTileFix.cs:24-37) PatchAll(:16)이 예외를 던져 정적 생성자가 실패할 수 있다. Prepare() 가드나 PatchAll try/catch가 필요하다. Adversary가 필수 의존성이라 평소에는 드러나지 않는다.
+[낮음] Assemblies에 .pdb(11,532B)와 .deps.json이 함께 배포된다. About 의존성 중 Adversary에는 downloadUrl/steamWorkshopUrl이 없다(About/About.xml:11).
+[낮음] 교체 성공 시 매 시작 Log.Message를 남기고(:69-72), 패치 범위가 InspectLine 한 곳이라 Adversary의 다른 get_Tile 호출은 그대로 남는다. GetTileId가 null에 -1을 반환하는 것(:80-83)은 오류를 숨길 수 있으나 조사 문자열 맥락에서는 수용 가능하다.
+[개선] Prepare 가드, 성공 로그를 디버그 수준으로 낮추기, pdb/deps.json 제외를 권장한다. 트랜스파일러가 opcode/operand만 바꿔 라벨/분기를 보존하는 점은 양호하다.
+
+================================================================
+8. StopEnvironmentalDeterioration (파일 15, C# 1, 텍스처 2개 10,873B, DLL+pdb+deps.json 있음, 1.7 폴더 구조)
+================================================================
+개요: SteadyEnvironmentEffects.TryDoDeteriorate에 return false Prefix를 걸어 환경 열화를 전면 중지한다. Tick/Scribe/Def/설정 없음.
+[중간] 대상 탐색이 문자열 기반이고 예외 방어가 없다. AccessTools.Method(targetType, "TryDoDeteriorate")는 오버로드가 생기면 모호성 예외를 던질 수 있고, harmony.Patch 호출까지 try/catch가 없어(Source/StopEnvironmentalDeterioration.cs:21-29) 정적 생성자 실패로 이어진다. 컴파일 참조가 있으므로 typeof 기반 HarmonyPatch/Prepare 가드가 더 안전하다.
+[낮음] 1.7/Assemblies에 .pdb(11,724B)와 .deps.json이 배포되고, 성공 시 매 시작 Log.Message를 남긴다(:29). 켜고 끌 설정이 없어 모드 비활성화로만 제어된다. loadAfter의 Ludeon.RimWorld는 중복이다(About/About.xml:12).
+[개선] 대상 메서드 시그니처 명시, 패치 실패 시 경고 후 계속 진행, pdb/deps.json 제외를 권장한다. 열화 외 피해 API를 건드리지 않는 범위 설명은 코드 주석(:33-36)과 일치한다.
+
+================================================================
+9. Lilly.PawnLoadRecovery (파일 19, C# 4, 텍스처 2개 10,673B, DLL 없음, 번역 키 30개 일치)
+================================================================
+개요: Scribe 로딩 중 누락 Pawn/Thing 참조를 선택적으로 null 처리하고, 전투기록/관계/기억 미로딩과 tracker 복구를 제공하는 Harmony 패치 모음이다. Tick 없음.
+[심각] 저장소에 DLL이 없다. Assemblies에는 .gitkeep뿐이고 .gitignore가 /Assemblies/*를 무시한다(.gitignore:3-4). README는 Build.bat 실행을 설치 절차로 안내하므로(README.md:74-79) 의도된 소스 배포일 수 있으나, 저장소를 그대로 Mods에 넣으면 아무 기능도 동작하지 않는다. Workshop 배포본에 DLL이 있는지는 이 감사로 검증 불가다.
+[높음] PatchAll에 예외 방어가 없다(Source/PawnLoadRecoveryMod.cs:10-14). 패치 대상 시그니처가 바뀌면 Mod 생성자 예외로 설정 화면까지 함께 실패할 수 있다. DoSettingsWindowContents도 Settings null 검사가 없다(:21-24).
+[중간] 리플렉션 필드 타입이 바뀌면 로딩 중 예외가 날 수 있다. ClearList/ClearDictionary/ClearHashSet은 GetValue를 기대 타입으로 캐스팅해 null이면 새 컬렉션을 SetValue하는데(Source/RecoveryHelpers.cs:108-149), 실제 필드 타입이 달라진 경우 잘못된 타입 대입으로 ArgumentException이 Prefix 안에서 발생한다. 필드 존재/타입을 시작 시 1회 검증하고 실패한 기능만 끄는 편이 안전하다.
+[중간] 구 Lilly Battle Log Safety와 동시 활성화 금지를 About에서 경고하지만 incompatibleWith 선언이 없다(About/About.xml:31,57). 메타데이터로 막으면 중복 패치 사고를 줄일 수 있다.
+[중간] 미로딩 Prefix가 IsLoadingPass(LoadingVars/ResolvingCrossRefs/PostLoadInit, RecoveryHelpers.cs:12-15) 전체에서 동작한다. PostLoadInit 단계에서 ExposeData가 다시 호출되는 경로가 있으면, 데이터 정리와 함께 바닐라 PostLoadInit 로직까지 건너뛸 수 있다. 의도한 단계만으로 좁히는지 확인이 필요하다. MemoryThoughtHandler.ExposeData에 Prefix 패치와 Postfix 패치가 각각 걸려 있어(Source/Patches.cs:180,217) 실행 순서 의존성이 있으나, skip 시 Postfix가 가드로 빠져나가는 점(:222-226)은 양호하다.
+[낮음] 같은 "memories" 필드를 SocialMemoriesField와 MemoriesField로 중복 조회하고(RecoveryHelpers.cs:151-155), 그래픽 복구마다 Log.Message를 남긴다(:29). 리플렉션 필드 조회 실패 시 어느 기능이 꺼졌는지 시작 로그가 없다.
+[개선] 릴리스 DLL 포함 또는 GitHub Release 제공, incompatibleWith 추가, 필드 검증 로그를 권장한다. 참조 억제 범위를 Scribe 부모 타입과 설정으로 좁힌 설계(Patches.cs:45-104)와 번역 키 일치는 양호하다.
+
+================================================================
+10. Electromagnetic-Pulse-Scanner (파일 70, C# 30(1.5/1.6/1.7 중복 포함), 텍스처 5개 233,827B, DLL 1.6/1.7 각 1)
+================================================================
+개요: 전력 스캐너 건물(ThingDef 1, JobDef/WorkGiverDef 각 1)과 SoS2 셔틀 수동 스캐너 컴포넌트로 숨은 광맥을 공개하고 자동 채굴 지정을 한다. LoadFolders로 1.6/1.7 분리, texPath와 UI/Auto_Mine_Icon 텍스처 존재 확인, defName 중복은 버전 폴더 간/타입 간이라 실제 중복 아님.
+[높음] SoS2 패치의 재료에 ComponentSpacer가 두 번 들어 있다(1.7/ModCompat/SaveOurShip2/Patches/ShuttlePassiveEPG.xml:29-30, 1.6 동일). 사전형 재료 목록에서 중복 키는 XML 오류를 내거나 하나가 덮어써져 의도한 수량(합계 3 추정)과 달라질 수 있다. 하나로 합쳐야 한다. 패치 연산에 success 방어도 없어 SoS2 Def 이름이 바뀌면 패치 오류가 난다(LoadFolders의 IfModActive 가드는 있음).
+[높음] 건물 Tick이 매 틱 돌고, 최초 스캔이 맵 전체 Thing을 한 번에 순회한다(Source/1.7/Building_ElectromagneticPulseGenerator.cs:133-153,225-254). 증분 스캔도 AllThings 인덱스를 들고 있어 스캔 도중 Thing이 추가/제거되면 항목을 건너뛰거나 중복 처리할 수 있고(:158-195), 스캐너가 여러 대면 각자 맵 전체를 스캔한다. 맵 단위 공유 캐시나 더 긴 간격/해시 간격 틱이 필요하다.
+[중간] 자동 채굴 지정이 맵 전체 셀을 순회하고 지정된 광석마다 경로를 평가한다(Source/1.7/EPGAutoMineUtility.cs:48-69,104-119). 광맥 공개 순간에 스파이크가 생길 수 있다. 수동 스캐너도 공개할 때마다 AllThings 전체를 다시 flood fill 한다(Source/1.7/CompPassiveEPGScanner.cs:107-134).
+[중간] 널 참조 방어가 군데군데 약하다. WorkGiver가 GetNamed를 캐싱 없이 반복하고 pawn.Map null을 가정하며 ShouldSkip이 항상 false다(Source/1.7/WorkGiver_ScanForOreDeposit.cs:12-25). CompEPGScanner는 EPG?.RevealRandomOreDeposit(EPG.Map) 형태라 EPG가 null이면 인자 평가에서 NRE가 나고(Source/1.7/CompEPGScanner.cs:55), EPGMod.Settings null 검사가 없는 곳이 많다(:14-17,51, Building.cs:309). JobDriver의 EPG 캐스트도 target이 바뀌면 예외 가능성이 있다(Source/1.7/JobDriver_ScanForOreDeposit.cs:10).
+[중간] UI/메시지/Def 문자열이 영어 하드코딩이다. Gizmo/검사 문자열/공개 메시지(Source/1.7/CompEPGScanner.cs:64-69, Building.cs:311,358-361, Gizmo_ScanProgress.cs:34,50-53)와 Def label/reportString/verb(1.7/Defs/ThingDefs_Buildings.xml:6-7, JobDefs_ScanForOreDeposit.xml:6,17-18)에 DefInjected 번역이 없다. 설정 번역 키는 영어/한국어 9개가 일치한다.
+[낮음] 저장소 정리 상태가 나쁘다. .vs 인덱스 DB와 .suo, Source/1.6/build_diag.log(3,044,350B), Source 루트의 0바이트 .cs/.csproj 7개, 지원 버전(1.6/1.7)에 없는 Source/1.5 코드가 남아 있다. 텍스처도 64x64 아이콘이 55,803B/57,439B로 크다(개수·용량 기준).
+[낮음] Gizmo_ScanProgress.GetScanTicksSafe는 comp가 null이면 마지막 줄에서 NRE가 나는데(Source/1.7/Gizmo_ScanProgress.cs:59-64), 현재 호출처의 삼항 연산 가드에 의존한다. DrawExtraSelectionOverlays는 프레임마다 광맥 셀마다 ThingAt를 조회한다(Building.cs:320-333).
+[개선] Def 캐싱(WorkGiver), 맵 단위 스캔 공유, 1.6/1.7 코드 중복 드리프트 관리, 저장소 잡파일 제거를 권장한다. Scribe 평탄화/복원 검증(Building.cs:67-113)과 설정 클램프(EPGModSettings.cs:119-135)는 양호하다.
+
+================================================================
+심각도 총 개수
+================================================================
+심각 1건, 높음 8건, 중간 22건, 낮음 18건, 개선 10건. 총 59건.
+저장소별: CustomStoryteller 10, -1001 5, Roofed-Scanning 4, Kivotos-Student-God2 5, Bill-Presets 6, Small-Footprint 7, AdversaryTileFix 4, StopEnvironmentalDeterioration 3, PawnLoadRecovery 7, Electromagnetic-Pulse-Scanner 8. 합계 59건으로 위 총 개수와 같다(각 섹션 태그 수 기준).
+우선순위 제안: PawnLoadRecovery DLL 배포 여부 확인, BillPresets amountBuffer 덮어쓰기, EM Scanner SoS2 재료 중복과 Tick 전체 스캔, CustomStoryteller 딥클론 공유, Kivotos Biotech 의존성/신체 유전자, Small-Footprint defName 키 충돌 순으로 처리하면 좋다.
+실패/불가: 인게임 테스트 안 함. 외부 모드 Def/타입 존재, Workshop 배포본 DLL 포함 여부, 실제 성능 수치는 검증 불가로 명시했다. 클론 10개 모두 성공했다.
+
+----- 파트 10 -----
+RimWorld 모드 저장소 감사 파트 10/14 (2026-12-31)
+대상 10개: Lilly-Trader-Trade-Control, Lilly-Mod-Manager, Lilly.StandableBuildings, Auto-Seller-Plus-By-Lilly, ClaimableAndDeconstructible, Instant-Work-Supply-By-Lilly, Lilly-Apparel-Stat-Cloner, Null-Fix, Lilly-Developer-Tools-Position, Deterioration-Rate-Configuration
+
+[머리말/방법/한계]
+- 인게임 테스트를 하지 않았다. 빌드·실행·DLL 디컴파일도 하지 않았다.
+- /tmp/audit10/<repo>에 git clone --depth 1로 얕게 클론했고 10/10 성공했다. 실패한 저장소는 없다.
+- 정적 분석만 수행: 전수 grep(catch/Harmony/Tick·Update·DoWindowContents/LINQ/할당/Scribe/Translate/Log/리플렉션/DefDatabase·Find/파일IO/정적 캐시/스레드) 후 맥락 확인, About/LoadFolders/Defs/Patches/Languages XML 파싱·키 대조, defName 중복·texPath 존재 확인.
+- 텍스처는 개수·용량만 확인했다(내용·해상도 품질 미평가).
+- 소스와 동봉 DLL의 일치 여부는 검증 불가(빌드/디컴파일 미수행). 아래 지적은 소스·XML 기준이며, 워크숍 배포본이 저장소와 다르면 일부는 해당 없을 수 있다.
+- 심각도: [심각] 배포본 무동작/데이터 파괴급, [높음] 크래시·대량 성능·보안/개인정보, [중간] 기능 오동작·호환·프레임 성능, [낮음] 번역/문서/방어 부족, [정보] 양호·개선 제안(발견 총수에서 제외).
+- 발견 총수: 53건 = 심각 1, 높음 6, 중간 22, 낮음 24. (정보/양호 항목 별도)
+
+================================================================
+1. Lilly-Trader-Trade-Control
+개요: C# 16파일 4,240줄, DLL 동봉, 텍스처 1개 4KB(아이콘만, About Preview 없음), Def 1개(Lilly_OrbitalTrader, 중복 없음), Languages 없음. About: 1.7, Harmony+Lilly Framework 의존/로드순서 명시(About/About.xml:11-27).
+----------------------------------------------------------------
+[높음] 오버플로 가드가 음수 스택을 int.MaxValue로 바꿔 무한 재화를 만들 수 있음. Saturate가 음수도 int.MaxValue로 반환하고(OverflowGuardPatches.cs:12-13), ChangeCountHeldOf 후처리가 음수 stackCount를 int.MaxValue로 직접 대입한다(OverflowGuardPatches.cs:103-106). 음수는 비정상 상태 신호이므로 0으로 포화+로그가 안전하다.
+[중간] 기타 상인 정리가 2,500틱마다 전 맵 AllThings를 ToList로 복사해 전수 스캔한다(OtherTraderRemoval.cs:101,119-135,171,182,190,201-210). 맵이 크면 주기적 히치. Thing.SpawnSetup 후처리도 모든 Thing 스폰에 걸린다(OtherTraderRemoval.cs:241-250, ITrader 타입체크만이라 저렴하지만 핫패스). listerThings 중 ITrader만 따로 유지하거나 스캔 분할 권장.
+[중간] 거부 목록이 List<string>이라 WillTrade 등 핫패스 조회가 O(n), 일괄 토글은 Add마다 Contains로 O(n^2)다(TraderTradeControlSettings.cs:95-108,143-155,188-196). HashSet 캐시(변경 시 무효화) 권장. 설정 시그니처도 120틱마다 Distinct+OrderBy+Join으로 문자열을 새로 만든다(LillyTraderStockCacheWorldComponent.cs:371-408).
+[중간] 번역 키가 전혀 없고 UI/상태 문자열이 한국어 하드코딩이다(Languages 폴더 없음, 한국어 문자열 134행, 예: LillyTraderStockCacheWorldComponent.cs:59,348-351). 영어 설명이 있는 About과 달리 인게임 UI는 영어 사용자에게 그대로 한국어로 보인다.
+[낮음] IsOwnTrader가 NullReferenceException만 잡는다(TraderTradeControlSettings.cs:68-78). 다른 예외를 던지는 모드 ITrader.TraderName은 TradePatches.cs:19-23 등 패치 경로로 전파된다.
+[낮음] TraderKindDef.WillTrade 후처리가 전역 TradeSession.trader에 의존한다(TradePatches.cs:19-23). 거래 세션 밖(재고 생성 등) 호출은 필터가 적용되지 않고, 같은 TraderKind를 쓰는 다른 상인과 구분되지 않는다.
+[낮음] TraderActionLog가 로테이션/상한 없이 File.AppendAllText로 동기 기록한다(TraderActionLog.cs:44-62). 장기 플레이 시 파일 무한 성장, 틱 경로(ProcessQueuedSummon 등)에서 동기 IO.
+[낮음] About에 Preview.png가 없고(About 폴더에 About.xml/PublishedFileId.txt만), modVersion에 다른 저장소들과 달리 IgnoreIfNoMatchingField가 없다(About/About.xml:55). 필드가 없는 버전에서는 XML 오류가 될 수 있어 확인 필요.
+[정보] 재고 준비는 틱당 160개 후보 스캔+백그라운드 계획(복사 데이터만)+메인스레드 생성으로 잘 분할돼 있다(LillyTraderStockCacheWorldComponent.cs:20,149-196,548-572). Scribe 수치 정규화도 양호(TraderTradeControlSettings.cs:32-53,157-186). Harmony 패치는 개별 적용+실패 격리 구조(TraderTradeControlMod.cs:34,96-113).
+
+================================================================
+2. Lilly-Mod-Manager
+개요: C# 40파일 22,257줄(Desktop 앱 포함), DLL 동봉, 텍스처 2개 377KB, Def 없음, Languages 영242/한241키. About: 1.7, Lilly Framework+Harmony 의존(About/About.xml:11-27). LoadFolders는 루트만(LoadFolders.xml).
+----------------------------------------------------------------
+[높음] 워크숍 미리보기 이미지 URL 검증이 호스트 파싱이 아닌 부분문자열 검사라 우회 가능하고, 크기 상한 검사가 전체 다운로드 후다. "images.steamusercontent.com/ugc/" 포함 여부만 보므로(WorkshopPreviewGallery.cs:798-802) 다른 호스트 경로에 그 문자열을 넣은 URL도 통과하고, GetByteArrayAsync로 전부 받은 뒤에야 8MB를 검사한다(WorkshopPreviewGallery.cs:824-829). HTML 본문도 크기 상한 없이 ReadAsStringAsync한다(WorkshopPreviewGallery.cs:611-612). Uri.Host 정확 일치+스트리밍 상한 권장.
+[높음] 모드 폴더 재귀 삭제에 경로 봉쇄(containment)/심링크 검사가 없고, 활성·보호 검사가 확인창 생성 시점에만 있다(IntegratedModManagerPage.ModContextActions.cs:707-743). 확인창을 띄운 뒤 상태가 바뀌어도 콜백은 그대로 Directory.Delete(folderPath, true)한다. Desktop판도 동일 구조(Desktop/Program.cs:1481-1509, 실행중/공식/워크숍/활성 가드는 있음). 삭제 직전 재검증+허용 루트 하위인지 확인+휴지통 이동 권장.
+[중간] 콘텐츠 필터가 UI 스레드에서 각 모드의 모든 .cs를 ReadAllText, 모든 .dll을 ReadAllBytes+ASCII 문자열 변환해 스캔한다(ModContentFilter.cs:151-179, 호출 IntegratedModManagerPage.FiltersAndDrag.cs:699-702). 대형 모드 다수에서 필터 토글 시 수 초 멈춤 가능. 캐시 키가 packageId+루트뿐이라 세션 중 모드 업데이트 시 무효화되지 않는다(ModContentFilter.cs:89-97).
+[중간] 전체 목록 렌더링이 매 프레임 ToList+OrderBy 정렬을 하고(GetAllModsSorted, IntegratedModManagerPage.Rendering.cs:155,168-183), 뷰포트 컬링 없이 전 행을 DrawModRow한다(IntegratedModManagerPage.Rendering.cs:163-164). 상세 패널도 매 프레임 GetRequirements().ToList()를 만든다(IntegratedModManagerPage.DetailsRendering.cs:221,446). 정렬 캐시+보이는 행만 그리기 권장.
+[중간] Log.Error 전 오버로드에 Priority.First 접두 패치 2개가 걸려 특정 오류를 Warning으로 강등/억제한다(IntegratedModManagerPatches.cs:524-578,583-656). XML 문자열 역직렬화 쪽 reportedFailures HashSet은 잠금이 없고 무한 성장한다(IntegratedModManagerPatches.cs:527-528,562). DirectXmlToObject 접두 패치는 모든 XML 노드 변환마다 실행돼 로딩 오버헤드가 있다(IntegratedModManagerPatches.cs:503-511). 진단 목적은 타당하나 타 모드 오류 은폐로 오인될 수 있어 설정 토글 권장.
+[중간] 디스크 미리보기 캐시에 총량 상한이 없다(모드당 최대 6장x8MB, 30일 보관: WorkshopPreviewGallery.cs:78-89,752-759). 수백 개 모드 열람 시 GB 단위 누적 가능. Descriptions/ItemStatuses/LastUpdatedUnixTimes 사전도 Entries(100개 상한, WorkshopPreviewGallery.cs:837-851)와 달리 무한 성장한다(WorkshopPreviewGallery.cs:60-71).
+[낮음] 한국어 키 LMM_0190 누락(사용 IntegratedModManagerPage.Search.cs:192, 영어 Languages/English/Keyed/LillyModManager.xml:193에만 존재). 양쪽 모두 미사용 키 12개. 정렬 라벨은 번역 시스템을 두고 한국어 하드코딩이다(IntegratedModManagerPage.Rendering.cs:134,138).
+[낮음] 예외 삼키기가 많다: WorkshopPreviewGallery.cs:196,279,323,407,762, ModContentFilter.cs:159-244 등. 의도적 폴백인 곳이 대부분이나 로그가 전혀 없어 장애 진단이 어렵다. catch 109곳 중 상당수는 로그 있음.
+[낮음] Desktop 소스(수천 줄)와 "RimWorld 통합 모드 관리자.txt"(32KB)가 저장소 루트에 있어, 폴더째 워크숍 업로드 시 배포 용량에 포함된다. 게임 로딩에는 영향 없음(LoadFolders 루트+Assemblies만 로드).
+[정보] Scribe 설정 구조, 프리셋 원자적 저장(Desktop/Program.cs:400-401,926-934), Framework 구버전 폴백(IntegratedModManagerMod.cs:65-98,102-189)은 양호. 텍스처/Def 중복 문제 없음.
+
+================================================================
+3. Lilly.StandableBuildings
+개요: C# 1파일 27줄, DLL+PDB 동봉, 텍스처 2개 11KB, Def/Languages 없음. About: 1.7, Harmony 의존 선언(About/About.xml:9-17).
+----------------------------------------------------------------
+[중간] Harmony를 전혀 쓰지 않는데 About이 Harmony를 필수 의존성으로 선언한다(About/About.xml:9-17). 코드에 Harmony 패치가 없고 설명문도 "Harmony 패치는 사용하지 않습니다 / does not require Harmony"라고 명시한다(About/About.xml:27,36). Harmony 없는 환경에서 불필요하게 로드가 막힌다. csproj의 0Harmony 참조도 제거 가능(Mod/Mod.csproj:18-21).
+[중간] PassThroughOnly인 모든 건물 Def(타 모드 포함)를 시작 시 Standable로 일괄 변경하며 설정/제외 목록이 없다(Mod/Source/StandableBuildingsMod.cs:12-21). 통과 전용으로 설계된 건물(컨베이어, 트랩류 등)의 경로탐색·밸런스가 깨질 수 있고 세션 내 되돌릴 수 없다.
+[낮음] 대상 프레임워크가 net472로 다른 9개 저장소(net10.0)와 다르다(Mod/Mod.csproj:3). 1.7 런타임에서 동봉 DLL이 실제로 로드되는지 확인 필요(정적 분석으로는 확정 불가).
+[낮음] PDB가 Assemblies에 동봉돼 있고, 변경 건수와 무관하게 Log.Message를 항상 출력한다(Mod/Source/StandableBuildingsMod.cs:24).
+[정보] thingClass null 가드 있음(Mod/Source/StandableBuildingsMod.cs:14). Tick/LINQ/catch 없음. 특이사항 그 외 없음.
+
+================================================================
+4. Auto-Seller-Plus-By-Lilly
+개요: C# 5파일 2,919줄, DLL은 1.7/Assemblies, 텍스처 2개 285KB, Def 없음, Languages 영/한 37키 일치(1.7 폴더). About: 1.7, Auto Seller+Harmony 의존(About/About.xml:53-70). LoadFolders는 1.7 폴더만 지정.
+----------------------------------------------------------------
+[높음] GetChainTexture가 GUI 프레임마다 전 어셈블리 GetTypes()를 스캔해 "ASTextures" 타입을 찾는다(AutoSellerPlusRecovery.cs:728 호출, 270-283 구현, FindTypeByName 216-240). 창이 열린 동안 매 프레임 수만 타입 열거. GetRuleTypes의 Distinct().ToList()+OfType도 DoWindowContents와 TopButtonBar에서 프레임당 2회 실행된다(AutoSellerPlusRecovery.cs:90-99,646,883). 타입/필드/규칙타입 캐싱 필수.
+[높음] 세이브 파일 Source/티이눔.1794982098998.rws(4.6MB)가 저장소에 커밋돼 있다. 저장소 전체 용량의 대부분이며, 세이브 내용(플레이 데이터)이 공개 저장소에 노출된다. 제거+.gitignore 추가 권장(내용은 열람하지 않음).
+[중간] LoadFolders.xml이 v1.7에 "1.7" 폴더만 지정하는데(LoadFolders.xml:3-5), modIconPath Lilly_64 텍스처와 Languages가 루트에도 있다(About/About.xml:5, Textures/Lilly_64.png, 루트 Languages 29키 vs 1.7/Languages 37키). 루트 쪽은 로드되지 않는 낡은 사본으로 보이며 아이콘이 1.7/Textures에 없어 모드 아이콘이 비어 보일 수 있다. 루트 사본 정리 또는 LoadFolders에 "/" 추가 확인 필요.
+[중간] TopButtonBar에 접두 패치(원본 교체, 항상 return false)와 후처리 패치(Save/Load 버튼)가 동시에 걸린다(AutoSellerPlusRecovery.cs:619-831, AutoSellerPlus.cs:32-78). 후처리 버튼 위치(firstX=ButtonSize.x+20, AutoSellerPlus.cs:55-57)가 접두 패치의 additionalRect(AutoSellerPlusRecovery.cs:670-674)와 겹쳐, AdditonalName이 있는 규칙에서는 버튼이 포개진다. 폴백 경로의 비활성 Save/Load(AutoSellerPlusRecovery.cs:746-771)와도 중복.
+[중간] 리플렉션 멤버가 없으면 정적 초기화에서 MissingFieldException을 던진다(AutoSellerPlus.cs:35-41, AutoSellerPlusRecovery.cs:61-75, AutoSellerPlusDiagnostics.cs:26-28). Auto Seller 업데이트로 필드명이 바뀌면 PatchAll 전체가 실패해 모드 전체가 죽는다. Prepare 가드/개별 패치 격리 권장.
+[중간] EnsureDefaultRuleComponent가 GUI 그리기 중 map.components를 직접 수정하고(AutoSellerPlusRecovery.cs:653-661,168-188), 생성 실패 시 프레임마다 생성자 리플렉션 탐색을 재시도한다(로그만 억제). DoWindowContents 접두 패치는 예외 시 부분 그리기 상태에서 비상 툴바를 다시 그려 버튼이 겹칠 수 있고, Text.Font/GUI.color를 복원하지 않는다(AutoSellerPlusRecovery.cs:634-635,935-964).
+[낮음] 카테고리 정리 패치가 예외를 로그 없이 continue로 삼킨다(RWAutoSellCategoryCleanup.cs:139,178). 진단 패치의 catch도 보고서에만 남는다(AutoSellerPlusDiagnostics.cs:152,229,255).
+[낮음] 프리셋 로드가 Scribe_Deep으로 임의 XML 타입을 인스턴스화한다(AutoSellerPlus.cs:187-201). 로컬 파일이라 위험은 낮으나 파일 크기/타입 화이트리스트가 없다.
+[정보] 프리셋 경로 탐색 방지(AutoSellerPlus.cs:109-128), 임시파일+원자적 이동(AutoSellerPlus.cs:131-163), 로드 실패 시 원본 규칙 롤백(AutoSellerPlus.cs:215-253), 번역 키 영/한 완전 일치, 옵션 바인딩 Lazy 캐시(AutoSellerPlusRecovery.cs:1056-1057)는 양호.
+
+================================================================
+5. ClaimableAndDeconstructible
+개요: C# 4파일 209줄, DLL 동봉, 텍스처 3개 528KB(대부분 Preview 522KB), Def/Languages 없음. About: 1.7, Harmony 의존(About/About.xml:9-12).
+----------------------------------------------------------------
+[중간] null 방어가 부분적이다. IsClaimableBy는 building.def가 null이면 NRE(Source/Patches.cs:12), AllComps 원소가 null이어도 마찬가지다(Source/Patches.cs:18-21). DeconstructibleBy는 건물과 요청 세력이 모두 null이면 "같은 세력"으로 판정돼 true가 된다(Source/Patches.cs:93-98). Uninstall 패치는 t.def null 검사 없이 t.def.Claimable을 읽고(Source/Patches.cs:127), 세력 없는 폰(pawn.Faction==null)을 비플레이어로 취급해 설치 해제를 막는다(Source/Patches.cs:124-131).
+[낮음] 설정이 null이면 세 패치 모두 "활성"으로 폴백한다(Source/Patches.cs:49-54,66-68,119-122). Mod 생성자에서 설정이 먼저 잡히는 구조라 실제 발생 가능성은 낮으나, 설정 로드 실패 시 끌 방법이 없다.
+[낮음] Languages 없이 설정 UI가 한/영 병기 하드코딩이다(Source/ModUI.cs:17,28-37).
+[낮음] AcceptanceReport를 bool로만 반환해 바닐라의 거부 사유 문구가 사라진다(Source/Patches.cs:53,103-105). 의도된 단순화일 수 있으나 UI 피드백 저하.
+[정보] Tick/LINQ/catch/할당 핫패스 없음. Scribe 기본값 명시(Source/Settings.cs:13-21). 그 외 특이사항 없음.
+
+================================================================
+6. Instant-Work-Supply-By-Lilly
+개요: C# 1파일 260줄, DLL은 1.7/Assemblies(LoadFolders.xml 없음), 텍스처 2개 11KB, Def/Languages 없음. About: 이름 "Super Blink", 1.7, Harmony 의존(About/About.xml:3-12).
+----------------------------------------------------------------
+[높음] PatherTick 접두 패치가 목적지(path.LastNode)로 무조건 순간이동시킨다(Source/InstantWorkSupply.cs:235-257). 목적지 셀의 점유/통행 가능/폰 상태(다운·정신이상·징집·전투)를 검사하지 않고 curPath도 정리하지 않은 채 Notify_PatherArrived만 호출한다. 벽·건물 셀에 겹쳐 끼거나, 위험 지역·전투 이동까지 건너뛸 수 있다. 최소 거리 5칸(제곱 25) 조건만 있다(Source/InstantWorkSupply.cs:228,251).
+[중간] GotoThing을 Instant로 건너뛰고 StartCarryThing에서 원거리 집기를 허용한 뒤 집은 위치로 순간이동한다(Source/InstantWorkSupply.cs:117-178). 예약·금지 검사는 있으나(IsReservedPickup 102-115) 집기 성공 판정이 바닐라 거리 검사를 우회하는 구조라 타 모드 Toil과 조합 시 예상 밖 동작 가능. Toil마다 클로저 델리게이트 할당도 작업 생성 빈도만큼 발생한다(Source/InstantWorkSupply.cs:122-133,141-178).
+[낮음] Languages 없이 설정 UI 한/영 병기 하드코딩(Source/InstantWorkSupply.cs:48-60).
+[낮음] TargetMethod가 AccessTools.Method("PatherTick") 결과 null을 그대로 반환할 수 있어(Source/InstantWorkSupply.cs:230-233), 메서드명이 바뀌면 PatchAll이 예외로 실패한다. Prepare 가드 없음.
+[정보] 설정 null 시 플레이어 세력만 적용으로 폴백(Source/InstantWorkSupply.cs:91-93), Scribe 기본값 명시(75-81). LoadFolders.xml 없이 1.7 폴더만 있는 구조는 버전 폴더 자동 인식 여부에 의존하므로 확인 권장.
+
+================================================================
+7. Lilly-Apparel-Stat-Cloner
+개요: C# 19파일 5,151줄, DLL 동봉, 텍스처 3개 56KB(제작대 텍스처 존재 확인), Def 1개(Lilly_ClothingTable, 중복 없음, texPath 실존), XML 패치 1개, Languages 없음. About: 1.7, Harmony만 의존(About/About.xml:11-19).
+----------------------------------------------------------------
+[중간] 카테고리 교체 기능이 참조하는 Lilly_Costumes_Category ThingCategoryDef가 이 저장소에 없고, About 의존성에도 제공 모드가 없다(Source/Generation/ApparelDefGenerator.cs:449-455, About/About.xml:11-19). 단독 설치 시 기능을 켜도 경고만 내고 원본 카테고리를 유지하는 무동작 기능이다. Def를 동봉하거나 의존성/로드순서를 명시해야 한다.
+[중간] StatWorker.GetValueUnfinalized 후처리가 폰 스탯 계산마다 착용 의류 전체와 GetModExtension 목록을 스캔한다(Source/Patches/StatWorker_ApparelFactorsPatch.cs:13-33). 캐싱이 없어 폰 수x스탯 종류만큼 반복. 복제 의류를 입지 않은 폰에게도 비용이 든다. 폰별 factor 합산 캐시(착용 변경 시 무효화) 권장.
+[중간] CloneThingDef가 MemberwiseClone 얕은 복사라 comps/graphicData 등 하위 객체와 modExtensions 원소 객체를 원본과 공유한다(Source/Generation/ApparelDefGenerator.cs:319-342, 특히 332). 복제본 쪽에서 공유 객체를 수정하면 원본 의류까지 오염될 수 있다. 미리보기 Def도 같은 방식이다(109-132).
+[중간] Languages 없이 UI 전체가 한국어 하드코딩이다(한국어 문자열 183행, Translate 호출 0). About 영어 설명은 한국어 버튼명을 그대로 안내한다.
+[낮음] 제작대 Def 수치가 About 설명(나무 35+강철 5)과 다르다. 실제 XML은 WoodLog 1개(강철 주석 처리), WorkToBuild 1, MaxHitPoints 1,000,000이다(Defs/ThingDefs_Buildings/Lilly_ClothingTable.xml:17-29).
+[낮음] WorkGiver XML 패치가 PatchOperationAdd 단독이라 대상 노드가 없으면 패치 오류 로그가 난다(Patches/WorkGiverDef_ApparelClothingTable.xml:3-8). PatchOperationFindMod/조건부 연산 권장.
+[낮음] 복제 Def를 DefDatabase에 Add한 뒤 예외가 나면(Source/Generation/ApparelDefGenerator.cs:80-90) 등록만 되고 GeneratedApparelSources에 없어 보관 필터 이관 대상에서 빠지며, 재시도 시 이름 중복으로 건너뛴다. 설정 파일에서 읽은 스탯 값의 NaN/Infinity 검증도 UI 입력 경로에만 있다(Source/UI/StatSettingsWindow.cs:894-897).
+[정보] 필터 결과 dirty 캐시(Source/UI/ApparelClonerWindow.cs:396-434), shortHash 유일성 보장(ApparelDefGenerator.cs:34,80), 보관 필터 거부 상태 Scribe 저장(Source/Patches/StorageSettings_ClonedApparelFilterPatch.cs:36-76), 이름 충돌 시 건너뛰기는 양호.
+
+================================================================
+8. Null-Fix
+개요: C# 2파일 104줄, DLL 동봉, 텍스처 2개 7KB, Def/Languages 없음, About/PublishedFileId.txt 없음. About: 1.7, Harmony 의존(About/About.xml:9-12).
+----------------------------------------------------------------
+[중간] 방어 패치 모드 자체가 시그니처 변경에 취약하다. TryDropCarriedThing TargetMethod가 AccessTools.Method 결과를 null 검사 없이 반환하고(Source/NullFix.cs:48-60), PatchAll에 try/Prepare가 없어(Source/NullFix.cs:14-15) 대상 메서드가 바뀌면 시작 시 예외가 난다.
+[낮음] Gravship.AddThing 접두 패치가 null Thing/def, carryTracker 없는 폰이면 원본을 통째로 건너뛴다(Source/NullFix.cs:30-36). 다른 모드의 후처리/상태 기대와 어긋날 수 있고, TryDropCarriedThing 결과를 true에서 false로 뒤집는 처리(Source/NullFix.cs:62-67)는 호출자 재시도 루프를 유발할 가능성이 있다(정적 분석상 추정).
+[낮음] About/PublishedFileId.txt가 없어 워크숍 메타데이터가 다른 저장소들과 다르다.
+[정보] ThreadStatic 깊이 카운터+Finalizer 복원(Source/NullFix.cs:22-42), SameOrSubclassOf null 가드(Source/ReadingPolicyNullPatch.cs:19-33)는 정확하다. Tick/LINQ/catch 없음.
+
+================================================================
+9. Lilly-Developer-Tools-Position
+개요: C# 3파일 148줄, Assemblies에 DLL 없음(.gitkeep만), 텍스처 2개 343KB+preview.gif 719KB, Def 없음, Languages 영/한 5키 일치. About: 1.7, Harmony 의존(About/About.xml:9-12).
+----------------------------------------------------------------
+[심각] 저장소에 실행 DLL이 없다. Assemblies/.gitkeep만 있고 .gitignore가 Assemblies/*.dll을 제외한다(.gitignore:3), csproj 출력 경로도 Assemblies다(Source/DeveloperToolsPosition.csproj:6). 저장소를 그대로 모드 폴더로 쓰면 설정 창도 패치도 없는 무동작 모드다. 워크숍 배포본을 별도로 빌드해 올린다면 저장소만으로는 재현 불가하므로, DLL 커밋 또는 릴리스 첨부 필요.
+[중간] WindowStack.ImmediateWindow 전체에 패치를 걸고 매직 윈도우 ID 1593759361로만 구분한다(Source/DebugWindowsOpenerPositionPatch.cs:12-24). 바닐라 ID가 바뀌면 조용히 무동작하고, 우연히 같은 ID를 쓰는 타 모드 창도 함께 이동한다. 오프셋 적용 후 화면 밖으로 나가는지 클램프가 없어 Y +100%면 툴바가 화면 아래로 사라진다(Source/DebugWindowsOpenerPositionPatch.cs:34-38, Source/DeveloperToolsPositionSettings.cs:12-15). ClampValues도 GUI 호출마다 실행된다(비용은 작음).
+[낮음] About 미리보기가 png 340KB+gif 719KB로 이 모드 규모 대비 크다(텍스처 개수·용량 기준).
+[정보] 번역 키 영/한 일치, Scribe 후처리 클램프(Source/DeveloperToolsPositionSettings.cs:20-29), 설정 null 가드(Source/DebugWindowsOpenerPositionPatch.cs:26-30)는 양호.
+
+================================================================
+10. Deterioration-Rate-Configuration
+개요: C# 3파일 76줄, DLL 동봉, 텍스처 2개 19KB, Def 없음, Languages 영어만 2키. About: 1.7, Harmony 의존, author Zezz(About/About.xml:5,9-12).
+----------------------------------------------------------------
+[중간] 설정값에 로드 시 클램프/NaN 검사가 없다. Scribe로 읽은 값을 그대로 최종 열화율에 곱한다(Source/DetSettings.cs:7-12, Source/Patches.cs:21-24). 설정 파일을 직접 편집해 NaN/음수/거대값을 넣으면 열화 계산이 깨진다. 슬라이더 범위 0~10은 UI에서만 강제된다(Source/Deterioration.cs:22-25). PostLoadInit 클램프 권장.
+[낮음] 한국어 번역이 없고 키 이름이 DeteriorationRate/DeteriorationRateCategory로 범용적이라 타 모드 키와 충돌할 수 있다(Languages/English/Keyed/Keys.xml, Source/Deterioration.cs:21,32).
+[낮음] Postfix가 사유 목록(List<string>) 인자를 무시하고 결과만 곱하므로(Source/Patches.cs:11-24), 사유 표시와 함께 호출되는 경로에서는 표시 수치와 실제 열화율이 어긋날 수 있다.
+[정보] Tick/LINQ/catch/할당 핫패스 없음. 시그니처를 명시한 패치 대상 지정은 정확하다(Source/Patches.cs:8-18). 그 외 특이사항 없음.
+
+================================================================
+[종합]
+- 총 발견 53건: 심각 1, 높음 6, 중간 22, 낮음 24.
+- 가장 먼저 볼 것: Lilly-Developer-Tools-Position의 DLL 부재[심각], Auto-Seller-Plus의 프레임당 전 어셈블리 스캔과 세이브 파일 커밋[높음], Lilly-Mod-Manager의 이미지 URL 검증/폴더 삭제 가드[높음], Trader의 음수 스택 int.MaxValue화[높음], Instant-Work-Supply의 무검사 순간이동[높음].
+- 공통 패턴: (1) Languages 없이 한국어 UI 하드코딩(Trader/Apparel/Claimable/Instant), (2) 리플렉션 대상 부재 시 Prepare 없이 전체 실패(AutoSeller/Null-Fix/Instant), (3) GUI 프레임당 LINQ/리플렉션/정렬 반복(AutoSeller/ModManager/Apparel StatWorker), (4) About 메타데이터와 실제 코드·Def 불일치(Standable Harmony 의존, Apparel 카테고리 Def 부재, AutoSeller LoadFolders/루트 사본).
+- 실패/불가: 클론 실패 없음. 인게임 동작, DLL-소스 일치, 실제 프레임 비용, 워크숍 배포본 상태는 정적 분석으로 확정 불가.
+
+----- 파트 11 -----
+RimWorld 모드 저장소 감사 파트 11/14 (2026-12-31)
+대상 10개: BetterScenarioResearchAndTechLevelOptions, ScenarioPartClipboard, Lilly.NoBloodRainRage, Auto-Prisoner-Manager, Lilly_Cheat_Mortar_GPT, Shuttle-and-Pod-Settings, Lilly-Apparel-Layer-Manager, AutoCenterPlan, Lilly-AncientStockpile-Diagnostics, RWAutoSell_Patch
+
+머리말/방법
+- 인게임 테스트 안 함. 빌드/실행/게임 로드도 하지 않은 정적 분석이다.
+- /tmp/audit11/<repo>에 git clone --depth 1 https://github.com/RimWorldLilly/<repo>.git 로 얕게 클론한 뒤 전수 grep+맥락 확인(C# 전체, About/Defs/Patches/Languages XML, csproj, 파일 목록)을 했다.
+- 텍스처는 개수·용량만 셌고 내용/품질은 보지 않았다. About/Preview.png·ModIcon.png도 텍스처 개수에 포함해 표기했다.
+- 심각도: [상]=세이브/게임 진행 파손 또는 패치 무효화 가능성이 큼, [중]=특정 조건에서 오동작·예외·성능 저하, [하]=유지보수/번역/로그/배포 위생, [정보]=확인 메모.
+- 바닐라/타 모드 내부 API의 실제 시그니처는 이 환경에서 검증할 수 없어, 해당 항목은 "가능성/확인 필요"로 적었다. 실패/불가: 10개 모두 클론 성공, 분석 불가 저장소 없음.
+
+================================================================
+1. BetterScenarioResearchAndTechLevelOptions
+규모: C# 3파일 214줄, XML 13, 텍스처 3개 344,784B(About/Preview 172,834 + Source/original_preview 166,921 + About/ModIcon 5,029). Harmony 없음, ScenPartDef 1개.
+[중] 세션 내 이전 게임의 기술수준 변경이 복원되지 않을 수 있음: GameComponent_ScenarioFactionTechLevel.cs:28-35 LoadedGame에서 techLevel==Undefined이면 EraseChanges(playerFactionDef)로 플레이어 진영을 복원 대상에서 제외한다. 같은 실행 세션에서 앞 게임이 FactionDef.techLevel을 바꿔 둔 뒤 이 파트를 쓰지 않은 세이브를 불러오면 바뀐 값이 남을 수 있다.
+[중] 원본값 미보유 시 Undefined로 덮음: Utility.cs:47-54 EraseChanges가 FactionTechDict.TryGetValue(item) 결과(미등록 시 기본값 TechLevel.Undefined)를 무조건 대입한다. 정적 생성자(Utility.cs:12-22) 이후 추가/교체된 플레이어 FactionDef가 있으면 원래 기술수준 대신 Undefined가 된다. TryGetValue 성공 여부를 확인해 건너뛰는 편이 안전하다.
+[하] 툴팁 캐시가 지연평가 IEnumerable: Utility.cs:33-38 TechLevelUnlocks가 Where/Select 결과를 그대로 캐싱해 DoEditInterface(ScenPart_SetTechLevel.cs:82-91) 호출마다 재평가되고 LabelCap도 매번 다시 읽힌다. ToList로 물질화하면 캐싱 의도가 완성되고 언어 변경 시점도 명확해진다.
+[하] 한국어 번역 없음+enum 하드코딩: Languages에 English/German/French/ChineseSimplified만 있고 Korean이 없는데 About 설명은 한국어가 첫머리다. 또 ScenPart_SetTechLevel.cs:90,97,102에서 techLevel.ToString()을 그대로 표시해 기술수준명이 번역되지 않는다. 코드 번역 키 2개는 4개 언어 모두 존재함을 확인했다.
+[하] 배포 위생: Source/original_mod.zip(268,338B), Source/original_preview.png, *.old/*.oldversioncscproj가 저장소에 포함돼 있다. 텍스처 용량의 절반이 Source의 원본 프리뷰다.
+긍정: PostGameStart(ScenPart_SetTechLevel.cs:15-80)는 널 검사와 연구별 try/catch+Log.Error로 한 연구 실패가 전체를 막지 않고, Anomaly 탭/지식 연구 제외도 명시적이다. Scribe(ScenPart 105-113, GameComponent 38-42)는 기본값 복원까지 있다. Def 중복 없음, LoadFolders.xml 루트 위치 정상, 의존성 없음 선언과 코드 일치.
+
+================================================================
+2. ScenarioPartClipboard
+규모: C# 1파일 625줄, XML 2(About, About/LoadFolders), 텍스처 2개 101,368B(Preview 96,636 + Textures/Lilly_64 4,732). Def 없음, Languages 없음.
+[중] 패치 대상 부재 시 우아하게 실패하지 않음: ScenarioPartClipboard.cs:29-38 TargetMethod가 대상을 못 찾으면 Log.Error 후 null을 반환하는데, Harmony PatchAll(:19)은 null 대상에서 예외를 던질 가능성이 커 모드 전체 로딩이 깨질 수 있다. 또 GetParts(:173-178)는 Scenario.parts 필드가 없으면 MissingFieldException을 던지며, 호출처인 GetScenPartRect Postfix(:78-86)에는 try/catch가 없어 행마다/프레임마다 예외가 반복될 수 있다.
+[중] 붙여넣기/복제가 ScenPartDef.maxUses를 우회: InsertAfter(:330-344)가 parts 리스트에 직접 Insert만 하고 def의 maxUses나 시나리오의 추가 가능 여부를 검사하지 않는다. maxUses=1인 파트(예: 위 1번 모드의 SetTechLevel)를 복제하면 중복 파트가 생긴다.
+[중] 깊은 복제의 공유 참조: DeepClone(:403-452)은 System 네임스페이스 객체(:440-442)와 Verse/RimWorld/UnityEngine 객체(:458-484)를 그대로 공유한다. 의도된 설계(Def/Thing 보호)이지만, 그 안에 든 가변 상태(예: Verse 쪽 컬렉션을 품은 객체, System 쪽 가변 객체)는 원본과 복제본이 공유해 한쪽 편집이 다른 쪽에 샐 수 있다. readonly 필드는 CopyFields(:370-401)의 SetValue에서 예외가 나 복제 전체가 실패한다(상위 ClonePart :346-368에서 잡아 경고+메시지로 처리됨).
+[하] 번역 키 전무, UI 영어 하드코딩: 버튼 툴팁 :113,116,119, 메시지 :310,317,364가 모두 영어 문자열이고 Languages 폴더가 없다.
+[하] 메타데이터 경로 의심: About/About.xml:7 modIconPath가 "Textures/Lilly_64.png"로, 다른 저장소들의 "Lilly_64" 관례와 달라 아이콘이 안 뜰 수 있다(확인 필요). LoadFolders.xml이 루트가 아닌 About/ 아래 있어 효력이 없을 가능성이 크다(루트 Assemblies 기본 로딩이라 실해는 작음).
+[하] 프레임 비용/정적 상태: GetScenPartRect Postfix가 IMGUI 이벤트마다 parts.Contains(:85, O(n))와 CanReorder(:122-123)를 수행한다. 행 수가 적어 실해는 작지만, 클립보드 정적 필드(:304)가 시나리오/게임을 넘나들며 ScenPart 참조를 붙들고 있어 오래된 파트 붙여넣기가 가능하다.
+긍정: 드래그 상태 복구(:195-203), 순환 참조용 visited 맵, 복제 실패 시 사용자 메시지까지 갖췄다. Harmony+loadAfter 선언 일치.
+
+================================================================
+3. Lilly.NoBloodRainRage
+규모: C# 1파일 49줄, XML 1(About), 텍스처 2개 10,673B. Def/번역 없음.
+[중] Prefix가 null Hediff를 반환: NoBloodRainRage.cs:35-47이 BloodRage 추가를 취소하며 __result=null, return false 한다. AddHediff 반환값을 검사 없이 쓰는 호출처(바닐라/타 모드)가 있으면 그쪽에서 널 참조가 날 수 있다. 이 모드 단독으로는 막을 수 없는 구조적 위험이라 인게임 확인이 필요하다.
+[하] 하드코딩+무검증: defName "BloodRage"(:41)가 문자열 하드코딩이고, 대상 Def/메서드가 없으면(TargetMethods :25-33가 빈 열거) 아무 로그 없이 무효화되거나 PatchAll(:15)에서 예외가 날 수 있다. 시작 시 Def 존재 확인 로그 한 줄이면 진단이 쉬워진다.
+[하] 배포 위생: 1.7/Assemblies에 .pdb(8,284B)가 함께 들어 있고, csproj만 net472로 다른 1.7 모드들의 net10.0과 다르다(동작 문제는 아니나 빌드 환경 통일 관점).
+긍정: 시그니처 기반 TargetMethods로 오버로드 변경에 비교적 강하고, About에 Harmony+Anomaly 의존성과 "기존 BloodRage는 제거 안 함" 범위가 정확히 적혀 있다. Tick/Scribe 없음.
+
+================================================================
+4. Auto-Prisoner-Manager
+규모: C# 5파일 727줄, XML 3(About+영/한 Keyed), 텍스처 2개 10,901B. 번역 키 4개 영/한 모두 존재.
+[중] 의존성 과잉 선언: About/About.xml이 brrainz.harmony, Supes.AutoSeller.Core, lilly.autosellerplus 셋을 모두 필수로 선언하는데 코드는 RWAutoSell 어셈블리만 리플렉션으로 쓴다(AutoSellerIntegration.cs:11-13). Auto Seller Plus가 없으면 실제로는 동작 가능한데도 모드가 비활성화될 수 있다.
+[중] 250틱마다 반복되는 리플렉션/전수 스캔: MapComponentTick(AutoPrisonerManagerMapComponent.cs:20-48)는 250틱 간격으로 제한돼 있으나, 그때마다 (a) IsPlayerAttackingSettlementOf(AutoPrisonerManagerLogic.cs:106-144)가 MethodInfo를 캐싱 없이 매번 조회하고 PotentialGoodwillGain 경유로 포로당 여러 번 호출되며, (b) TryGetMapContext(AutoSellerIntegration.cs:82-148)가 AppDomain.GetAssemblies 스캔+AccessTools 조회를 매번 반복하고, (c) 판매 대상 탐색이 map.listerThings.AllThings.ToList()(MapComponent:173)로 전체 Thing을 복사한다. MethodInfo/타입 캐싱과 listerThings 그룹 조회로 크게 줄일 수 있다.
+[중] TradeSession.deal 널 가능성: AutoSellerIntegration.cs:191-228 SetTradablesPostfix 끝에서 changed이면 TradeSession.deal.UpdateCurrencyCount()를 무검사 호출한다. 거래 세션 밖에서 SetTradables가 호출되는 경로가 있으면 Postfix에서 널 참조가 난다.
+[중] 설치 순서/조기 반환: Install(AutoSellerIntegration.cs:18-80)은 Mod 생성자에서 RWAutoSell 어셈블리가 이미 로드돼 있다고 가정하고, SetTradables를 못 찾으면 CreateTrade 탐색 전에 return해 직접 거래 폴백까지 함께 죽는다. 어셈블리 로드 시점은 인게임 확인 필요.
+[하] 예외 삼키기: MapComponent IsTradeWindowOpen의 catch(:277 부근)가 본문 없이 삼킨다. 주석으로 의도는 적혀 있으나 최소 1회 로그가 있으면 진단이 된다. 그 외 catch는 Log.ErrorOnce로 잘 처리됨(Logic:135, Integration:115,167).
+[하] 거래 시도 키 충돌/로그: 배 거래 키가 "ship:"+TraderName이라 동명 상선끼리 60,000틱 쿨다운을 공유한다(MapComponent TryAutomaticSale). 석방/거래마다 Log.Message가 남는다(:98,207).
+긍정: Scribe는 MapComponent:50-64(널 복원 포함), Settings:11-16 모두 기본값이 있고, Tick 간격·쿨다운·만료 정리(RemoveExpiredTradeAttempts)가 갖춰졌다. Harmony 패치는 수동 설치 1건+PatchAll(실제 속성 패치 없음)로 범위가 좁다.
+
+================================================================
+5. Lilly_Cheat_Mortar_GPT
+규모: C# 0, Def XML 1파일(ThingDef 6개+추상 부모 3개), 텍스처 2개 11,049B. Languages 없음, Harmony 없음.
+[중] About과 실제 Def 불일치: About/About.xml:12,27은 defName "Lilly_CheatMortar"인 포탑 1종을 설명하지만 실제 defName은 Lilly_CheatMortar_GPT(Defs/ThingDefs_CheatMortar.xml:197)와 Lilly_CheatMortar_Direct_GPT(:263) 2종이다. About 자체가 프로토타입·미검증임을 밝히고 있어 의도된 상태일 수 있으나, 문서만 보고 Def를 참조하는 타 모드/사용자는 어긋난다.
+[중] 아군 오사/사거리 설계값: 두 포신 모두 range 9999, requireLineOfSight 곡사 false/직사 true(:240,306 부근), ai_AvoidFriendlyFireRadius 6인데 폭발 반경 3.5, speed 200이다. About이 아군 안전을 보장하지 않는다고 경고하긴 하나, 자동 포탑 표적 선정과 곡사 발사체의 조합은 인게임 검증 전에는 아군 피해 가능성을 배제할 수 없다.
+[하] 번역 없음: label/description이 한국어 하드코딩(:198-199,208,218,264,274,284)이고 Languages가 없어 타 언어에서도 한국어로 표시된다.
+[하] 크기 표기 불일치: 본체 size (1,1)(:61)인데 graphicData drawSize (4,4)(:27), turretTopDrawSize 2.0, fillPercent 1.0에 passability PassThroughOnly라 점유/엄폐/표시가 서로 어긋나 보일 수 있다. 치트 모드 의도일 수 있으나 확인 필요.
+[하] 배포 위생: Assets.zip 및 .fingerprint/.roles/.stamps 파일이 저장소에 포함돼 있다(ScenarioPartClipboard, Shuttle-and-Pod-Settings도 동일 패턴).
+긍정: Def 중복 없음, texPath 3종(TurretMortar_Base/Top, ShellHighExplosive)과 uiIconPath는 바닐라 경로 재사용이라 자체 텍스처 누락은 없다. 추상 부모로 곡사/직사 공통값이 정리돼 있다.
+
+================================================================
+6. Shuttle-and-Pod-Settings
+규모: C# 7파일 989줄, XML 3(About+영/한 Keyed), 텍스처 2개 66,512B(Preview 61,780+아이콘 4,732). 번역 키 61개 영/한 모두 존재.
+[중] Def 원본값 복원이 타 모드 변경을 덮을 수 있음: DefSettingsController.cs:41-46,181-259 CaptureDefaults는 최초 1회만 캡처하고 ApplyCurrentSettings는 매번 RestoreDefaults 후 재적용한다. 캡처 이후 다른 모드가 같은 CompProperties 값을 바꾸면 이 모드 적용 시 그 변경이 캡처 시점 값으로 되돌아간다. defaultsCaptured가 다시 캡처되지 않는 것도 같은 문제다.
+[중] 설정 적용 시점 불일치: Def 수치 변경은 Apply 버튼(ShuttlePodSettingsMod.cs:151-156)이나 시작 시에만 반영되지만, 날씨 우회(ShuttleWeatherRestrictionsPatch.cs:15-42), 일괄 하역(ShipJobUnloadPatch.cs:20-24), 퀘스트 용량 오버라이드(HarmonyPatches.cs:9-18)는 설정값을 실시간으로 읽는다. 체크만 바꾸고 Apply를 안 누르면 일부만 즉시 적용되는 상태가 된다. SettingsCategory(:53-56)도 "Shuttle & Pod Settings" 영어 하드코딩이다.
+[중] 목적지 도달 판정: LaunchDestinationPatch.cs:165-180 CanReachDestination은 그룹 전체의 최소 연료로 선택된 launchable 하나의 MaxLaunchDistanceAtFuelLevel만 비교해, 그룹원마다 fuelPerTile/사거리가 다르면 과대평가할 수 있다. 또 TraversalDistanceBetween이 도달 불가 시 음수(-1)를 반환하는 API라면 distance <= max 비교가 참이 돼 도달 불가 목적지가 활성화될 수 있다(바닐라 반환 규약 인게임/소스 확인 필요). 메뉴 델리게이트가 캡처한 group/pods도 클릭 시점에 일부만 재검사한다(:112-155).
+[하] NaN/Infinity 미차단: ModSettingsData.cs:107-128과 DefSettingsController의 Positive/NonNegative/Clamp01은 비교 기반이라 NaN을 걸러내지 못한다. 설정 파일 수동 편집 시 NaN 용량/연료가 Scribe로 그대로 들어갈 수 있다.
+[하] 자주 불리는 경로의 스캔/문자열 비교: CompTransporter.MassCapacity 게터 패치(HarmonyPatches.cs:9-18)가 호출마다 TryGetRuntimeCapacity→IsShuttleDef→HasComponent로 def.comps를 선형 스캔한다(캐싱 없음). 날씨 우회는 __result.Reason과 LabelCap 문자열 동등 비교(ShuttleWeatherRestrictionsPatch.cs:30-41)라 같은 사유 문구를 쓰는 다른 제한까지 우회하거나, 문구가 합쳐지면 우회 실패한다.
+[하] 로그/정적 초기화: ShipJobUnloadPatch.cs:60-64는 Drop 실패 시 ErrorOnce가 아닌 Log.Error라 하역 틱마다 반복될 수 있고, Prefix는 설정이 꺼져 있어도 GetContentsCount를 수행한다(:15-18). LaunchDestinationPatch.cs:15의 static ContentFinder 텍스처 로드는 실패 시 타입 초기화가 깨져 패치 전체가 죽을 수 있다.
+긍정: Scribe 전 항목 기본값+범위 보정(ModSettingsData:66-128), PatchAll try/catch(ShuttlePodSettingsMod:38-46), 하역 루프 상한과 무진전 중단(ShipJobUnloadPatch:47-76)이 잘 돼 있다. Harmony 4건 모두 대상이 명확하다.
+
+================================================================
+7. Lilly-Apparel-Layer-Manager
+규모: C# 4파일 765줄, XML 3(About+영/한 Keyed), 텍스처 1개 397B(Textures/Lilly_64, Preview 없음). 번역 키 22개 영/한 모두 존재. Harmony 없음.
+[중] UI 프레임당 재계산: ApparelLayerManagerWindow.cs DoWindowContents 경로에서 DrawModPane:129, DrawLayerPane:168-170, DrawApparelPane:234-238이 IMGUI 이벤트마다 Where/ToList와 LabelCap.ToString()을 반복하고, DrawToolbar:116의 CountPendingChanges(:378-386)가 전 레이어 입력 버퍼를 매 프레임 int.TryParse 한다. 레이어/의류가 많은 모드 구성에서 창을 연 동안 프레임 저하 요인이 된다. 검색어/선택 변경 시에만 보이는 목록을 캐싱하는 편이 좋다.
+[하] 상시 Trace 로그: ApparelLayerOrderController.cs:73-82,166-169,217-220이 적용/새로고침마다 Log.Message를 남긴다. 진단용으로 보이나 릴리스에서는 로그 오염이다.
+[하] 적용 시 전수 새로고침: RefreshPawnApparelOrder(:125-170)는 AllMapsWorldAndTemporary_Alive 전 폰에 리플렉션 정렬+Notify_ApparelChanged를, RefreshOutfitStandGraphics(:172-221)는 전 맵 AllThings를 스캔한다. 적용 버튼 시점에만 일어나므로 허용 범위이나, 폰/Thing이 많으면 한 번에 끊길 수 있다. 실패는 1회만 경고하고 나머지는 세기만 한다.
+[하] 원본값 캡처 시점/로드 순서: About에 modDependencies/loadAfter가 없고 원본 drawOrder 캡처(ApparelLayerOrderController:20-31)가 LongEvent( Mod.cs:20-40)에서 일어난다. 다른 모드가 그 전에 drawOrder를 바꿨으면 바뀐 값이 "원본"으로 굳는다. CaptureOriginalValues가 1회만 도는 것도 같은 맥락이다.
+[하] 널 가드 불균일: 컨트롤러는 layer.defName 공백을 검사하지만 창 BuildLayerIndex/BuildApparelIndex/LoadInputBuffers(:315-376)는 defName 널을 검사하지 않아, defName 없는 레이어가 있으면 inputBuffers[null] 등에서 예외가 날 수 있다. DrawLayerPane이 Text.Font를 Tiny→Small로 바꾸고 원래 폰트로 복원하지 않는 것도 사소한 불일치다(의류 패인은 복원함 :255-286).
+긍정: Scribe(Settings:18-47)는 중복 제거·널 복원이 있고, 미로드 모드의 오버라이드는 SaveAndApply에서 보존된다(ResetAll만 전체 삭제). 의류 그리드는 가시 행만 그리는 가상화가 돼 있다.
+
+================================================================
+8. AutoCenterPlan
+규모: C# 6파일 230줄, XML 4(About, Patches/Orders, 영/중 Keyed), 텍스처 2개 253,362B(Preview 248,630+아이콘 4,732).
+[중] 번역 설명과 실제 동작 불일치: Languages English/ChineseSimplified의 ACP_Description은 "중앙 한 칸"을 설명하지만 CenterPlan.cs:11-101 Mark는 지도 끝까지 십자선 전체를 긋고 About 설명도 십자선 기준이다. 버튼 설명만 보고 쓰는 사용자는 예상과 다른 계획을 얻는다.
+[하] 한국어 번역 없음: About/이름은 한국어가 있으나 Languages는 English/ChineseSimplified뿐이다. 코드 키 5개는 두 언어 모두 존재한다.
+[하] 교체 시 반복 CheckContiguous: CenterPlan.cs:76-90은 셀마다 RemoveCell 후 CellCount>0이면 CheckContiguous를 호출한다. 큰 지도 십자선(약 수백 셀)에서는 계획 분할 검사가 셀 수만큼 반복될 수 있다. 수동 실행/새 지도 생성 시점뿐이라 체감은 제한적이다.
+[하] 패치/메타데이터 취약점: Patches/Orders.xml의 PatchOperationAdd는 xpath 대상이 없으면 오류를 남기는 형태(success 처리 없음)이고, NewMapPatch.cs:8 HarmonyPatch(typeof(MapGenerator),"GenerateMap")는 오버로드가 늘면 모호해진다. packageId/Harmony ID가 local.autocenterplan으로 범용적이라 타 모드와 충돌 여지가 있다. 소스에 디컴파일 Token 주석이 남아 있다.
+긍정: Mark의 널/크기/PlanRed 부재 검사, 자동 표시 시 기존 계획 보호(부분 표시 방지), NewMapPatch의 try/catch+경고, 이미 표시된 경우 숨김 해제까지 갖췄다. Tick/Scribe 없음(계획 자체는 바닐라 세이브에 저장).
+
+================================================================
+9. Lilly-AncientStockpile-Diagnostics
+규모: C# 3파일(obj 제외) 171줄 중 실제 소스 3파일, XML 1(About), 텍스처 2개 13,121B. Languages 없음.
+[중] TargetMethods 과잉 매칭+인수 이름 의존: RoomGenUtility_SpawnWallAttachments_Patch.cs:18-25는 LayoutRoom 인수를 가진 SpawnWallAttatchments 오버로드를 전부 잡는데 Prefix(:28)는 thingDef/map/room이라는 인수 이름·타입이 모든 오버로드에 있다고 가정한다. 시그니처가 다른 오버로드가 있으면 Harmony 주입 실패로 PatchAll(DiagnosticMod.cs:10-11) 전체가 깨질 수 있다.
+[중] 진단 패치가 상시 비용/중복 로그: Prefix(:28-51)는 예외가 없어도 매 호출마다 DescribeThingDef와 room.rects 문자열을 조립한다. 맵 생성 중 자주 불리면 할당 부담이 되고, 예외 시 CanPlace Finalizer와 SpawnWallAttachments Finalizer가 같은 예외를 각각 Log.Error로 남겨 바닐라 로그까지 3중 기록이 된다. Prefix의 mapInfo 조립(:30-32)은 try 밖이라 여기서 예외가 나면 진단 모드가 생성 실패의 원인이 될 수 있다.
+[하] obj/ 커밋: Source/obj 아래 캐시·json·dll 4개·FileListAbsolute 등이 저장소에 들어 있고 .gitignore가 없다(.gitattributes만 존재). 로컬 절대경로가 담긴 파일이 공개될 수 있다.
+[하] 끄는 수단/번역 없음: 임시 진단 모드인데 설정으로 비활성화할 수 없고 로그 문구가 한국어 하드코딩이다(DiagnosticMod.cs:13 등). About에 임시 진단 목적은 명시돼 있다.
+긍정: Finalizer가 원래 예외를 그대로 반환해 동작을 바꾸지 않고(RoomGenUtility_CanPlace_Patch.cs:39-40), DescribeThingDef 내부 예외까지 잡아 문자열로 돌려준다(:78-81). Harmony+loadAfter 선언 일치.
+
+================================================================
+10. RWAutoSell_Patch
+규모: C# 6파일 786줄, XML 1(About), 텍스처 2개 15,299B(Preview 13,010+ModIcon 2,289). Languages 없음, supportedVersions 1.6(타 9개는 1.7).
+[상] 트랜스파일러 IL 패턴의 라벨 유실/무검증: ModPatch.cs UnCheckIsPlayerHome(:184-213)과 UnCheckIsPlayerHome2(:251-281)는 조건 분기 명령들을 제거하면서 제거되는 명령에 붙은 labels/exception 블록을 옮기지 않는다. 분기 대상이 제거 구간이면 잘못된 IL이 되거나 패치가 조용히 무효화될 수 있고, 패턴이 안 맞아도 경고 없이 통과한다. InitDiaTranspiler(:134-181)는 라벨을 codes[i+10]으로 옮기는데 i+9<count 조건만으로는 i+10==count인 경우 범위 밖 접근이 가능하다.
+[중] 정적 상태의 세이브 간 오염: ruleList/tmpmap 정적 필드(ModPatch.cs:283-285)가 게임/세이브를 넘나들며 유지되고, MapGeneratedPostfix(:306-370)는 Find.Maps.Count==1이면 ruleList를 새 지도에 복사한다. 이전 세션/세이브의 규칙이 새 게임 첫 지도에 들어갈 수 있으며 tmpmap은 Map 참조를 붙들어 메모리 누수 요인이 된다.
+[중] 설정값 미반영+중복 등록: 설정 ASAITog(:30,74,92)는 어디에서도 읽히지 않고 MapGeneratedPostfix:325가 aSMapComp.ASAITog=true로 강제한다. PawnSpawnSetup(:430-450)은 SelectedNegogiators에 Contains 검사 없이 ThingID를 추가하고 성공 로그를 무조건 남겨, 재스폰/지도 이동마다 중복과 로그가 쌓인다. onDebug 초기값 true(:29)라 설정 로드 전 패치 로그도 전부 출력된다.
+[중] try 밖 널 참조: MapGeneratedPostfix:311과 MapRemovedPrefix:375 부근은 try 진입 전에 __instance.map.IsPlayerHome을 읽고 ASMod.GetSingleton.mapComps에 중복 검사 없이 Add/Remove 한다. __instance나 map, 싱글턴이 널이면 Postfix/Prefix에서 예외가 난다. LoadGameFromSaveFileNowPatch(:288-303)도 Find.CurrentMap 널 검사가 없다.
+[하] 번역/하드코딩: ModUI.cs:47 SettingsCategory가 "RWAutoSell_Patch".Translate()인데 Languages가 없어 키가 그대로 표시되고, 설정 버튼 문구는 한국어 하드코딩(ModPatch.cs:93,108)이다.
+[하] 죽은 코드/로그 위생: harmony.PatchAll()(:63) 대상 HarmonyPatch 속성이 어셈블리에 없어 사실상 무의미하고, MyHarmony.NewHarmonyMethod(MyHarmony.cs:68-84)는 AccessTools.Method가 null을 반환해도 실패로 기록하지 않아 일부 패치만 조용히 빠질 수 있다. MyLog.ED가 "ST"를 출력하는 복사 오류(MyLog.cs:110-118)도 있다.
+긍정: MyHarmony.Patch가 원본/패치 메서드 부재를 로그로 남기고(MyHarmony.cs:29-63), 규칙 복사는 DeepCopy를 거치며, Scribe(ModPatch.cs:69-87)는 널 복원이 있다. About 의존성(Harmony+Auto Seller)과 loadAfter는 코드의 직접 참조(RWAutoSell/RWASFilterLib)와 일치한다.
+
+================================================================
+심각도 총 개수
+[상] 1건, [중] 22건, [하] 27건, [정보] 0건. 합계 50건.
+저장소별: BetterScenarioResearchAndTechLevelOptions 중2·하3 / ScenarioPartClipboard 중3·하3 / Lilly.NoBloodRainRage 중1·하2 / Auto-Prisoner-Manager 중4·하2 / Lilly_Cheat_Mortar_GPT 중2·하3 / Shuttle-and-Pod-Settings 중3·하3 / Lilly-Apparel-Layer-Manager 중1·하4 / AutoCenterPlan 중1·하3 / Lilly-AncientStockpile-Diagnostics 중2·하2 / RWAutoSell_Patch 상1·중4·하2.
+공통 패턴: (1) 리플렉션/문자열 기반 연동(Auto Seller, SettlementUtility, SpawnWallAttatchments, BloodRage)의 캐싱·실패 로그 부족, (2) Def 전역값 변경 모드(기술수준/셔틀 수치/레이어 drawOrder)의 원본 캡처 시점과 타 모드 간섭, (3) Languages 부재 또는 한국어 누락이 10개 중 6개, (4) Assets.zip·obj·.pdb·원본 zip 등 배포 위생 파일 혼입.
+
+----- 파트 12 -----
+RimWorld 모드 저장소 감사 파트 12/14
+대상: Lilly-Framework, ResourcePodGenerate, MeteoriteMineablesPatch, WaterBodyFishMod, Lilly-Custom-Gene, Lilly-Equipment-Def-Preset-Creator, Adaptive-Storage---Global-Settings, Lilly-Cheat-Edit, Lilly-Transport-Speed, BlueArchive
+방법: /tmp/audit12/<repo>에 git clone --depth 1 후 정적 분석만 수행. 전수 grep(널 참조·예외·Harmony·Tick/Update·캐싱·Scribe·Def XML/중복/텍스처·About/의존성·번역 키·하드코딩) 후 맥락 확인. 텍스처는 개수·용량만 확인.
+주의: 인게임 테스트 안 함. 빌드·실행 안 함. 따라서 Harmony 대상 시그니처, 실제 프레임 비용, 세이브 호환은 런타임에서 확정되지 않았다. Adaptive-Storage---Global-Settings는 소스 없이 DLL만 있어 코드 감사 불가, BlueArchive는 모드 패키지가 아닌 소스만 있어 Def/번역/텍스처 대조 불가(각 섹션 명시).
+심각도 총 개수: [심각] 2, [높음] 7, [중간] 19, [낮음] 22, [정보] 10, 합계 60건.
+
+================================================================
+1. Lilly-Framework
+규모: C# 71파일 17,621줄, XML 3, 텍스처 2개 8,090B(About/Preview.png 포함, Textures/Lilly_64.png 존재), DLL 342,016B.
+- [중간] StatWorker 핫패스: 모든 스탯 계산 postfix에서 착용 의류 전체 + 주무기를 순회하고 매번 GetModExtension을 호출한다. 확장 없는 일반 장비가 대부분인 환경에서도 비용이 붙으므로, 확장 보유 Def 집합 캐시나 소비자 등록 시에만 패치 활성화가 필요하다. 근거: Source/Patches/StatWorker_EquipmentFactorsPatch.cs:9-27,30-41
+- [중간] 렌더 핫패스: PawnRenderNodeWorker_Body.CanDrawNow postfix가 그리기 판정마다 착용 의류·레이어·GetModExtension을 순회한다. HideBaseBody 정책 보유 의류가 없을 때도 조기 종료 플래그가 없다. 근거: Source/Patches/PawnRenderNodeWorkerBodyPatch.cs:8-25
+- [낮음] 전역 UI 패치 범위 넓음: Listing_Standard.ButtonText, Widgets.CheckboxLabeled(활성 시 바닐라 그리기 교체), GenUI.DistFromRect, FloatMenu.UpdateBaseColor를 패치한다. 일부는 조기 종료하지만 타 모드 UI 패치와 충돌·순서 의존이 생긴다. 근거: Source/Patches/ModOptionsMenuEntryPatches.cs:41-52, Source/Patches/CheckboxLabeledPatch.cs:14-35, Source/UI/EquipmentSettingsHoverSubMenuOption.cs:308,334
+- [낮음] 맨 catch로 예외 삼킴(대부분 폴백 의도이나 진단 불가): 스토리텔러 필드 파싱·복제·타입 열거 등. 근거: Source/Storytellers/StorytellerFieldOverrideUtility.cs:190,218, Source/Storytellers/StorytellerDefCloneUtility.cs:89, Source/Storytellers/StorytellerComponentUtility.cs:43, Source/Core/SafeExecutionUtility.cs:124. 나머지 catch 33건 중 대부분은 Log.Warning/Error로 남긴다.
+- [낮음] 기본 이름 한국어 하드코딩 39개 리터럴: 번역 키가 한/영 231/231로 완비됐는데도 기본 프리셋·설정 이름은 한국어로 생성·저장된다. 근거: Source/Settings/EquipmentSettingsModels.cs:147,451, Source/UI/EquipmentPresetLibraryWindow.cs:26,422
+- [정보] 특이사항 없음(양호): Tick 없음, DoWindowContents 9곳, ModCategoryTreeDrawer·CommonTabDrawer에 참조 동일성 기반 캐시(Source/UI/ModCategoryTreeDrawer.cs:139-163,416-531), Scribe 모델 PostLoadInit EnsureDefaults, 런타임 Def 복제 시 shortHash 유일성·기존 Def 보호(Source/Application/EquipmentDefCloneService.cs:65-92,297-309), About에 Harmony 의존성+loadAfter 명시, Def XML 없음이라 defName 중복·texPath 누락 해당 없음, 사용 번역 키 중 미등록은 ModSettings/Mods/NewColony/Options로 바닐라 키로 추정.
+
+================================================================
+2. ResourcePodGenerate
+규모: C# 3파일 209줄, XML 3, 텍스처 3개 911,104B(Preview.png 904,083B가 대부분).
+- [높음] About/ModSync.xml·Manifest.xml이 다른 모드(Capture Them) 잔재: ModSync ID·ModName·Owner/Project가 CaptureThem을 가리켜 ModSync류 업데이트 도구가 엉뚱한 모드를 조회·다운로드할 수 있다. 근거: About/ModSync.xml:3-12, About/Manifest.xml:3-10
+- [중간] 바닐라 생성 완전 교체 + 빈 포드 가능: Prefix가 parms를 무시하고, 첫 후보의 시장가치가 0 이하이거나 후보가 null이면 아무것도 넣지 않은 채 return false로 바닐라까지 막는다. 근거: Source/ModPatch.cs:29-51,76
+- [중간] 설정 UI에서 매 프레임 Normalize 호출: 최소값을 최대값보다 크게 입력하는 순간 최대값이 즉시 끌려 올라가지만 텍스트 버퍼는 갱신되지 않아 표시값과 실제값이 어긋난다. 근거: Source/ModUI.cs:44-61, Source/Settings.cs:33-38
+- [낮음] Rand.Range(int,int) 상한 배타라 stackCountMax에 도달하지 못하고, 남은 가치보다 비싼 첫 아이템은 stackCount를 1로 강제해 예산을 초과한다. 근거: Source/ModPatch.cs:53-61
+- [낮음] 번역 키 없음: 한/영 병기 하드코딩 라벨, Languages 폴더 없음. 근거: Source/ModUI.cs:42-64
+- [정보] 양호: 설정 null 시 바닐라 폴백(Source/ModPatch.cs:31-33), Scribe 기본값+NaN/Infinity·범위 보정(Source/Settings.cs:17-38), Harmony 대상 시그니처 명시, Tick 없음, Def XML 없음, About Harmony 의존성+loadAfter 명시, modIconPath Lilly_64 존재.
+
+================================================================
+3. MeteoriteMineablesPatch
+규모: C# 4파일 251줄, XML 3, 텍스처 3개 732,187B(Preview.png 725,166B).
+- [높음] ModSync/Manifest가 Capture Them 잔재이며 Manifest의 manifestUri·downloadUri가 실제로 타 저장소를 가리킨다. 근거: About/ModSync.xml:3-12, About/Manifest.xml:3,9-10
+- [중간] min/max 검증 없음: 음수·min>max를 그대로 IntRange에 넣어 바닐라 ThingSetMaker_Meteorite 정적 필드를 교체한다. About 설명도 자동 보정 없음을 인정한다. UI 버퍼도 매 프레임 tmp를 재설정해 입력 중 표시가 흔들릴 수 있고, 값 적용은 ExposeData/생성자 시점뿐이라 설정 창에서 바꾼 직후 즉시 반영되지 않는다(WriteSettings 경유 시 반영). 근거: MeteoriteMineablesPatch/Settings.cs:25-28,38-44, MeteoriteMineablesPatch/ModUI.cs:51-57
+- [낮음] onDebug가 사실상 무효: 기본값 true, Scribe 기본 false인데 MyLog.Message가 플래그를 보지 않아 ST/ED 로그가 항상 찍힌다. 근거: MeteoriteMineablesPatch/Settings.cs:11,18,25, MeteoriteMineablesPatch/ModUI.cs:24-27, MeteoriteMineablesPatch/MyLog.cs:65-75
+- [낮음] 한국어 문장 자체를 번역 키로 사용하고 Languages가 없어 타 언어에서는 한국어 그대로 표시, 툴팁은 "."이다. 근거: MeteoriteMineablesPatch/ModUI.cs:51,55,70
+- [낮음] Harmony 의존성을 선언했지만 패치는 없고, readonly 정적 필드 리플렉션 교체에 의존해 게임 업데이트 시 조용히 실패(로그는 남음)할 수 있다. 근거: About/About.xml의 modDependencies, MeteoriteMineablesPatch/Settings.cs:38-57
+- [정보] 양호: catch에서 예외 로그, Scribe 키·기본값 존재, Tick 없음, Def XML 없음, modIconPath 존재. supportedVersions 1.6/1.7이나 루트 Assemblies 단일 DLL이라 버전별 분리는 없음.
+
+================================================================
+4. WaterBodyFishMod
+규모: C# 1파일 231줄, XML 1, 텍스처 3개 346,555B(Preview.png 339,534B).
+- [높음] 공유 Def 직접 변조: ApplyMaxPopulation이 BiomeDef.maxFishPopulation(전 맵·전 물가 공유 Def)을 덮어쓰고 Population을 최대치로 리셋한다. SetFishTypes가 불릴 때마다 물고기가 공짜로 재충전되고, 같은 바이옴 다른 맵에도 전파된다. 근거: Source/WaterBodyFishMod.cs:177-186
+- [중간] 세이브 로드 후 자동 적용 타이밍 의심: LoadGameFromSaveFileNow postfix에서 ApplyToAllMaps를 호출하는데, 이 메서드는 실제 로드를 LongEvent로 큐잉하는 구조라 postfix 시점에는 아직 옛 맵/맵 없음 상태일 수 있다. 인게임 확인 필요. 근거: Source/WaterBodyFishMod.cs:100-121,188-207
+- [중간] 바이옴 fishTypes가 null이면 return false로 바닐라 초기화를 막으면서 shouldHaveFish를 정리하지 않아 상태가 어긋날 수 있다. 근거: Source/WaterBodyFishMod.cs:143-146,166-174
+- [낮음] 설정 UI 버퍼를 매 프레임 재설정하고 settings null 가드가 없다. 근거: Source/WaterBodyFishMod.cs:36-39
+- [낮음] 한국어 하드코딩, Languages 없음. 디버그 출력은 defName 없이 description만 로그한다. 근거: Source/WaterBodyFishMod.cs:36-55,209-222
+- [정보] 양호: Harmony 설치 실패 시 UnpatchAll 후 로그(Source/WaterBodyFishMod.cs:90-133), 리플렉션 필드 누락 시 바닐라 폴백(:149-164), Scribe 음수 보정(:65-73), Tick 없음, Def XML 없음, About Harmony 의존성+loadAfter 명시.
+
+================================================================
+5. Lilly-Custom-Gene
+규모: C# 20파일 7,029줄, XML 8, 텍스처 2개 42,821B. Def 4개(defName 중복 없음), texPath/iconPath Lilly_64 존재.
+- [중간] Biotech 의존성 미선언: 설명은 Biotech 필수라 하지만 modDependencies에는 Harmony만 있고 loadAfter에도 Biotech가 없다. Def 대부분은 MayRequire="Ludeon.RimWorld.Biotech"를 달았으나 GeneCategoryDef만 빠져 있어, Biotech 없을 때 카테고리 Def 로드 오류 가능성이 있다. 근거: About/About.xml:9-18,82, Defs/GeneCategories/LillyCustomGeneCategory.xml:3, Defs/GeneDefs/CustomGene.xml:3
+- [중간] 250틱마다 전체 폰 스캔: GameComponentTick이 대상이 있으면 AllMapsWorldAndTemporary_Alive 전체를 순회하며 List.Contains로 종족/유전자형을 대조한다. 폰이 많은 후반·월드 폰 많을 때 주기적 스파이크. HashSet 캐시와 변경 시에만 스캔 권장. 근거: Source/Gene/CustomGeneGameComponent.cs:24-31, Source/Gene/GeneDefConfigurator.cs:401-445
+- [낮음] UI 한국어 하드코딩 510개 리터럴, Translate 사용 0, Languages는 한국어 DefInjected 6키뿐이라 영어 환경에서도 UI가 한국어다. 근거: Source/LillyCustomGeneMod.cs:61-120 외 전 UI, Languages/Korean/DefInjected/*
+- [낮음] GetPartHealth postfix 경로에서 ShouldProtectBodyPart가 호출마다 DefDatabase.GetNamedSilentFail로 GeneDef를 조회한다. 정적 캐시 권장. 근거: Source/Patches/HediffSetProtectedBodyPartPatch.cs:10-20, Source/Gene/GeneDefConfigurator.cs:94-104
+- [정보] 양호: catch 21건 전부 로그/오류 반환, Scribe 컬렉션은 모드 생성자 EnsureDefaults로 null 복원(Source/LillyCustomGeneMod.cs:28-29, Source/Settings/CustomGeneSettings.cs:186-215), 프리셋 파일명 sanitize(.. 차단, Source/Settings/GeneSettingsPresetManager.cs:428-458), ThoughtWorker는 설정만 보는 경량 체크, PawnGenerator postfix 널 가드 경유. 기본 MoodEffectValue 1000은 의도된 치트성 기본값으로 보임(Source/Settings/CustomGeneSettings.cs:38).
+
+================================================================
+6. Lilly-Equipment-Def-Preset-Creator
+규모: C# 13파일 7,108줄, XML 6, 텍스처 3개 23,089B. Def 3개(중복 없음), 작업대 texPath 존재.
+- [중간] StatWorker 핫패스 + Framework와 중복 패치: Framework와 동일하게 GetValueUnfinalized postfix에서 착용 의류 전체를 순회한다. 두 모드 동시 설치 시 패치가 겹치고, 한 Def에 양쪽 확장이 모두 붙으면 배율이 이중 적용될 수 있다. SortWornApparelIntoDrawOrder postfix도 매번 OrderBy+ToList 할당. 근거: Source/Patches/StatWorker_EquipmentFactorsPatch.cs:9-41, Source/Patches/PawnApparelTrackerSortLayerOrderPatch.cs:14-33, Lilly-Framework/Source/Patches/StatWorker_EquipmentFactorsPatch.cs:9-41
+- [중간] 런타임 Def 등록/갱신의 잔존 문제: 선택 해제한 복제 ThingDef는 재시작 전까지 제거되지 않으며(About에 고지됨), CopyPublicDefFields로 기존 Def를 덮는 방식은 타 모드가 잡은 참조·캐시와 어긋날 수 있다. 근거: About/About.xml 안전 및 제한 항목, Source/Generation/EquipmentDefGenerator.cs:180-235,292
+- [낮음] UI 한국어 하드코딩 553개 리터럴, 번역 키는 한/영 10/10뿐이라 영어 설명과 달리 UI는 한국어다. 근거: Source/Mod.cs:73-135 외 전 UI, Languages/*/Keyed/EquipmentDefPresetCreator.xml
+- [낮음] 전용 작업대가 치트 스탯(WorkToBuild 1, MaxHitPoints 1,000,000, 비용 WoodLog 1)이며, WorkGiver 패치는 조건 없는 PatchOperationAdd라 대상 xpath가 없으면 패치 오류 로그가 난다. 근거: Defs/ThingDefs_Buildings/Lilly_EquipmentTable.xml:18-27, Patches/WorkGiverDef_EquipmentTable.xml:3-14
+- [정보] 양호: 기존 Def 소유권(generated+modContentPack) 확인 후에만 갱신, shortHash 유일 할당+InitializeShortHashDictionary(Source/Generation/EquipmentDefGenerator.cs:180-221,1728), catch 9건 로그, Scribe EnsureDefaults, 파일명 sanitize, Tick 없음, About Harmony 의존성+loadAfter 명시, Framework 불필요 명시와 실제 코드 참조 없음 일치.
+
+================================================================
+7. Adaptive-Storage---Global-Settings
+규모: C# 0파일, XML 10, 텍스처 6개 1,473,619B, 1.7/Assemblies/AdaptiveGlobalSettings.dll 155,648B. 소스 없음으로 널 참조·예외·Harmony·Tick·Scribe 코드 감사 불가.
+- [높음] 소스 부재: DLL만 배포돼 정적 분석으로 안전성·성능을 검증할 수 없다. 근거: 1.7/Assemblies/AdaptiveGlobalSettings.dll, 저장소 내 .cs 0개
+- [높음] 1.6 지원 선언과 실제 구성 불일치: supportedVersions 1.6/1.7, LoadFolders v1.6이 1.6 폴더를 가리키지만 저장소에는 1.7 폴더만 있어 1.6에서는 DLL·언어·텍스처가 로드되지 않는다. 근거: About/About.xml:6-9, LoadFolders.xml:3-10
+- [중간] loadAfter에 Harmony 누락: 의존성에는 Harmony와 Adaptive Storage Framework가 있으나 loadAfter에는 ASF만 명시됐다. 근거: About/About.xml:40-56
+- [낮음] 영어 번역만 존재: Keyed 144키(중복 없음), 한국어 Languages 없음. 한국어 설명과 달리 UI는 영어다. 근거: 1.7/Languages/English/Keyed/*.xml
+- [낮음] 버튼 텍스처 과대·중복: gear/gear2가 png와 dds 양쪽으로 있고 DDS가 각 349,700B다. 근거: 1.7/Textures/Things/UI/Buttons/gear.dds, gear2.dds, gear.png, gear2.png
+- [정보] About 메타데이터는 packageId·의존성(ASF+Harmony)·modVersion 존재, Def/Patch XML이 없어 defName 중복·texPath 누락 해당 없음, About/ModIcon.png·Preview.png 존재(modIconPath는 미지정).
+
+================================================================
+8. Lilly-Cheat-Edit
+규모: C# 4파일 546줄, XML 3, 텍스처 2개 9,603B.
+- [중간] 전역 Def 변조와 스냅샷 시점 의존: StaticConstructorOnStartup에서 원본을 캡처해 벽 제외 전 건물의 placeWorkers·researchPrerequisites 등을 비운다. 이후 타 모드가 런타임으로 바꾼 값은 토글 시 캡처 시점 값으로 되돌려질 수 있고, graphicData가 Def 간 공유 참조면 drawSize 변경이 다른 Def까지 번진다. 근거: Source/Patches/DefSettingsApplier.cs:14-23,70-79,145-179,223-239,340-348
+- [중간] 설치 크기 1x1 강제: 이미 배치된 건물·청사진의 점유 셀과 어긋나 경로·상호작용 셀 문제가 생길 수 있다(치트 의도는 명시됨). 근거: Source/Patches/DefSettingsApplier.cs:203-221,230-233
+- [낮음] 스캐너 패치에서 parent 널 가드 없이 Spawned를 보고, CanUseNow 호출마다 GetComp를 2회 수행한다. 근거: Source/Patches/ScannerRoofPatch.cs:15-45
+- [낮음] FindDef가 GetNamedSilentFail 대신 전 ThingDef 선형 스캔을 반복한다(설정 변경 시에만이라 영향 작음). 근거: Source/Patches/DefSettingsApplier.cs:203-215,252-268
+- [낮음] 하드코딩 DefName(RH_RepairHub_Large, HC_Omni* 9종) 중 loadAfter는 OmniFacilities만 명시됐고 Repair Hub 쪽 패키지는 없다. 없는 Def는 안전하게 건너뛴다. 근거: Source/Patches/DefSettingsApplier.cs:26-40, About/About.xml loadAfter
+- [정보] 양호: 설정 마스크 캐시로 변경 시에만 재적용(Source/Patches/DefSettingsApplier.cs:53-68), 원본 스냅샷 복원, Scribe bool 17개 기본값, 번역 키 한/영 25/25, Tick·catch 없음, Def XML 없음, About Harmony 의존성 명시.
+
+================================================================
+9. Lilly-Transport-Speed
+규모: C# 3파일 259줄, XML 1, 텍스처 2개 108,839B(Preview.png 104,107B).
+- [중간] 설정 창이 매 프레임 전 ThingDef를 스캔·LINQ 정렬한다. IMGUI는 프레임당 여러 번 그려지므로 셔틀 Def 목록 캐시가 필요하다. 근거: Source/TransportSpeedSettings.cs:72-78
+- [중간] 이동 중 매 틱 반사 호출: TravellingTransporters postfix가 TraveledPctStepPerTick 조회마다 Shuttle 프로퍼티 GetValue + TryGetComp를 수행한다. 또한 TargetMethod가 null을 반환하면 PatchAll 예외를 잡는 곳이 없어 모드 초기화가 실패할 수 있다. 근거: Source/TransportSpeedPatches.cs:17-21,42-65, Source/TransportSpeedMod.cs:14-15
+- [낮음] 한국어 하드코딩, Languages 없음. 근거: Source/TransportSpeedMod.cs:20, Source/TransportSpeedSettings.cs:85-120
+- [낮음] 기본값과 0.05 이내면 개별 배율 설정을 삭제하는 방식이라 슬라이더 미세 조정 시 의도와 다르게 기본값으로 흡수될 수 있고, 그리기 도중 딕셔너리를 수정한다. 근거: Source/TransportSpeedSettings.cs:97-117
+- [정보] 양호: Scribe PostLoadInit에서 null 딕셔너리 복원+NaN/Infinity·범위 클램프(Source/TransportSpeedSettings.cs:54-69,151-159), 설정 null 가드, Tick 자체 구현 없음, Def XML 없음, About Harmony 의존성+loadAfter 명시, modIconPath 존재.
+
+================================================================
+10. BlueArchive
+규모: C# 79파일 4,727줄, XML 0, 텍스처 0개 0B. About/Defs/Languages/Assemblies/Textures 없음.
+- [심각] 설치 가능한 모드 패키지가 아님: About·Defs·Languages·Assemblies·Textures가 없고 소스만 있다. 코드는 FPGDefOf/BA_TraitDefOf의 Def, 번역 키 56개, FixedPawnGenerate·Harmony 참조를 전제하지만 이를 제공하는 파일·의존성 선언이 저장소에 없다. 근거: FPG_BlueArchive/FPGDefOf.cs:11-23, FPG_BlueArchive/BA_TraitDefOf.cs:11-47, FPG_BlueArchive/FPG_BlueArchive.csproj의 Reference(Harmony/Fixed_Pawn_Generate/Assembly-CSharp 상대 HintPath)
+- [심각] 디컴파일 산출물이라 그대로 컴파일 불가: rect..ctor 같은 무효 구문이 13곳, Token 주석이 수백 개 있다. 근거: FPG_BlueArchive/Mod_FPG_BlueArchive.cs:108,141, FPG_BlueArchive/Dialog_GachaInterface.cs:63,69,78,92,114,149, FPG_BlueArchive/WeaponChargesGizmo.cs:33,41
+- [높음] Harmony PatchAll 중복: 같은 ID로 StaticConstructorOnStartup 두 곳에서 PatchAll을 호출해 모든 패치가 이중 적용될 수 있다(피해·경험치·학습 등). 근거: FPG_BlueArchive/HarmonyStartUp.cs:8-15, FPG_BlueArchive/BlueArchiveHarmonyStartUp.cs:8-15
+- [높음] CompForeseeDream이 매 틱 전 스토리텔러 컴포넌트를 순회하며 DebugTablesIncidentChances를 호출한다. 간격 제한·널 가드가 없어 로그 폭주와 틱 비용이 우려된다. 근거: FPG_BlueArchive/CompForeseeDream.cs:21-32
+- [중간] 널 참조 위험: SkillRecord 패치가 Pawn.story를 가드 없이 보고, 사회적 ThoughtWorker들은 상대(other).story를, Presence류는 FreeColonistsSpawned 전체를 매 판정마다 스캔한다. 근거: FPG_BlueArchive/BA_SkillRecordHarmony.cs:14, FPG_BlueArchive/ThoughtWorker_BA_Sensei.cs:27, FPG_BlueArchive/ThoughtWorker_BA_RomanticistPresence.cs:21-25, FPG_BlueArchive/ThoughtWorker_BA_MascotPresence.cs:21-25
+- [중간] Scribe 컬렉션 널 복원 누락: spawnedPawns가 null이면 PostLoadInit RemoveAll에서 예외, targetVecs·subProjectile도 가드 없음, GameComponent는 dropBonus 널 가드 없이 ExposeData 호출. 근거: FPG_BlueArchive/CompAbilityEffect_Summons.cs:128-132, FPG_BlueArchive/Projectile_MutsukiEx.cs:32-33, FPG_BlueArchive/GameComponent_FPG_BuleArchive.cs:63-67
+- [중간] 무기 충전 이중 틱 의심: 어빌리티 컴포넌트가 CompTick에서 무기 CompWeaponCharges.CompTick을 수동 호출하는데, 무기 컴포넌트 자체도 CompTick을 가지므로 충전 감소가 이중으로 진행될 수 있다. 근거: FPG_BlueArchive/CompAbilityEffect_LaunchProjectileCharges.cs:71-80, FPG_BlueArchive/CompWeaponCharges.cs:98-110
+- [낮음] 하드코딩과 고정 크기 버퍼: defName "Shiroko"를 GetNamed(throwOnFail)로 조회, 태그 "BlueArchive"·텍스처 경로 하드코딩, gachaFailItemsBuffer가 string[100] 고정이라 항목 100개 초과 시 인덱스 예외. 근거: FPG_BlueArchive/ModFixer.cs:37, FPG_BlueArchive/GameComponent_FPG_BuleArchive.cs:63, FPG_BlueArchive/Mod_FPG_BlueArchive.cs:68-75,218
+- [정보] 일부 양호한 부분: catch 1건은 로그를 남기고, Projectile_PiercingShot·ModSetting은 Scribe 널 복원과 null 항목 제거를 한다. 다만 Def·번역·텍스처가 없어 defName 중복·누락 텍스처·번역 키 대조는 불가하다. 근거: FPG_BlueArchive/Dialog_GachaInterface.cs:101, FPG_BlueArchive/Projectile_PiercingShot.cs:47-55, FPG_BlueArchive/ModSetting_FPG_BlueArchive.cs:54-62
+
+================================================================
+총평(파트 12): 심각 2건은 모두 BlueArchive(패키지 부재·컴파일 불가). 높음은 ModSync/Manifest 잔재(ResourcePodGenerate·MeteoriteMineablesPatch), 공유 BiomeDef 변조(WaterBodyFishMod), 소스 부재·1.6 구성 불일치(Adaptive), PatchAll 중복·매 틱 디버그 호출(BlueArchive)에 집중됐다. Framework/Custom-Gene/Equipment/Cheat-Edit는 캐싱·스냅샷·sanitize 등 방어 코드가 비교적 갖춰졌고, 공통 개선점은 핫패스 패치의 조기 종료/캐시, UI 한국어 하드코딩의 번역 키화, 설정 UI 버퍼·매 프레임 재계산 제거다.
+
+----- 파트 13 -----
+RimWorld 모드 저장소 감사 파트 13/14 (2026-12-31)
+대상 10개: Lilly-Mod-Options-Organizer, Lilly-Multi-Storyteller, Lilly.BattleLogSafety, MaxFishPopulation, Cheat-Work, Lilly-Body-Texture-Selector, Force-Raid-Direction, LWM.DeepStorage, Lilly-Bulk-Pack-Hack, Better-Inspect-Pane
+
+[머리말 / 방법 / 한계]
+- 인게임 테스트를 하지 않았다. 빌드·실행·DLL 로드도 하지 않은 정적 분석이다.
+- /tmp/audit13/<repo>에 git clone --depth 1로 얕게 클론한 뒤 전수 grep과 맥락 확인을 했다.
+- 텍스처는 개수와 용량만 집계했고 이미지 내용은 검사하지 않았다. 아래 "Textures"는 Textures/ 폴더 기준, "전체 PNG"는 About 미리보기·아이콘 포함이다.
+- 실패/불가: 커밋된 DLL이 현재 소스와 일치하는지, Harmony 패치가 실제 RimWorld 1.7 빌드에서 적용되는지, Lilly Framework 등 외부 의존 모드 내부 동작은 이 감사만으로 검증할 수 없다. 심각도는 정적 근거 기준의 추정이다.
+- 심각도 태그: [높음] 기능이 사실상 동작하지 않거나 데이터/설정 무효화 가능, [중간] 특정 조건에서 오동작·호환성·성능 문제, [낮음] 번역·유지보수·경미한 성능/UX.
+
+================================================================
+1. Lilly-Mod-Options-Organizer
+규모: C# 4파일 2,277줄. Textures 1개 4,732B, 전체 PNG 2개 275,500B.
+About: packageId Lilly.ModOptionsOrganizer, 1.7, Lilly.Framework+Harmony 의존 선언. Def 없음. 번역 English/Korean 키 집합 동일, 중복 없음.
+
+[중간] 번역 키 누락: 코드가 "LillyModOptionsOrganizer_OpenSettingsFailed"를 쓰지만 English/Korean 어느 쪽에도 없다. 설정창 열기 실패 시 번역문 대신 키 문자열이 그대로 표시된다. 근거: Source/OptionsOrganizerWindow.cs:1014, Languages/English/Keyed/LillyModOptionsOrganizer.xml, Languages/Korean/Keyed/LillyModOptionsOrganizer.xml.
+[중간] GUI 이벤트마다 전체 재계산: DrawCards가 매번 BuildGroups()(필터·정렬·그룹화 LINQ)를 실행하고, 사이드바는 CountSpecial 5회와 카테고리별 CountInCategory를 매번 전체 목록에 대해 센다. 카드 가상화(보이는 행만 그림)는 있으나 그룹/카운트 캐시가 없어 모드 수백 개+카테고리 다수 환경에서 IMGUI 이벤트마다 O(모드×카테고리) 할당·연산이 반복된다. 근거: Source/OptionsOrganizerWindow.cs:195-203,362-373,1292-1351,1446-1471.
+[낮음] 불필요해 보이는 Harmony 의존: About과 csproj는 Harmony를 요구/참조하지만 소스에 Harmony 사용이 전혀 없다(진입점은 Lilly Framework 레지스트리). Framework가 내부적으로 필요로 하는 게 아니라면 의존성만 늘어난다. 근거: About/About.xml:22-24, Source/OptionsOrganizerMod.cs:15-36, Source/Lilly.ModOptionsOrganizer.csproj:18.
+[낮음] 창을 열 때마다 전 모드 항목 생성+저장: RefreshInstalled가 설정 있는 모든 모드에 GetOrCreateEntry를 호출하고 Save()까지 한다. 분류하지 않은 모드까지 설정 파일에 쌓이고, Save()는 EnsureDefaults()의 전체 중복 병합·정규화를 매번 수행한다. 근거: Source/OptionsOrganizerWindow.cs:1480-1515,1696-1700, Source/OrganizerSettings.cs:132-191.
+[낮음] 고아 카테고리와 하드코딩: EnsureDefaults가 부모 ID 존재/순환을 검증하지 않아 부모가 사라진 카테고리는 트리에 안 보이면서 데이터에 남는다(순환은 visited로 무한루프만 방지). "Category", "Unknown", 버튼 "F"/"E"는 번역 키가 아니다. 근거: Source/OrganizerSettings.cs:141-150, Source/OptionsOrganizerWindow.cs:236-248,313,487-501,1345-1346.
+
+긍정: Scribe PostLoadInit 정규화, 중복 패키지 병합, 아이콘/폴더/워크숍 URL 캐싱, 리플렉션 실패 시 경고 후 계속 진행이 잘 되어 있다.
+
+================================================================
+2. Lilly-Multi-Storyteller
+규모: C# 4파일 1,254줄. Textures 1개 4,732B, 전체 PNG 2개 9,343B.
+About: packageId Lilly.MultiStoryteller, 1.7, Harmony 의존. Def 없음(런타임 복제 등록). 번역 키는 LMS.Search/Total/Edit 3개뿐.
+
+[중간] 편집기 전체 한국어 하드코딩: About에 영어 설명이 있고 English 번역 파일도 있지만, 프로필 편집기·컴포넌트 선택기·메시지는 전부 한국어 리터럴이다. 영어 사용자는 핵심 편집 기능을 한국어로만 써야 한다. 근거: Source/MultiStorytellerProfileEditor.cs:37-87,127-176,331-352, Source/MultiStoryteller.cs:105-112, Languages/English/Keyed/LMS.xml.
+[중간] 편집 중 디스크 쓰기와 리플렉션 반복: 표시 이름/필드 값이 바뀔 때마다(유효한 키 입력마다) settings.Write()로 설정 파일을 쓰고, DoWindowContents는 매 GUI 이벤트마다 GetFields+정렬, CountEditable, 전체 행 그리기를 반복한다. 컴포넌트 선택기도 캐시된 타입 목록을 매번 복사·필터·전행 그린다. 근거: Source/MultiStorytellerProfileEditor.cs:43-50,90-113,189-251,306-310,334-372.
+[중간] 깊은 복제의 조용한 공유: DeepCloneUtility는 IList만 복제하고 Dictionary/HashSet 등 다른 컬렉션은 MemberwiseClone으로 참조를 공유하며, 필드 복사 실패를 catch로 삼켜 원본 참조를 그대로 둔다. 복제본 편집이 원본 StorytellerDef의 중첩 상태를 오염시킬 수 있다. 근거: Source/MultiStorytellerDefManager.cs:511-571, 특히 531-545,564-567.
+[낮음] 추가 스토리텔러 수 무제한 + 오류 은폐: "+"에 상한이 없어 매 틱 모든 추가 인스턴스의 StorytellerTick이 돈다. 실패한 인스턴스는 매 틱 재시도되면서 Log.ErrorOnce 고정 ID 하나만 써서 서로 다른 오류가 숨겨진다. 근거: Source/MultiStoryteller.cs:71-81,176-195.
+[낮음] 설정 정규화 부족과 죽은 코드: ExposeData는 null 리스트만 복구하고 null 프로필/빈 defName 항목은 남긴다. Unregister/IsRegistered는 호출처가 없어 복제본 삭제 경로가 없다. 근거: Source/MultiStoryteller.cs:27-33, Source/MultiStorytellerDefManager.cs:75-123.
+
+긍정: Find.Storyteller 컨텍스트 전환과 finally 복원, 해시 기반 Sync로 매 틱 재구성 방지, 컴포넌트 타입 캐싱이 있다.
+
+================================================================
+3. Lilly.BattleLogSafety
+규모: C# 3파일 156줄. Textures 1개 4,732B, 전체 PNG 2개 10,382B.
+About: packageId Lilly.BattleLogSafety, 1.7, Harmony 의존. Def/번역 없음. LoadFolders.xml은 루트(/)만 가리킨다.
+
+[높음] Assemblies DLL이 저장소에 없다: About/Textures/Source만 있고 Assemblies/*.dll이 없어, 저장소를 그대로 모드 폴더로 쓰면 어떤 패치도 로드되지 않는다. 다른 7개 Lilly 모드와 달리 PublishedFileId.txt도 없다. 근거: 저장소 파일 목록(Assemblies 부재), LoadFolders.xml, Source/Lilly.BattleLogSafety.csproj의 OutputPath=..\Assemblies.
+[중간] 리플렉션 필드가 사라지면 존재하는 참조까지 null 처리: allObjectsByLoadID/allThingsByThingID 필드를 못 찾으면 byLoadId/byThingId가 null이 되어 "존재 확인"을 건너뛰고 모든 BattleLogEntry Pawn 참조를 null로 반환한다. 버전 변경 시 fail-open이 아니라 데이터 표시 손실 방향으로 실패한다. 근거: Source/Patches.cs:16-20,51-77.
+[중간] 설정창이 GUI 이벤트마다 파일 쓰기: DoWindowContents 끝에서 무조건 Write()를 호출해 체크박스 변경이 없어도 매 이벤트 설정 파일을 쓴다. 근거: Source/BattleLogSafetySettings.cs:21-40.
+[낮음] 설정 UI 영어 하드코딩, 번역 폴더 없음. 또 설정 이름 ignoreMissingMeleePawnReferences와 달리 적용 범위는 모든 BattleLogEntry_*다(About 설명과는 일치). 근거: Source/BattleLogSafetySettings.cs:8,26-36, Source/Patches.cs:43-46.
+
+긍정: 패치 범위가 좁고, 존재하는 참조는 바닐라 경로를 유지하며, 설정 null 체크가 있다. 즉시 부모가 BattleLogEntry_*인 경우만 처리하므로 중첩 객체 안 참조는 못 잡을 수 있다(미검증).
+
+================================================================
+4. MaxFishPopulation
+규모: C# 7파일 518줄. Textures 폴더 없음, 전체 PNG 2개 341,823B(About 미리보기+ModIcon).
+About: packageId Lilly.MaxFishPopulation, 1.7, Harmony 의존, modIconPath 없음. Def/번역 없음.
+
+[높음] 핵심 설정 변경이 재시작 전까지 반영되지 않음: maxFishPopulation은 Startup 정적 생성자에서 한 번만 BiomeDef에 적용되고, 설정 UI에서 값을 바꿔도 재적용 경로가 없다. onPatch 토글도 ExposeData(저장/로드) 시점의 부수효과로만 패치/해제된다. 근거: Source/Startup.cs:16-24, Source/ModUI.cs:49-51, Source/Settings.cs:11-22, Source/Patch.cs:61-78.
+[중간] SetFishTypes 프리픽스의 널 참조와 무캐싱 리플렉션: __instance.map/Biome, private 필드 commonFish/uncommonFish/shouldHaveFish, 리스트 자체, ThingCategoryDefOf.Fish.childThingDefs 중 하나라도 null이면 NRE다. GetField도 호출마다 반복한다. fishTypes가 null이면 바닐라를 건너뛰면서 shouldHaveFish도 세우지 않아 일관성이 없다. 근거: Source/Patch.cs:80-112.
+[중간] 디버그 설정이 실제로는 로그를 끄지 못함: onDebug는 어디서도 검사되지 않고 MyLog가 항상 출력한다. "ST"/"ED", 패치 성공/실패, 물고기 목록 수정 완료가 매번 로그에 남는다. 필드 기본값 true와 Scribe 기본값 false도 어긋난다. 근거: Source/Settings.cs:7,17, Source/MyLog.cs:42-75, Source/ModUI.cs:21-27, Source/Patch.cs:110,118.
+[낮음] 숫자 입력 버퍼 리셋과 범위 미검증: TextFieldNumeric이 매 GUI 이벤트 tmp를 현재 값으로 덮어써 중간 입력(빈 값, 마이너스 등)이 어렵고, maxFishPopulation에 최소/최대 클램프가 없어 음수/0/극단값이 그대로 저장·적용된다. 근거: Source/ModUI.cs:67-72, Source/Settings.cs:9,19.
+[낮음] 배포물 정리 부족: About/nppBackup/*.bak 9개가 저장소에 포함됐고, Languages가 없어 "Max Fish Population".Translate() 등은 키=영어 문장 그대로 표시되며 Debug/on Patch는 하드코딩이다. 근거: About/nppBackup/, Source/ModUI.cs:49-64.
+
+긍정: 패치 실패 시 로그를 남기고, UnpatchSelf 경로가 있다. 다만 HarmonyX.PatchAll의 StackTrace 프레임 의존과 throw e(스택 소실)는 유지보수상 약점이다(Source/HarmonyX.cs:21-29,76-80).
+
+================================================================
+5. Cheat-Work
+규모: C# 8파일 1,625줄. Textures 1개 4,732B, 전체 PNG 2개 10,888B.
+About: packageId lilly.cheatwork, 1.7, Harmony 의존. Def/번역 없음.
+
+[중간] 설정이 없을 때 전부 켜지는 fail-open: Instance/settings가 null이면 모든 즉시작업·자동저장이 true로 취급된다. 모드 초기화 실패나 패치 선행 실행 시 사용자가 끈 기능까지 동작할 수 있다. 근거: Source/CheatWorkMod.cs:74-86.
+[중간] 지정 처리 예외가 호출자를 깨고 지정은 삭제됨: ProcessDesignation은 채굴 큐 외 경로에 catch가 없어 Deconstruct/식물 처리 예외가 AddDesignation 호출자(지정 도구 다중 셀 처리 등)로 전파되고, finally에서 성공 여부와 무관하게 지정을 제거해 실패한 작업 지시가 사라진다. manager null 체크도 없다(manager.map). 근거: Source/ImmediateWorkPatches.cs:117-177, 특히 128,168-175.
+[중간] 설정 UI 한국어 하드코딩, 번역 폴더 없음: About에 영어 설명이 있지만 설정 체크박스·설명은 전부 한국어 리터럴이다. 근거: Source/CheatWorkMod.cs:23-50.
+[낮음] 전역 핫 패치 비용: Thing.SpawnSetup 후위 패치가 모든 Thing 스폰마다, JobDriver DriverTick/DriverTickInterval 전위+finalizer가 모든 폰 작업 틱마다 실행된다. 재사용 캡처로 할당은 줄였지만 Harmony 오버헤드와 Faction/Map 검사는 상시 발생한다. RecordSpawnedThing은 thing.def null을 검사하지 않는다. 근거: Source/WorkOutputStorage.cs:76-131,212-247.
+[낮음] 정적 채굴 큐가 맵/지정 참조를 보유: pendingMines/queuedMineDesignations가 세이브 전환 시 명시적으로 비워지지 않고 다음 틱 검사에서야 정리된다. 낚시 인구 증가 시에는 전체 구역×셀을 다시 스캔한다. 근거: Source/ImmediateWorkPatches.cs:78-80,179-223, Source/InstantFishingPatches.cs:137-169.
+
+긍정: 결과물 저장 실패 시 원위치 복원 시도, 원격 레시피의 ingredientSearchRadius finalizer 복원, 낚시 폴링 대신 Population setter 반응 등 설계가 비교적 신중하다.
+
+================================================================
+6. Lilly-Body-Texture-Selector
+규모: C# 12파일 1,661줄. Textures 1개 4,732B, 전체 PNG 2개 18,637B.
+About: packageId Lilly.BodyTextureSelector, 1.7, Harmony 의존. Def 없음. 번역 English/Korean 키 집합 동일.
+
+[중간] 의류 렌더 노드를 무조건 대체: PawnRenderNode_Apparel.GraphicsFor 프리픽스가 선택 체형이 없거나 예외 의류인 경우에도 항상 바닐라를 건너뛰고 TryGetGraphicApparel 결과 하나만 반환한다. 바닐라/타 모드가 GraphicsFor에서 추가하는 그래픽(복수 그래픽, 플레이스홀더 등)이 사라질 수 있다. 근거: Source/Patches/PawnRenderNodeApparelGraphicsPatch.cs:12-38.
+[중간] 그래픽 조회마다 반복 연산: IsApparelExcluded는 제외 목록을 LINQ Any로 선형 탐색하고, TryResolveBodyType은 호출마다 HashSet 할당+문자열 결합+후보별 DefDatabase 조회를 한다. 텍스처 존재 캐시는 있으나 (의류, 원본 체형) 단위 해결 결과 캐시가 없다. 근거: Source/ApparelTextureFallbackUtility.cs:15-22,40-101,103-122.
+[낮음] 번역 키 누락: "LillyBodyTextureSelector_ResetFallbackSettingsTooltip"가 English/Korean 모두에 없어 툴팁에 키가 표시된다. 근거: Source/LillyBodyTextureSelectorMod.cs:182-184, Languages/English/Keyed/LillyBodyTextureSelector.xml, Languages/Korean/Keyed/LillyBodyTextureSelector.xml.
+[낮음] 널 가드 부족: 바디 패치는 pawn.Drawer.renderer, pawn.mutant.Def, pawn.creepjoiner.form의 null을 검사하지 않고, 문신 패치는 texPath가 비어도 GraphicDatabase.Get을 호출한다. 근거: Source/Patches/PawnRenderNodeBodyGraphicPatch.cs:22-38, Source/Patches/BodyTattooMaskPatch.cs:17-34.
+
+긍정: 예외 의류 선택 창의 필터 캐싱, 설정 PostLoadInit 중복 제거와 레거시 마이그레이션, Character Editor 선택적 패치(Prepare)가 좋다.
+
+================================================================
+7. Force-Raid-Direction
+규모: C# 11파일 2,709줄. Textures 1개 4,732B, 전체 PNG 2개 357,151B.
+About: packageId TSA.ForceRaidDirection, author TSA, 1.7, Harmony 의존. Def 없음. 번역 English/Korean 키 집합 동일, 코드가 쓰는 키 누락 없음.
+
+[중간] 팩션 규칙 키가 세이브 종속 loadID인데 전역 설정에 저장됨: RulesByFactionId 키가 faction.GetUniqueLoadID()라, 다른 세이브에서 같은 loadID를 받은 다른 팩션에 규칙이 잘못 적용되거나 옛 규칙이 누적된다. 전역 ModSettings에 세이브별 식별자를 쓰는 설계 문제다. 근거: Source/ForceRaidDirectionSettings.cs:95,126,155-168, Source/AdvancedRulesWindow.cs:119,161,260,373.
+[중간] 맨헌터 컨텍스트에 finalizer가 없어 예외 시 누수: IncidentWorker.TryExecute 전위에서 켠 _inManhunter/ManhunterEntryForcer.Begin이 후위에서만 꺼진다. TryExecute가 예외를 던지면 이후 진입 셀 탐색이 계속 강제 방향 컨텍스트로 동작할 수 있다. 중첩 호출 시 컨텍스트 덮어쓰기도 막지 않는다. 근거: Source/Patch_RaidEnemy.cs:304-357.
+[중간] 기본값이 설명과 다름: About은 중앙드롭 변환·다방향 통일·맨헌터 적용·디버그 로그를 필요할 때 켜는 옵션처럼 설명하지만 기본값이 모두 true다. 특히 DebugLogging 기본 true라 습격마다 로그가 남는다. 근거: Source/ForceRaidDirectionSettings.cs:82-92,117-124, About/About.xml 설명부.
+[낮음] 팩션 강제 해결의 부작용: TryResolveRaidFaction 호출 실패를 catch로 삼킨 뒤 RandomEnemyFaction을 임의로 배정한다. 바닐라가 실패/무팩션으로 처리할 스크립트 습격의 구성이 바뀔 수 있고, AccessTools.Method 조회도 습격마다 반복된다. 근거: Source/Patch_RaidEnemy.cs:47-62.
+[낮음] 기본 가중치 불일치: 필드 초기값은 8방향 모두 50이지만 Scribe 기본값은 Left=100, 나머지 0이라 설정 파일이 없을 때 실제 기본 동작이 코드 초기값과 다르다. 근거: Source/ForceRaidDirectionSettings.cs:64-71,102-109.
+
+긍정: 가중치/밴드/우선순위 정규화와 클램프, 우주·카라반 맵 가드, 강제 스폰 컨텍스트의 finalizer 정리(습격 본체), 번역 완비가 좋다. 밴드 셀 탐색은 습격 시점에만 최대 수백 회 샘플링이라 틱 비용은 없다(Source/SpawnBandUtility.cs:145-181).
+
+================================================================
+8. LWM.DeepStorage
+규모: C# 57파일 6,027줄. Textures 없음, 전체 PNG 0개.
+About/Defs/Languages/Assemblies 없음. README가 "source project copy/port"이며 유지보수본은 별도 저장소(RimWorld-LWM.DeepStorage)라고 밝힌다.
+
+[중간] 저장소만으로는 모드로 동작하지 않음: About.xml, DSU 건물 Def, 번역, 텍스처, DLL이 없어 그대로 설치할 수 없고, 코드가 참조하는 LWM_DS_Storage 카테고리·번역 키(LWMDS*)도 저장소에 없다. 원본/유지보수본 자산과 합쳐야 한다. 근거: 저장소 파일 목록, README.md, Source/Settings.cs:402,548-550.
+[중간] 디컴파일 산출물 형태라 버전 변화에 취약: Token/RVA 주석, 상태머신 클래스(<Transpiler>d__1 등), goto IL_ 라벨이 그대로 있고, GetGizmos 트랜스파일러는 "<GetGizmos>d__54" 같은 컴파일러 생성 이름에 의존한다. csproj도 .NET Framework 4.7.2 구형에 참조 HintPath가 비어 있어 재빌드 환경 재현이 어렵다. 근거: LWM.DeepStorage/Patch_Building_Storage_Gizmos.cs:12-58, LWM.DeepStorage/ModInit.cs:11-16, LWM.DeepStorage.csproj.
+[중간] 전역 핫 패치와 오버레이 조건 의심: Thing.DrawGUIOverlay/get_DrawPos/set_Position/DeSpawn, Graphic.Print 등 광범위한 대상에 패치가 걸리고, 오버레이 프리픽스의 첫 조건 Find.CameraDriver.CurrentZoom != null은 열거형 비교로 보아 항상 참이 되어 오버레이가 아예 실행되지 않을 가능성이 있다(정적 추정, 인게임 미검증). 근거: LWM.DeepStorage/Add_DSU_GUI_Overlay.cs:11-20, Ensure_Top_Item_In_DSU_Draws_Correctly.cs:9-18, Patch_Thing_set_Position.cs:8-24.
+[낮음] 예외 삼키기: RimFridge 호환 설정 실패와 SplitOff 캐시 무효화 실패를 빈 catch로 무시해 원인 추적이 어렵다. 근거: LWM.DeepStorage/ModInit.cs:47-49, Patch_Thing_SplitOff.cs:34-36.
+[낮음] 상시 정보 로그 다수: 초기화 단계마다 Log.Message를 남긴다. 근거: LWM.DeepStorage/ModInit.cs:51-66.
+
+긍정: 셀 캐시(MapComponentDS)와 DirtyCache 무효화, ListerHaulables 틱 성능 옵션, 중복 comp props 정리 등 원본 설계의 성능 배려가 보인다. RemoveAnyMultipleCompProps는 thingDef.comps null을 검사하지 않는다(ModInit.cs:73-78).
+
+================================================================
+9. Lilly-Bulk-Pack-Hack
+규모: C# 10파일 3,006줄. Textures 3개 6,779B, 전체 PNG 4개 124,081B.
+About: packageId lilly.bulkpackhack, 1.7, Harmony 의존, Keyz Allow Utilities는 loadAfter만. Def 1개(LillyBulkOrders, 중복 없음). 번역 English/Korean 키 집합 동일, 동적 키(Lilly_BPH_*+Desc/Report) 포함 누락 확인 안 됨.
+
+[중간] 안개(Fogged) 검사 없음: 전체 맵 스캔 명령 어디에도 Fogged 검사가 없어, 아직 밝히지 않은 영역의 광물·건물·폰까지 지정/점거/해체 대상으로 삼는다. 의도된 치트성이라면 About에 명시가 필요하다. 근거: Source/BulkCommandUtility.cs 전체(Fogged grep 0건), 대표 108-131,334,1427.
+[중간] 통합 명령의 예외 격리와 비용: ExecuteSelected는 선택된 명령을 순차 실행하는데 명령 단위 try/catch가 없어 하나가 예외를 던지면 나머지가 실행되지 않고 부분 적용 상태가 남는다. 각 명령이 AllThings.ToList()나 전체 셀 스캔을 반복해 큰 맵에서는 한 번의 클릭으로 긴 프리즈가 생길 수 있다. 근거: Source/BulkCommandSelection.cs:154-194, Source/BulkCommandUtility.cs:108,294,343,1597,1660.
+[낮음] 선택 상태 반복 파싱과 설정 GUI 재계산: ReadSelection이 IsSelected 호출마다 저장 문자열을 다시 파싱하고, 설정 창은 매 GUI 이벤트마다 제외 목록 포맷팅(DefDatabase 조회 포함)과 개수 계산을 반복한다. 근거: Source/BulkCommandSelection.cs:233-252, Source/Mod.cs:74-86,99-108.
+[낮음] 선택적 의존이 About에 의존성으로 선언되지 않음: 확인 사살은 Keyz Allow Utilities, 낚시 구역은 Odyssey+연구가 필요하지만 About은 loadAfter와 설명으로만 알린다. 코드 쪽 Visible/IsAvailable 가드는 있어 크래시보다는 발견성 문제다. 근거: About/About.xml, Source/Designators/Designator_BulkAction.cs:117-148, Source/BulkCommandSelection.cs:206-231.
+
+긍정: 명령별 대상 조건이 상세하고, 제외 설정 YAML 파싱 실패 시 안전 폴백+로그, 번역 완비가 좋다. 아이콘 경로 UI/Designators/BulkConfirmKill·BulkHandling은 Textures에 실재한다.
+
+================================================================
+10. Better-Inspect-Pane
+규모: C# 29파일 17,251줄(InspectPanePatch.cs 8,314줄, MyModTemplateSettings.cs 4,109줄). Textures 없음, 전체 PNG 0개.
+About/Defs/Languages/Assemblies/README/LICENSE 없음.
+
+[높음] 저장소만으로는 모드로 동작하지 않음: About.xml·번역·DLL이 없고 코드가 쓰는 번역 키가 약 287개인데 정의가 저장소에 없어, 그대로 빌드/설치하면 설정 카테고리부터 키 문자열이 표시된다. 근거: 저장소 파일 목록, Better Inspect Pane/MyModTemplate.cs:37-40, MyModTemplateSettings.cs의 Translate 호출 다수.
+[중간] 디컴파일 산출물과 재현 불가한 프로젝트 설정: Token/RVA 주석, goto IL_ 라벨, DefaultInterpolatedStringHandler 직접 사용이 남아 있고, csproj는 C:\Program Files\dotnet\shared\Microsoft.NETCore.App\10.0.15 절대 경로와 상대 Assembly-CSharp 경로에 묶여 있다. Harmony 참조 HintPath도 없다. 근거: Better Inspect Pane/InspectPanePatch.cs:1736-1739,2045-2048, Better Inspect Pane.csproj.
+[중간] InspectPaneOnGUI 완전 대체와 오류 로그 폭주 가능성: 프리픽스가 바닐라를 항상 건너뛰고, pane null 검사가 try 밖에 있으며, 예외 시 Log.Error(Once 아님)를 매 GUI 이벤트마다 찍을 수 있다. 타 모드 인스펙트 패널 확장과의 호환성도 이 지점에서 갈린다. 근거: Better Inspect Pane/InspectPaneOnGUIPatch.cs:18-35,146-150.
+[낮음] WarningOnce ID 중복과 동일 대상 중복 패치: 81752344/45/46이 서로 다른 오류에 재사용돼 먼저 뜬 경고가 다른 경고를 숨기고, Selector.SelectInternal·SelectInsideDragBox·SelectionDrawer.DrawSelectionOverlays에 패치가 각각 2개씩 걸려 의도 확인이 필요하다. 근거: Better Inspect Pane/InspectPanePatch.cs:376-391, SelectorSelectionPatch.cs:19,64,112,278, DragBoxPreview.cs:933.
+[낮음] 거대한 정적 설정과 범위 검증 부족: Scribe 값이 326개 수준이고 전부 static 필드이며, ExposeData에서 수치 클램프/열거형 유효성 검사가 보이지 않아 손상된 설정값이 그대로 레이아웃 계산에 들어간다. 근거: Better Inspect Pane/MyModTemplateSettings.cs:161-405,2492-2537.
+
+긍정: 타 모드 연동 리플렉션마다 try/catch+WarningOnce 폴백이 있어 개별 연동 실패가 전체를 죽이지는 않는 구조다.
+
+================================================================
+[심각도 총 개수]
+높음 3건, 중간 24건, 낮음 20건, 합계 47건.
+- 높음: Lilly.BattleLogSafety 1, MaxFishPopulation 1, Better-Inspect-Pane 1.
+- 중간: Organizer 2, Multi-Storyteller 3, BattleLogSafety 2, MaxFishPopulation 2, Cheat-Work 3, Body-Texture-Selector 2, Force-Raid-Direction 3, LWM.DeepStorage 3, Bulk-Pack-Hack 2, Better-Inspect-Pane 2.
+- 낮음: Organizer 3, Multi-Storyteller 2, BattleLogSafety 1, MaxFishPopulation 2, Cheat-Work 2, Body-Texture-Selector 2, Force-Raid-Direction 2, LWM.DeepStorage 2, Bulk-Pack-Hack 2, Better-Inspect-Pane 2.
+
+[공통 개선 제안]
+1. 번역 키 누락 2건(Organizer, Body-Texture-Selector)과 하드코딩 UI(Multi-Storyteller, Cheat-Work, BattleLogSafety, MaxFishPopulation)를 Languages로 옮기고, 키 존재 검사를 빌드/CI에 넣을 것.
+2. 설정 Write()를 GUI 이벤트마다 호출하는 패턴(BattleLogSafety, Multi-Storyteller 편집기)을 변경 감지+디바운스로 바꿀 것.
+3. DLL 없는 저장소(BattleLogSafety)와 자산 없는 소스 저장소(LWM.DeepStorage, Better-Inspect-Pane)는 README에 설치 불가/소스 전용임을 명시하거나 Assemblies·About·Languages를 채울 것.
+4. 전역 설정에 세이브 종속 식별자(Force-Raid-Direction 팩션 loadID)를 저장하지 말고, 세이브 컴포넌트나 팩션 defName+이름 조합으로 옮길 것.
+
+----- 파트 14 -----
+RimWorld 모드 저장소 감사 파트 14/14 (2026-12-31)
+대상 9개: Scenario-Editor-Bulk-Setup, WealthDisplayNoLogPatch, Lilly-Infinite-Storage, RimWorld-LWM.DeepStorage, GravshipThrusterNoBlockedPatch, Lilly-Adaptive-Storage-Auto-Select-Patch, OreYields, AutoSell, Lilly-Ancient-Hatch-Packing
+
+[머리말/방법/한계]
+- 인게임 테스트를 하지 않았다. 빌드·실행·게임 내 재현 없이, /tmp/audit14/<repo>에 git clone --depth 1 한 소스의 정적 분석만 했다.
+- 전수 grep(널 참조 후보, catch, Harmony 패치, Tick/Update/Draw, Scribe/ExposeData, DefDatabase/AllDefs, LINQ, reflection, Translate, 하드코딩 문자열, TODO) 후 맥락을 확인했다. XML은 파싱해 defName 중복·번역 키·texPath 존재를 대조했다. 텍스처는 개수·용량만 셌고 그림 내용은 보지 않았다.
+- 심각도는 정적 근거 기준 추정이다. 특히 바닐라/타 모드 내부 동작에 걸린 항목은 인게임 확인이 필요하다고 표시했다.
+- 클론 실패 없음(9/9 성공). AutoSell은 README가 스스로 "source archive"라고 밝힌 저장소라, 배포 모드 기준 지적과 아카이브 목적을 구분해 적었다.
+
+[심각도 총 개수] 심각 0 / 높음 7 / 중간 22 / 낮음 21 (총 50건, 정보성 메모 제외)
+
+================================================================
+1. Scenario-Editor-Bulk-Setup
+개요: C# 6파일 1,857줄, DLL 1개. 텍스처 1개 4KB(Textures/Lilly_64.png). About: Lilly.ScenarioEditorBulkSetup, 1.7, Harmony+Lilly.Framework 의존·loadAfter 선언 정상. Def XML 없음(defName 중복 해당 없음). 번역 키 영어/한국어 37/37 일치. Tick 없음(UI 전용).
+발견(심각도순):
+- [중간] Prefix 예외 시 부분 그리기 뒤 바닐라 UI 재실행 + 프레임마다 Log.Error 가능. DoEditInterface는 GUI 프레임마다 호출되는데, GetScenPartRect로 행 공간을 소비한 뒤 예외가 나면 catch에서 return true로 바닐라가 다시 그려 중복/밀림이 생기고, 지속 예외면 로그가 매 프레임 쌓인다. 근거: Source/Patches/ScenarioPartSelectionPatches.cs:87,175-178 (동일 패턴 249-252,310-313,367-370,447-450). 개선: 예외 시 return false 유지 또는 1회만 로그(LogOnce)하고, 그리기 전 검증 분리.
+- [중간] 사건 선택 후보 기준 불일치: 개별 Part 선택창은 hidden 사건까지 포함하고(ScenarioPartSelectionPatches.cs:337-339, !def.hidden 없음), 일괄 창은 제외한다(Source/UI/ScenarioBulkSetupWindow.cs:744-746). 숨은 사건을 Part에 넣으면 시나리오가 깨질 수 있어 개별 쪽도 제외하거나 의도를 문서화할 것.
+- [낮음] 일괄 등록 루프가 항목마다 ScenPartDef 전체 스캔+parts.Count+호환성 O(n^2). 근거: ScenarioBulkSetupWindow.cs:486-496,518-538. 항목 수백 개면 클릭 시 버벅임. partDef/현재 사용 수를 루프 밖 캐시로.
+- [낮음] 수량 상한 불일치: 일괄 등록은 stackLimit으로 clamp하지만(ScenarioBulkSetupWindow.cs:597-601) 개별 편집은 1E+09까지 허용(ScenarioPartSelectionPatches.cs:170,208). 동물 수 10억 같은 값은 시작 시 생성 폭주로 이어질 수 있다.
+- [낮음] About/Preview.png 없음(About에는 About.xml만). 창작마당 미리보기 누락. modIconPath Lilly_64는 Textures/Lilly_64.png로 존재.
+정보: 탭 데이터·즐겨찾기 revision 캐시(ScenarioBulkSetupWindow.cs:53-72,640-650)가 있어 매 프레임 AllDefs 스캔은 없음. 후보 목록 구성은 버튼 클릭 시에만. catch는 전부 Log.Error로 남김(삼키기 아님). "Default"/"RandomPet"/"ScenPart_SelectQuestDef"는 바닐라 키로 추정(자체 키 파일에 없음) — 인게임 확인 필요. 즐겨찾기 Scribe는 PostLoadInit에서 null/중복 정리까지 함(Source/ScenarioEditorBulkSetupSettings.cs:51-62) 양호.
+
+================================================================
+2. WealthDisplayNoLogPatch
+개요: C# 7파일 481줄. 텍스처 2개 22KB(About 아이콘+Preview). About: Lilly.WealthDisplayNoLogPatch, 1.6만 지원, Harmony+Tiduin.WealthDisplayContinued 의존 선언. Def/번역 파일 없음. Tick 없음.
+발견:
+- [높음] 대상 타입/필드 해석 실패 시 Prefix가 매 호출 NRE. 정적 초기화에서 Type.GetType/AccessTools.Field 결과를 검사하지 않고, 널 검사는 주석 처리돼 있으며 lastPawnY.SetValue를 바로 호출한다. 근거: Mod/Patch.cs:18-19,83-100. 의존 모드 업데이트로 필드명이 바뀌면 로그 억제 모드가 오히려 에러를 반복 출력한다. 널이면 return true(바닐라 실행)+1회 경고로.
+- [중간] Settings.ExposeData가 로드/저장 때마다 Patch.OnPatch(true)를 호출해 Unpatch 후 재패치한다. 근거: Mod/Settings.cs:10-17, Mod/Patch.cs:21-30. 저장 시점에도 패치가 풀렸다 붙는 불필요한 churn과 로그. 또 harmonyId가 "Lilly."로 너무 일반적이라(Mod/Patch.cs:17) 타 모드와 ID 충돌 시 UnpatchSelf 범위가 섞일 위험.
+- [중간] 자체 HarmonyX.PatchAll이 메서드 단위 [HarmonyPatch]만 처리하고 클래스 단위 속성·argumentVariations를 무시하며, 실패 시 throw e로 스택을 잃는다. 근거: Mod/HarmonyX.cs:30-76. Patch(HarmonyPatchType.All,...)은 같은 메서드를 Prefix+Postfix+Transpiler에 동시 등록하는 버그성 코드(Mod/HarmonyX.cs:111-121, 현재 미사용으로 보임). 표준 harmony.PatchAll(Assembly) 사용 권장.
+- [낮음] onDebug 설정이 실제로는 로그를 끄지 못한다. MyLog.Message/Warning/Error가 onDebug를 보지 않고 항상 출력하며, 기본값도 필드 true/Scribe 기본 false로 어긋난다. 근거: Mod/Settings.cs:7-15, Mod/MyLog.cs:42-72. 로그 억제가 목적인 모드가 ST/ED/Patch Succ 로그를 남긴다.
+- [낮음] 하드코딩 UI 문자열과 키 없는 Translate: "Debug"/"on Patch"(Mod/ModUI.cs:47-48), "Wealth Display Patch".Translate()(Mod/ModUI.cs:57 부근). Languages 폴더가 없어 번역 불가.
+- [낮음] About/nppBackup에 .bak 11개가 커밋돼 배포에 포함된다. .gitignore/정리 필요.
+정보: catch는 Log.Error로 기록(Mod/Patch.cs:34-39). Scribe 키 onDebug/onPatch 자체는 단순하고 안전. 1.7 미지원은 About에 명시돼 있어 의도일 수 있음.
+
+================================================================
+3. Lilly-Infinite-Storage
+개요: C# 3파일 374줄. 텍스처 3개 11KB(본체 1.7/Textures/Things/Building/LillyInfiniteStorage.png 포함). About: Lilly.InfiniteStorage, 1.7, adaptive.storage.framework+Harmony 의존 선언. Def 2개(LillyInfiniteStorage, LillyInfiniteStorageGraphics) 중복 없음, texPath 실존 확인. 번역 4/4 일치. Tick 없음(SpawnSetup postfix).
+발견:
+- [중간] 신규 Def 베이스라인이 autoAdd 설정과 무관하게 소비된다. SpawnSetup postfix가 항상 ScanForNewDefinitions를 부르고, 스캔은 베이스라인을 현재 목록으로 덮어쓴 뒤 settings.Write()까지 한다. 근거: Source/AutoSelectAllStorageFilters.cs:23,90-162,151-154. 자동 추가를 꺼 둔 세션에서 창고가 한 번 스폰되면 그 사이 추가된 모드 아이템은 나중에 켜도 "신규"로 잡히지 않는다. 또 로딩 중 스폰 시점에 설정 파일 쓰기 I/O가 발생.
+- [중간] "전부 선택"이 빈 필터에만 적용된다. ApplyToEmptyFilter는 AllowedDefCount>0이면 아무것도 하지 않아, 기본 필터에 일부가 허용된 기존 창고는 설정 이름과 달리 전부 선택되지 않는다. 근거: Source/AutoSelectAllStorageFilters.cs:182-204.
+- [낮음] 창고 스폰마다 신규 Def 목록 전체에 SetAllow를 반복한다(로드 시 창고 수 x 신규 Def 수). 근거: Source/AutoSelectAllStorageFilters.cs:13-24,206-222. 이미 적용된 창고는 건너뛰는 표시가 없음.
+- [낮음] 알려진 Def 키 전체(보관 가능 ThingDef+특수 필터, 패키지ID|defName)를 모드 설정에 Scribe로 저장해 설정 파일이 커진다. 근거: Source/InfiniteStorageSettings.cs:31-40, AutoSelectAllStorageFilters.cs:99-154. 해시/개수+목록 압축 고려.
+- [낮음] Def 수치가 극단값: maxItemsInCell 2147483647, MaxHitPoints 100000, 무전력 coolingOffset 1000/coolingMin -20, 비용 Steel 1+ComponentSpacer 1. 근거: 1.7/Defs/ThingDefs/LillyInfiniteStorage.xml. 의도된 "무한" 설계로 보이나, 타 모드가 maxItemsInCell에 +1 하는 식의 연산에서 오버플로 가능성이 있어 상한을 낮추는 편이 안전.
+정보: 널 검사·GetNamedSilentFail·HashSet 캐시·스캔 1회 플래그 등 방어 코드 양호(AutoSelectAllStorageFilters.cs:15-21,32,44-46,92). catch 3건 모두 Log.Warning 기록(단, 지속 오류면 스폰마다 반복 가능). Assets.zip이 루트와 1.7/에 중복 존재(배포 용량, 게임 로드 대상은 아님).
+
+================================================================
+4. RimWorld-LWM.DeepStorage
+개요: C# 50파일 8,633줄, DLL 2개(LWM.DeepStorage, IHoldMultipleThings). 텍스처 69개 약 1.26MB(About 이미지 4개 포함, Textures/ 65개). About: LWM.DeepStorage, 1.7, Harmony 의존, loadAfter에 RimFridge 등. Def defName 19개 중복 없음. texPath는 Graphic_Multi 접미사(_north/_east/_south) 파일로 실존 확인(바닐라 Shelf 경로 제외). Patches 26개 파일, PatchOperationFindMod 등으로 조건부 적용. Tick 컴포넌트 없음(대신 광범위 Harmony 패치).
+발견:
+- [높음] 저장된 CompDeepStorage 복원 시 defName이 없거나 Def가 제거됐으면 GetNamed(dn)이 실패/널을 반환하고 props가 널인 채 남아 이후 CdsProps 접근마다 NRE. 근거: Source/CompDeepStorage.cs:335-353, CdsProps 게터 356-361 부근. 모드 제거 후 세이브 로드에서 연쇄 오류 가능. GetNamedSilentFail+널이면 기본 Properties로 대체/경고 1회.
+- [중간] 전역 핫패스 패치 다수: Thing.set_Position Prefix+Postfix가 모든 아이템 위치 변경마다 Map.GetComponent<MapComponentDS>()를 조회하고, Thing.SplitOff, Thing.DrawPos postfix, Building.MaxItemsInCell Prefix(항상 return false로 원본·타 모드 패치 우회), DrawGUIOverlay가 DSU마다 매 프레임 리스트 할당+FindAll. 근거: Source/Patch_Thing_set_Position.cs, Patch_Thing_SplitOff.cs, Source/Deep_Storage_Display.cs:360-372,372-430 부근, Source/Patch_Building_MaxItemsInCell.cs:10-15. 대규모 맵에서 TPS/프레임 비용. MapComponent 참조 캐시, 오버레이 결과 캐시 권장.
+- [중간] Transpiler 취약성: IL 패턴 매칭 실패 시 경고 없이 조용히 넘어가는 패치가 여럿이고, GetGizmos 패치는 컴파일러 생성 이름 "<GetGizmos>d__43"을 하드코딩해 찾는데 실패 로그 문구는 "<GetGizmos>d__52"로 어긋나 있다. 근거: Source/Patch_Building_Storage_Gizmos.cs:57,81-83. 1.7 IL이 바뀌면 기능이 소리 없이 사라진다. madeChange 검사를 전 패치로 확대할 것(Patch_ListerHaulablesTick_ShouldRemoveFrom.cs:58은 좋은 예).
+- [중간] 설정 적용 과정에서 DefDatabase를 직접 제거/추가하고 designation category를 재배치한다. 근거: Source/ModSettings_Per_DSU.cs:171-193, Source/ModSettings.cs:645-692. 타 모드가 같은 Def를 참조 중이면 순서에 따라 깨질 수 있고, 설정 변경이 세이브/로드와 얽힌다.
+- [중간] 셀 캐시 용량 계산에서 질량 0 아이템이면 0으로 나누기: limitingTotalFactorForCell>0이고 GetStatValue가 0이면 availableMass/newMassOneItem이 Infinity가 되고 int 캐스팅 결과가 정의되지 않아 음수 용량이 나올 수 있다. 근거: Source/MapComponentDS.cs:212-255. 또 EmptyStacksAt 폴백이 GetSlotGroup() 널 검사를 하지 않는다(MapComponentDS.cs:116-125). 캐시 무효화도 주석상 TODO가 남아 있어 스택 수만 바뀌는 경로에서 stale 가능(MapComponentDS.cs:11-20).
+- [낮음] 번역 누락: 영어 키 107개 대비 중국어(번체) 20개, 프랑스어 33개, 독일어 37개 누락, 한국어 폴더 없음. 죽은 클래스 Dialog_CompSettingsMaybe는 없는 키 LWMDSBuildingSettings/LWMDSBuildingSettingsDesc를 참조하고 GUI.BeginGroup 후 EndGroup이 주석 처리돼 있어, 인스턴스화되면 GUI 스택이 깨진다. 근거: Source/Dialog_CompSettingsMaybe.cs:9-38. 삭제 권장.
+- [낮음] 하드코딩 영어 UI: "OK"(Source/Dialog_CompSettings.cs:168), "ERROR: Failed to load", "COULD NOT HANDLE CUSTOM FILTER"(Source/ModSettings_Per_DSU.cs:317,355). SettingsCategory도 미번역(Source/Mod.cs, todo 주석 있음).
+- [낮음] 저장소 위생: Texture_Files/*.kra 3개 약 1.6MB, Defs/make-docs.pl, #if false 디버깅/구버전 코드 다수(Source/Debugging.cs, Source/Updates.cs), TODO 약 84건. 배포 패키지에 원본 작업 파일이 섞이지 않게 분리 권장.
+정보: ScribeExtractor 패치로 제거된 ThingDef 참조를 필터 로드 시 안전하게 건너뛰는 처리(Source/Patch_ScribeExtractor_DefFromNode_ThingDef.cs:108-131)는 좋은 방어. catch는 대체로 로그를 남기며, FloatMenu 패치는 실패 시 바닐라로 복귀(Source/Patch_FloatMenuMakerMap_RightClick.cs:416). Utils 디버그 로그는 [Conditional("DEBUG")]라 릴리스에서 문자열 조립 비용까지 제거됨(Source/Utils.cs:42-71) 양호. ModInit에서 Scribe 패치를 먼저 설치하고 PatchAll을 나중에 하는 순서(Source/ModInit.cs:14-25)도 의도적.
+
+================================================================
+5. GravshipThrusterNoBlockedPatch
+개요: C# 7파일 488줄. 텍스처 3개 427KB(Preview.png 430KB가 대부분). About: Lilly.GravshipThrusterNoBlocked, 1.6+1.7, Harmony 의존. Def/번역 없음. Tick 없음.
+발견:
+- [중간] 단일 DLL로 1.6/1.7을 모두 지원하면서 CompGravshipThruster.IsBlocked/IsOutdoors 시그니처를 하드코딩한 Prefix를 쓴다. 근거: GravshipThrusterBlocked_Patch/Patch.cs:49-74. 버전 간 시그니처가 다르면 Harmony 바인딩 실패가 PatchAll 전체를 중단시켜 두 패치 다 안 붙을 수 있다(부분 적용 후 throw). 버전별 어셈블리 분리 또는 Prepare() 검사 권장.
+- [중간] WealthDisplay와 같은 자체 HarmonyX 템플릿 문제: 메서드 단위 속성만 처리, throw e로 스택 소실, Patch(All)이 같은 메서드를 세 종류로 동시 등록. 근거: GravshipThrusterBlocked_Patch/Harmonyx.cs:35-75,112-122.
+- [낮음] onDebug가 로그를 제어하지 못하고(MyLog가 설정을 보지 않음), 설정 창은 매 프레임 Patch.OnPatch()를 호출한다. 근거: GravshipThrusterBlocked_Patch/ModUI.cs:42-44, MyLog.cs. onPatch 토글 자체는 Prefix 내부 검사라 동작함(Patch.cs:54-73).
+- [낮음] 하드코딩 "onDebug"/"onPatch" 라벨과 "." 툴팁(ModUI.cs:42-43), SettingsCategory의 키 없는 Translate. Assets.zip이 저장소에 포함됨.
+정보: out 파라미터(blockedBy, blockedBySubstructure)를 바닐라 실행 여부와 무관하게 먼저 초기화하는 처리는 올바름(Patch.cs:51-60). Scribe는 bool 2개로 단순. catch는 로그 기록.
+
+================================================================
+6. Lilly-Adaptive-Storage-Auto-Select-Patch
+개요: C# 1파일 1,056줄. 텍스처 1개 7KB(About/Preview.png). About: RimWorldLilly.AdaptiveStorageAutoSelectPatch, 1.7, NuanKi.AdaptiveStorageGlobalSettings+Harmony 의존. 자체 Def 없음, 번역 1/1 일치. Tick 없음(대상 모드 UI/설정에 reflection 패치).
+발견:
+- [높음] 패치 설치가 부분 성공 후 실패하면 재시도 때 이미 붙은 패치가 중복 등록된다. TryInstall이 9개 Patch를 순차 실행하다 예외 시 installed=false로 돌아가고, AssemblyLoad 핸들러가 다시 TryInstall을 불러 같은 메서드에 Prefix/Postfix를 또 붙인다. 근거: Source/AdaptiveStorageAutoSelectPatch/AdaptiveStorageAutoSelectPatch.cs:93-136,50-64. 체크박스 이중 그리기/동기화 중복 큐잉 가능. 설치 완료 플래그를 패치별로 두거나 실패 시 UnpatchSelf 후 재시도.
+- [중간] GUI 프레임마다 reflection 스캔: EnterBuildingSettings가 DoWindowContents/LateWindowOnGUI마다 GetStorageDef로 필드/프로퍼티를 훑고, DrawFilterHeader도 매 프레임 GetMember/AccessTools 조회를 반복한다(캐시 없음). 근거: AdaptiveStorageAutoSelectPatch.cs:97-106,251-346,586-640 부근. MemberInfo 캐시 권장.
+- [중간] 식별자가 defName뿐이라 동명 Def 충돌에 취약: GetCurrentStorableDefs가 defName 중복 시 두 번째 Def를 버리고, enabledStorageDefs/스냅샷 키도 defName 기준이다. 근거: AdaptiveStorageAutoSelectPatch.cs:791-803,216-217. 패키지ID|defName 방식(Lilly-Infinite-Storage가 쓰는 방식)으로 통일 권장.
+- [중간] 타입/필드 폴백이 엉뚱한 대상을 잡을 수 있다: 전체 어셈블리에서 짧은 이름만으로 타입을 찾고(AdaptiveStorageAutoSelectPatch.cs:150-174), 다이얼로그에서 처음 발견되는 ThingDef 필드/프로퍼티를 저장고 Def로 간주하며 그때마다 Log.Warning을 남긴다(603-639 부근). 대상 모드 업데이트 시 조용한 오동작 위험.
+- [낮음] 스냅샷 저장 용량: 활성화된 저장고마다 보관 가능 Def 전체 이름을 Base64로 직렬화해 ASGS 설정에 넣는다. 근거: AdaptiveStorageAutoSelectPatch.cs:874-887. 저장고 종류가 많으면 설정 파일이 크게 부푼다.
+- [낮음] 시작/패치 성공 Log.Message가 많고(18,55,127,206행), About에 modIconPath가 없다. Adaptive Storage 프레임워크 자체는 의존성에 없고 ASGS 경유 전제라, ASGS가 프레임워크를 필수로 요구하지 않으면 로드 순서 가정이 깨진다(인게임 확인 필요).
+정보: LogOnce로 반복 경고 억제, 손상 스냅샷을 첫 사용으로 오인하지 않는 처리(844-849행), ConditionalWeakTable 편집 상태, ThreadStatic 컨텍스트 복원(finalizer) 등 방어 설계는 양호. catch 10건 중 빈 catch 2건은 프로퍼티 스캔/타입 로드 실패 무시로 맥락상 타당(162-165,634-636행).
+
+================================================================
+7. OreYields
+개요: C# 7파일 436줄, DLL 3개(1.7/Assemblies 2개+Source/1SettingsHelper.dll). 텍스처 5개 263KB(Preview 154KB 포함). About: lilly.oreyields, 1.7, Harmony 의존. Def 없음. 번역 5개 언어 각 16키 일치. Tick 없음.
+발견:
+- [높음] EffectiveMineableYield getter postfix가 호출마다 DefDatabase<ThingDef>.AllDefsListForReading 전체를 LINQ 스캔한다. 근거: Source/YieldPatch/BuildingProperties_EffectiveMineableYield.cs:14-17. 채굴 판정/정보 표시 등에서 자주 불리면 TPS 비용이 크다. 또 mineableThing이 같은 광맥이 여럿이면 FirstOrDefault가 임의의 하나를 골라 배율이 잘못 적용될 수 있다. mineableThing->배율 딕셔너리를 설정 변경 시점에 캐시할 것.
+- [중간] 질량 이중 적용 의심(인게임 확인 필요): ThingDef.BaseMass postfix와 StatExtension.GetStatValue(Mass) postfix가 둘 다 배율을 곱한다. 근거: Source/YieldPatch/ThingDef_BaseMass.cs:9-17, Source/YieldPatch/StatExtension_GetStatValue.cs:11-24. GetStatValue 경로가 BaseMass를 경유하면 배율이 제곱으로 적용된다. 한쪽만 남기거나 경로별 검증 필요.
+- [중간] 설정 창이 매 GUI 프레임 Write()로 파일 쓰기를 하고, 행마다 GetNamed 조회+Keys.ToList()를 반복한다. 근거: Source/YieldPatch/YieldPatchSettings.cs:84,160,241,262. 변경 시에만 저장하고 Def 참조를 캐시할 것.
+- [중간] 원본 모드와 충돌 선언 부재: packageId는 다르지만 Harmony ID가 "Mlie.OreYields"로 원본과 같고 About에 incompatibleWith가 없다. 근거: Source/YieldPatch/OrePatch_Harmony.cs:12, About/About.xml. 동시 활성화 시 패치 중복/설정 혼선 가능.
+- [중간] 널 방어 부재: SettingsInit가 thingDef.building.mineableThing.defName을 검사 없이 참조하고(Source/YieldPatch/SettingsInit.cs:22-30), 세 postfix 모두 YieldPatchMod.Settings가 널이면 바로 NRE다. isResourceRock인데 mineableThing이 없는 Def가 있으면 시작 시 예외.
+- [낮음] 죽은 필드 UraniumMultiplier(Source/YieldPatch/YieldPatchSettings.cs:25), 시작 시 광맥 이름 전체를 Log.Message로 출력(SettingsInit.cs:34-35).
+- [낮음] 패키징/재현성: Source/original_mod.zip, Source/Old_source.zip, Source/1SettingsHelper.dll(미사용으로 보임), csproj의 net10.0·Krafs.Rimworld.Ref 1.7.4984-unstable·VersionFromManifest "*" 부동 버전. About 설명의 "Harmony 3.0 필요"는 의존성 메타데이터로 강제되지 않는다.
+정보: Scribe 딕셔너리 저장 방식 자체는 표준적(YieldPatchSettings.cs:35-42). catch 없음(예외를 삼키지 않음). 설정 변경이 Def를 직접 수정하지 않고 postfix로만 적용돼 제거 시 잔재가 적다.
+
+================================================================
+8. AutoSell
+개요: C# 113파일 21,334줄, DLL 3개(RWAutoSell/RWASWidgets/RWASFilterLib). 텍스처 0개. About/Defs/Languages/Assemblies 폴더 없음. README가 "source archive"임을 명시하고 원본(Supes, CC BY-NC-SA 4.0) 출처를 밝힘.
+발견:
+- [높음] 배포 모드로서는 동작 불가한 구성: About.xml이 없어 게임이 모드로 인식하지 못하고, 코드가 GetNamed("JobDriver_AutoSell", true)로 찾는 JobDef 등 Def XML이 전무하며, RWASFilterLib는 소스 없이 DLL만 있어 핵심 기반(규칙 엔진/스레드/설정)을 감사·수정할 수 없다. 근거: RWAutoSell/AI/ASWorkGiver_Bargain.cs:43, RWAutoSell/AI/ASWorkGiver_PawnBargain.cs:56, 저장소 루트 구성. 번역 키도 약 200개(RWAutoSell.*)가 코드에서 쓰이지만 Languages가 없어 전부 키 그대로 표시된다. 아카이브 목적이면 README에 "설치 불가"를 더 분명히, 배포하려면 상류 Def/Languages 복원 필요.
+- [높음] 백그라운드 스레드에서 게임 객체 접근: FinalizeInit마다 새 Thread로 GetCurrencies를 돌리고, 그 안에서 ModsConfig/디렉터리 탐색/Log를 쓴다. BindWindows(어셈블리 스캔+Harmony 패치+WriteSettings)도 StartThread 경유라 메인 스레드 보장이 코드에서 확인되지 않는다(StartThread 구현이 없는 DLL 안에 있음). 근거: RWAutoSell/ASGameComp.cs:34-53, RWAutoSell/ASTrade.cs:25-60, RWAutoSell/ASMod.cs:121-180. CurrencyDefs 정적 리스트에 대한 동시 접근 보호도 없음.
+- [높음] 디컴파일 복원 코드의 유지보수성: Token/RVA 주석, 컴파일러 생성 이터레이터 클래스를 그대로 노출한 JobDriver, goto 등. 근거: RWAutoSell/AI/JobDriver_AutoSell.cs:31-39 등 전 파일. 재빌드 시 원본과 동작이 달라질 수 있어, 수정은 상류 소스 기준으로 하는 편이 안전.
+- [중간] 예외 삼키기 다수: catch 31건 중 빈 catch가 여럿이고 나머지도 Log.Message 수준. 근거: RWAutoSell/ASTrade.cs:786, RWAutoSell/ASMod.cs:151-153, RWAutoSell/ASImport.cs:220,286, RWAutoSell/Filters/FilterZone.cs:122,254. 거래/가져오기 실패가 조용히 묻혀 원인 추적이 어렵다.
+- [중간] Tick/싱글턴 널 위험: MapComponentTick에서 제거 대상 trader를 변수 하나에 덮어써 틱당 최대 1개만 제거하고(RWAutoSell/ASMapComp.cs:180-191), GetSingleton()이 Find.CurrentMap/Current.Game 널 검사를 하지 않으며(ASMapComp.cs:113-116, ASGameComp.cs:25-31), MSettings가 게임 컴포넌트 부재 시 NRE다(ASMapComp.cs:22-33). 협상자 재탐색은 1800틱 간격으로 제한돼 있어 성능 자체는 양호(ASMapComp.cs:192-196).
+- [중간] First()/인덱스 직접 접근: Data.First(...)(RWAutoSell/Filters/FilterTechPrint.cs:75, RWAutoSell/FilterPerishable.cs:133), traitDef.degreeDatas[0](RWAutoSell/Filters/FilterTrait.cs:138), Nodes[0](RWAutoSell/ASTrade.cs:705-706). 저장 데이터가 손상/구버전이면 예외로 규칙 UI가 열리지 않을 수 있다.
+- [낮음] 하드코딩 영어 UI 다수: "Initialising", "Refresh", "Colonists" 등(RWAutoSell/MainTabWindow_AutoSell.cs:159, RWAutoSell/ASRuleNodesDialog.cs:445-493), 설정 설명문(RWAutoSell/ASMod.cs:62).
+정보: Scribe는 Map/Game 컴포넌트에 분산돼 있고 SelectedNegotiators/Globalsettings 널 복구가 일부 있음(ASMapComp.cs:240-243, ASGameComp.cs:61-64). 다만 규칙 본체 Scribe는 없는 DLL의 기반 클래스에 있어 전수 확인 불가 — 이 항목은 "확인 불가"로 남긴다. Harmony 패치는 거래 창 화이트리스트 방식(ASMod.cs:184-229)으로, 대상 창 타입을 런타임 스캔해 붙이는 구조라 타 모드 거래 UI와 충돌 가능성이 상시 존재.
+
+================================================================
+9. Lilly-Ancient-Hatch-Packing
+개요: C# 2파일 108줄. 텍스처 3개 435KB(About/Preview.gif 435KB 포함, 본체 텍스처는 Lilly_64.png). About: lilly.ancienthatchpacking, 1.7, Harmony 의존. Def 없음. 번역 2/2 일치. Tick/Scribe 없음.
+발견:
+- [낮음] 버튼 위치가 고정 폭 계산이라 좁은 창/다른 모드의 하단 버튼과 겹칠 수 있고 화면 밖으로 나갈 수 있다(clamp 없음). 근거: Source/Patches/Dialog_EnterPortal_DoBottomButtons_Patch.cs:17-20,52-64.
+- [낮음] transferables 필드 reflection이 실패하면 로그 없이 버튼이 사라진다. 근거: Dialog_EnterPortal_DoBottomButtons_Patch.cs:23-35. 1회 경고 추가 권장. DoBottomButtons 시그니처 변경 시 PatchAll 실패로 모드 전체가 꺼지는 것도 같은 맥락(Source/Mod.cs:11-12).
+정보: 특이사항 없음에 가까운 소형 패치. 널 검사(transferables/항목/ThingDef), 카테고리 분리, AdjustTo(GetMaximumToTransfer()) 사용이 올바르고, postfix라 바닐라 버튼을 건드리지 않는다. Odyssey DLC가 없으면 대상 창 자체가 없어 무해하나, About에 DLC 요구가 명시돼 있지 않은 점만 참고.
+
+================================================================
+[종합 개선 우선순위]
+1. OreYields getter 전체 스캔 캐시 + 질량 이중 적용 검증, Adaptive 패치 부분 설치 중복 방지, DeepStorage 복원 널 방어, WealthDisplay 널 방어 — 체감 성능/연쇄 오류 직결.
+2. AutoSell은 배포할 것인지 아카이브로 둘 것인지 결정 후, 배포면 Def/Languages/RWASFilterLib 소스 복원부터.
+3. 공통 템플릿(HarmonyX/MyLog) 표준 Harmony PatchAll로 교체하고 onDebug를 실제로 연결. 설정 창 Write()는 변경 시에만.
+4. 번역 누락(DeepStorage), Preview 누락(Scenario), .bak/.kra/.zip 등 배포 외 파일 정리.
+
+----------------------------------------------------------------
+4. 공통 패턴
+----------------------------------------------------------------
+1) DLL 부재/불일치: Assemblies에 DLL이 없거나(.gitkeep만, .gitignore가 dll 제외),
+   루트와 버전 폴더에 서로 다른 낡은 DLL이 공존하는 저장소가 여럿이다.
+   저장소만으로는 동작을 보장할 수 없고, Workshop 배포본과 다를 수 있다.
+2) 소스 전용/디컴파일 산출물: About·Defs·Languages 없이 소스만 있거나
+   디컴파일 코드(rect..ctor 등)를 그대로 둔 저장소(BlueArchive, AutoSell,
+   Better-Inspect-Pane, LWM.DeepStorage 계열)는 유지보수와 재배포가 어렵다.
+3) 번역 누락·하드코딩: Languages가 없거나 한국어 UI 문자열이 코드에
+   하드코딩된 모드가 다수다. 반대로 DefInjected가 실제 Def와 어긋난
+   경우(Lilly-Clothes)도 있다. 번역 키 원문이 그대로 표시되는 사례 포함.
+4) 핫패스 반복 탐색: Tick/Update/GUI 프레임마다 AllThings·AllPawnsSpawned·
+   DefDatabase 전체 스캔, LINQ, 반사 조회, GetTypes() 스캔, 정렬 반복이
+   여러 모드에서 발견됐다. 캐싱·조기 종료·틱 분산이 공통 개선점이다.
+5) 전역 상태 누수: static 플래그/컬렉션이 세이브 간 오염되거나,
+   패치 부분 설치 실패 후 재시도 시 중복 등록되는 패턴이 반복된다.
+6) 예외 삼키기: 빈 catch·무로그 catch가 많아 실패 원인을 추적하기 어렵다.
+7) About/메타데이터 불일치: supportedVersions와 실제 어셈블리/폴더 불일치,
+   의존성(modDependencies) 누락 또는 과잉 선언, 타 모드 잔재
+   (ModSync.xml/Manifest.xml이 Capture Them을 가리킴), 규모 표기 노후화.
+8) 배포 위생: obj/, .pdb, .vs/, Assets.zip, 세이브 파일(.rws), 백업 텍스처,
+   게임 DLL 등이 저장소에 혼입된 사례가 많다. 용량과 재배포 문제가 된다.
+9) Def/텍스처 정합성: Graphic_Multi 방향 텍스처 누락, 체형별 착용 텍스처
+   누락, MayRequire 누락으로 인한 교차참조 오류 가능성이 반복된다.
+10) 설정 UI 프레임당 작업: 설정창을 열 때마다/프레임마다 Settings.Write()
+    디스크 쓰기, 전체 Def 스캔·정렬을 하는 모드가 여럿이다.
+
+----------------------------------------------------------------
+5. 우선순위 개선 목록
+----------------------------------------------------------------
+[P0] 동작 불가 해소
+- DLL 없는 저장소(Lilly.PawnLoadRecovery, Lilly-Developer-Tools-Position,
+  Lilly.BattleLogSafety, SaveMapImport 등)에 빌드 산출물을 포함하거나
+  README에 빌드 절차를 명시하고 .gitignore의 dll 제외를 재검토할 것.
+- BlueArchive/AutoSell/Better-Inspect-Pane: About·Defs·Languages를 갖춰
+  설치 가능한 형태로 만들거나, 소스 아카이브임을 명시할 것.
+
+[P1] 데이터 손실·크래시 방지
+- pawn-editor-forked 재귀 삭제, Lilly-Mod-Manager 모드 폴더 삭제에
+  경로 봉쇄(정규화 후 허용 루트 검사)를 넣을 것.
+- SaveMaps 전역 플래그/Rand 상태 복원을 try-finally로 보장할 것.
+- DefaultsMod 등 반사 대상 널 검사와 Prepare() 가드를 넣을 것.
+- 음수 스택 클램프를 0으로 바꿀 것(Trader-Trade-Control, TradingOptionsOverflowFix).
+
+[P2] 정합성 자동 검사 도입
+- Def texPath/wornGraphicPath 존재, 중복 defName, 번역 키 존재,
+  About supportedVersions vs 폴더/어셈블리를 CI나 스크립트로 검사할 것.
+  (Lilly-Clothes 텍스처 누락 1종, LillyDress 방향 텍스처 9종 등 예방)
+- DefInjected를 현재 Def 목록과 대조해 노후 항목을 제거할 것.
+
+[P3] 성능
+- 핫패스 전체 스캔(AllThings/DefDatabase/GetTypes)을 캐시·인덱스로 교체,
+  GUI 프레임당 정렬·스캔·디스크 쓰기 제거, Texture2D 생성 후 해제 보장.
+
+[P4] 저장소 위생·문서
+- obj/.pdb/.vs/zip/세이브/백업 텍스처/게임 DLL 제거 + .gitignore 정비.
+- About 규모·버전·의존성 표기를 실제와 맞추고, 한국어 하드코딩을
+  번역 키로 옮길 것.
+
+================================================================
+끝. (정적 분석 보고서이며 인게임 테스트는 하지 않았다.)
+================================================================
