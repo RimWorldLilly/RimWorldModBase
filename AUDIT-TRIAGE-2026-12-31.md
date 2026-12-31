@@ -10,7 +10,7 @@
 - **음수 스택 처리 항목 제외:** `Lilly-Trader-Trade-Control` 및 `TradingOptionsOverflowFix`의 음수 값은 오버플로로 인해 발생한 값이며, 이를 처리하는 동작은 의도된 것이므로 결함 목록에서 제외한다. 원본의 “0으로 클램프” 권고도 철회한다.
 - **그룹 단위 감사분 제외:** 원본에서 9개 그룹으로 묶어 감사한 89개 저장소는 이번 개별 후속 목록에서 제외한다.
 - **LillyDress 제외:** 사용자가 해당 모드를 사용하지 않겠다고 명시했으므로 이번 후속 작업에서 제외한다.
-- 현재 개별 후속 대상은 `Lilly-Clothes`, `pawn-editor-forked`, `colony-manager-redux`, `SaveMaps`다.
+- 현재 개별 후속 대상은 `Lilly-Clothes` 잔여 확인 항목과 `colony-manager-redux`다. SaveMaps와 pawn-editor-forked의 지정 수정은 완료했다.
 
 ## 실행 상태 (2026-12-31)
 
@@ -26,8 +26,17 @@
 - 최종 빌드: [GitHub Actions 성공](https://github.com/RimWorldLilly/pawn-editor-forked/actions/runs/52930793574). 생성 DLL 커밋: [43925466](https://github.com/RimWorldLilly/pawn-editor-forked/commit/4392546642aa77c06c963a47008ad49a4a9060a7). About 버전: `3.5.184`.
 - 게임 실행 및 실제 정착지 폴더 덮어쓰기·병합, 색상 창 장시간 사용, 저장/로드 반복은 아직 인게임 검증하지 않았다.
 
+### Lilly-Clothes — 코드 수정 및 RimWorld 1.7 CI 빌드 성공
+- 소스 수정 커밋: [36664192](https://github.com/RimWorldLilly/Lilly-Clothes/commit/366641929d2ea4d9663b306e25df2903ccbda0da), [ec402417](https://github.com/RimWorldLilly/Lilly-Clothes/commit/ec402417aa1e9c4a394fb91d4508d7f994630501), [c52cf7bb](https://github.com/RimWorldLilly/Lilly-Clothes/commit/c52cf7bbc0d99a0aa1a66483594e5a6ea76c29dc), [8d37297f](https://github.com/RimWorldLilly/Lilly-Clothes/commit/8d37297f4de792b5411ddfe36815fe2ec5185514).
+- 반영: 염색 허용 변경 시 부분 대상 ApplyTargets로 인해 다른 의상 프리셋이 원본 복원되던 경로 분리, Framework 몸체 숨김에서 Apparel 노드 제외, 원본 recipeMaker.recipeUsers 보존, implied RecipeDef 탐색 단일 순회, 일괄 Bill 생성 실패 격리, 작업대별 자동 Clothes Bill 15개 제한, 나머지 레시피는 Add Bill 메뉴에서 수동 추가, 염색 창 Def 목록 캐시, Framework와 중복되는 의상 정렬 패치 제거.
+- 정리: LillyDress의 텍스처 폴더를 신규 제작 기준으로 사용하던 안내 제거, RimWorld 1.7 Core Pawn 텍스처 사용 안내로 변경. 실제 XML Def 수량으로 About/README 갱신(의상 754, 헤드웨어 51, HairDef 39). `Source/obj`, 임시 XML 제거 및 gitignore 보강.
+- 최종 빌드: [GitHub Actions 성공](https://github.com/RimWorldLilly/Lilly-Clothes/actions/runs/52939930330). DLL 커밋: [d00b0e7b](https://github.com/RimWorldLilly/Lilly-Clothes/commit/d00b0e7b9d650665f3723669765a966cdf594850). About 버전: `0.242.132`.
+- 공통 렌더링 수정: [Lilly-Framework 소스](https://github.com/RimWorldLilly/Lilly-Framework/commit/6ae6d1314a6a2430e1f1b3ac8228500eacaea527), [문서/버전 반영](https://github.com/RimWorldLilly/Lilly-Framework/commit/13b3aba3c85cae7fee8044ef2a8ef273ee519439). [Framework CI 성공](https://github.com/RimWorldLilly/Lilly-Framework/actions/runs/52939075697), About 버전: `1.1.344`.
+- 게임 실행, 실제 의상 착용·레이어 겹침, 염색 토글 후 다른 프리셋 유지, 15개 이후 수동 Bill 추가 및 제작은 아직 인게임 검증하지 않았다.
+- 잔여 정적 검토: `Lilly_WhiteSailorGreyPlaidSkirtUniform` Def의 텍스처 경로와 일치하는 에셋이 없다. 비슷한 두 에셋의 어느 쪽이 의도된 것인지 확인이 필요해 임의 연결하지 않았다. `StatWorker.GetValueUnfinalized`의 의류 Factor 핫패스와 사용되지 않는 레거시 UI/적용 코드도 별도 확인 대상으로 남긴다.
+
 ### 보류 및 제외
-- **Lilly-Clothes:** 위 두 저장소의 코드 수정과 CI 빌드가 끝났다. 별도 추가 분석은 다음 작업으로 남겨두며, 이번 처리에서는 수정하지 않았다.
+- **Lilly-Clothes:** 주요 프리셋·렌더링·레시피·성능 경로 수정과 CI 빌드는 완료했다. 누락 텍스처의 의도 확인과 StatWorker 핫패스 등 잔여 정적 검토는 후속 작업으로 유지한다.
 - **LillyDress:** 사용하지 않는다는 사용자 지시에 따라 제외했으며 분석·수정하지 않았다.
 - **colony-manager-redux:** 기존 성능 점검 후보를 유지한다. 이번 작업에서는 수정하지 않았다.
 
@@ -56,7 +65,7 @@
 
 1. **누락 텍스처 Def** — `Lilly_WhiteSailorGreyPlaidSkirtUniform`의 실제 텍스처 경로와 의도된 리소스를 확인한다.
 2. **스탯 계산 핫패스** — `StatWorker.GetValueUnfinalized` 패치가 실제 확장 미사용 상태에서도 매번 의류를 순회하는지 확인한다.
-3. **염색 설정창 전체 Def 스캔** — GUI 프레임마다 Def 검색·정렬하는 경로의 캐시 가능성을 확인한다.
+3. **염색 설정창 전체 Def 스캔 — 완료** — 의류 Def 목록을 창 수명 동안 캐시하도록 변경했다. [반영 커밋](https://github.com/RimWorldLilly/Lilly-Clothes/commit/c52cf7bbc0d99a0aa1a66483594e5a6ea76c29dc).
 4. **죽은 레거시 UI/적용 코드** — 실제 진입 경로를 재확인한 뒤 제거 또는 유지 근거를 판단한다.
 5. 그 외 DefInjected 정합성, 설정 저장 시점, 렌더 패치 할당 등을 후속 검토한다.
 
