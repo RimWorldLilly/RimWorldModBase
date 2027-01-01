@@ -445,12 +445,6 @@ def format_report(mods_root, mods, pids, diff, same, unknown, width):
         f"About 있는 모드 {len(mods)}개 / PublishedFileId {len(pids)}개"
         " / 맨뒤는 버전 차이(로컬-창작마당)", width)
     lines.append("")
-    lines.append(f"[버전 다름] {len(diff)}개")
-    for m in diff:
-        lines += wrap_display(
-            f"- {fixed_name(m['folder'], name_width)} "
-            f"{suffix(m, 'diff', with_source)}", width)
-    lines.append("")
     lines.append(f"[버전 같음] {len(same)}개")
     for m in same:
         lines += wrap_display(
@@ -473,6 +467,12 @@ def format_report(mods_root, mods, pids, diff, same, unknown, width):
         else:
             line = f"{head} {tail}"
         lines += wrap_display(line, width)
+    lines.append("")
+    lines.append(f"[버전 다름] {len(diff)}개")
+    for m in diff:
+        lines += wrap_display(
+            f"- {fixed_name(m['folder'], name_width)} "
+            f"{suffix(m, 'diff', with_source)}", width)
     return lines
 
 
@@ -675,6 +675,7 @@ _LOGIN_FAIL_MARKERS = (
     "login failure", "failed to login", "invalid password",
     "incorrect password", "account logon denied", "steam guard",
     "two-factor", "two factor", "password:", "enter the current code",
+    "access denied", "cached credentials not found", "failed (",
 )
 
 
@@ -700,10 +701,41 @@ def _try_cached_login(steamcmd, user):
                             (proc.stdout or "") + (proc.stderr or ""))
 
 
+def _clear_cached_login(steamcmd, user):
+    """거부된 캐시 로그인을 치운다. 캐시가 남아 있으면 steamcmd가
+    비밀번호를 묻지 않고 Access Denied로 그냥 종료해 버린다.
+    +logout만으로는 거부된 캐시가 지워지지 않아(2026-12-30 실측),
+    토큰이 든 config.vdf/loginusers.vdf를 백업 이름으로 옮겨 둔다.
+    로그인에 성공하면 steamcmd가 새 파일을 만든다."""
+    try:
+        subprocess.run(
+            [steamcmd, "+login", user, "+logout", "+quit"],
+            stdin=subprocess.DEVNULL, capture_output=True, text=True,
+            errors="replace", timeout=300)
+    except Exception:
+        pass
+    base = Path(steamcmd).resolve().parent
+    stamp = datetime.datetime.now().strftime("%Y%m%d_%H%M%S")
+    for rel in (Path("config") / "config.vdf",
+                Path("config") / "loginusers.vdf",
+                Path("config.vdf"), Path("loginusers.vdf")):
+        path = base / rel
+        if not path.is_file():
+            continue
+        backup = path.with_name(path.name + f".bak-{stamp}")
+        try:
+            path.rename(backup)
+            print(f"거부된 로그인 캐시 백업: {backup}")
+        except OSError as e:
+            print(f"로그인 캐시를 치우지 못했습니다: {path} ({e})")
+
+
 def _interactive_login(steamcmd, user):
     """대화형 로그인. 비밀번호/Guard는 steamcmd가 직접 묻고 캐시를 만든다."""
+    print("캐시 로그인이 거부돼 캐시를 지우고 비밀번호 입력을 띄웁니다.")
+    _clear_cached_login(steamcmd, user)
     print(f"steamcmd 로그인 중: {user}"
-          " (비밀번호/Steam Guard는 steamcmd가 직접 묻습니다)")
+          " (별도 창이 아니라 이 창에 password: 가 뜹니다)")
     try:
         proc = subprocess.run([steamcmd, "+login", user, "+quit"])
     except Exception as e:
@@ -746,6 +778,9 @@ def steamcmd_login(steamcmd, argv):
     if not user:
         print("계정명이 없어 취소했습니다.")
         return None
+    if _try_cached_login(steamcmd, user):
+        print(f"캐시 세션으로 로그인됨: {user}")
+        return user
     if _interactive_login(steamcmd, user):
         return user
     print("steamcmd 로그인 실패. 업로드를 시작하지 않았습니다.")
