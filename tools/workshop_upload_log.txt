@@ -333,3 +333,15 @@
 - [성공] Small-Footprint  1.4.11 -> 1.4.12  id=3855434667
 - [성공] StopRotting  1.1.25 -> 1.1.27  id=3825466919
 - [성공] WaterBodyFishMod  1.0.22 -> 1.0.28  id=3825362280
+
+[2027-01-01 20:41:31] upload-diff 성공 10 / 실패 0 / dry-run 0
+- [성공] !Lilly-Clothes_workshop  0.243.157 -> 0.243.166  id=3862651968
+- [성공] colony-manager-redux  0.29.1451 -> 0.29.1465  id=3867638870
+- [성공] Lilly-Bill-Presets  1.5.41 -> 1.5.42  id=3862912313
+- [성공] Lilly-Clothes  0.243.157 -> 0.243.166  id=3862651968
+- [성공] Lilly-Equipment-Def-Preset-Creator  1.18.144 -> 1.18.148  id=3862907330
+- [성공] Lilly-Framework  1.1.344 -> 1.1.354  id=3863028579
+- [성공] Lilly-Quantum-Bed  1.1.63 -> 1.1.67  id=3862908617
+- [성공] Lilly-Random-Apparel  0.4.75 -> 0.4.78  id=3864266028
+- [성공] Scenario-Editor-Bulk-Setup  1.1.15 -> 1.1.17  id=3866427977
+- [성공] Small-Footprint  1.4.12 -> 1.4.16  id=3855434667
