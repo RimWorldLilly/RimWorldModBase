@@ -364,3 +364,5 @@ FodyWeavers.xsd
 **/nppBackup
 
 /tools/dependency_backup_*
+tools/workshop_version_report.csv
+tools/workshop_version_report.txt
